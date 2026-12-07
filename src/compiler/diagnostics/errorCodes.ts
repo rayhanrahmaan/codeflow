@@ -22,6 +22,20 @@ export const SYN_INVALID_STATEMENT_START = "SYN005";
 export const SYN_CHAINED_RELATIONAL = "SYN006";
 export const SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT = "SYN007";
 
+/** Semantic (Phase 5) error codes. */
+export const SEM_UNDECLARED = "SEM001";
+export const SEM_REDECLARATION = "SEM002";
+export const SEM_SCOPE_VIOLATION = "SEM003";
+export const SEM_TYPE_MISMATCH = "SEM004";
+export const SEM_INVALID_ASSIGNMENT = "SEM005";
+export const SEM_NON_BOOL_CONDITION = "SEM006";
+export const SEM_INVALID_LOGICAL_OPERAND = "SEM007";
+
+/** Semantic (Phase 5) warning codes. Warnings never stop compilation. */
+export const SEMW_SHADOWING = "SEMW01";
+export const SEMW_USED_BEFORE_ASSIGNMENT = "SEMW02";
+export const SEMW_DIVISION_BY_ZERO = "SEMW03";
+
 /** Short title for each code, used in the docs table and the UI. */
 export const ERROR_CODE_TITLES: Record<string, string> = {
   [LEX_INVALID_CHARACTER]: "Invalid character",
@@ -36,4 +50,14 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SYN_INVALID_STATEMENT_START]: "Token cannot start a statement",
   [SYN_CHAINED_RELATIONAL]: "Chained relational operators",
   [SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT]: "Malformed declaration or assignment",
+  [SEM_UNDECLARED]: "Undeclared variable",
+  [SEM_REDECLARATION]: "Redeclaration in the same scope",
+  [SEM_SCOPE_VIOLATION]: "Variable used outside its scope",
+  [SEM_TYPE_MISMATCH]: "Type mismatch in expression",
+  [SEM_INVALID_ASSIGNMENT]: "Invalid assignment",
+  [SEM_NON_BOOL_CONDITION]: "Non-boolean condition",
+  [SEM_INVALID_LOGICAL_OPERAND]: "Invalid logical operand",
+  [SEMW_SHADOWING]: "Variable shadows an outer variable",
+  [SEMW_USED_BEFORE_ASSIGNMENT]: "Variable used before assignment",
+  [SEMW_DIVISION_BY_ZERO]: "Division by literal zero",
 };
