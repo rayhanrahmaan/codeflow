@@ -2,7 +2,7 @@
 #
 #   make                                  install + test + build
 #   make test                             run the unit and golden tests
-#   make dev                              start the web UI (http://localhost:5173)
+#   make dev                              start the web UI (http://localhost:5179)
 #   make run FILE=examples/sample.mini    compile one file in the terminal
 #   make golden                           regenerate tests/programs/*.expected.txt
 #   make clean                            remove build and coverage output
