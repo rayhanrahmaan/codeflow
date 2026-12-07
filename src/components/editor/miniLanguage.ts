@@ -16,7 +16,7 @@ import {
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
-import { tokenCategory, tokenize, type TokenCategory } from "../../compiler";
+import { tokenCategory, tokenize, type TokenCategory, type TokenType } from "../../compiler";
 import { positionOf } from "./editorPositions";
 
 /** One mark decoration (CSS class) per token category. Styles are in index.css. */
@@ -31,6 +31,14 @@ const TOKEN_MARKS: Record<TokenCategory, Decoration> = {
 };
 const COMMENT_MARK = Decoration.mark({ class: "tok-comment" });
 
+/** Finer colors than the category: type names (cyan) and true/false (pink). */
+const SPECIAL_MARKS: Partial<Record<TokenType, Decoration>> = {
+  KW_INT: Decoration.mark({ class: "tok-type" }),
+  KW_FLOAT: Decoration.mark({ class: "tok-type" }),
+  KW_BOOL: Decoration.mark({ class: "tok-type" }),
+  BOOL_LITERAL: Decoration.mark({ class: "tok-boolean" }),
+};
+
 /** Builds the highlighting decorations for the whole document. */
 export function buildTokenDecorations(doc: Text): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
@@ -41,7 +49,8 @@ export function buildTokenDecorations(doc: Text): DecorationSet {
     const from = positionOf(doc, token.line, token.column);
     const to = Math.min(from + token.lexeme.length, doc.length);
     if (from > cursor) builder.add(cursor, from, COMMENT_MARK);
-    if (to > from) builder.add(from, to, TOKEN_MARKS[tokenCategory(token.type)]);
+    if (to > from)
+      builder.add(from, to, SPECIAL_MARKS[token.type] ?? TOKEN_MARKS[tokenCategory(token.type)]);
     cursor = Math.max(cursor, to);
   }
   if (cursor < doc.length) builder.add(cursor, doc.length, COMMENT_MARK);

@@ -280,6 +280,27 @@ describe("TAC bookkeeping", () => {
     expect(tacText("int a = 1 + 2;")).toBe(lines("t1 = 1 + 2", "a = t1"));
   });
 
+  it("temporaries and labels never reuse a source variable's name", () => {
+    const source =
+      "int t1 = 5; int L1 = 0; int t3;\nwhile (L1 < 2) { t3 = t1 * 2 + 1; L1 = L1 + 1; }";
+    expect(tacText(source)).toBe(
+      lines(
+        "t1 = 5",
+        "L1 = 0",
+        "L2:",
+        "t2 = L1 < 2",
+        "ifFalse t2 goto L3",
+        "t4 = t1 * 2",
+        "t5 = t4 + 1",
+        "t3 = t5",
+        "t6 = L1 + 1",
+        "L1 = t6",
+        "goto L2",
+        "L3:",
+      ),
+    );
+  });
+
   it("every instruction records the source line it came from", () => {
     const tac = tacOf(readProgram("valid_manual_sample.mini"));
     const mapped = tac.map((i) => `${i.sourceLine}: ${formatTacInstruction(i)}`);

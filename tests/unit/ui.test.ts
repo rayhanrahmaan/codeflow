@@ -93,13 +93,20 @@ describe("editor highlighting with our lexer", () => {
   it("colors tokens by category and treats the gaps as comments", () => {
     // Gaps that are only whitespace are also "comment" ranges; they are invisible.
     expect(marksOf("int x = 1; // note").filter((m) => !m.startsWith(" ="))).toEqual([
-      "int=tok-keyword",
+      "int=tok-type",
       "x=tok-identifier",
       "==tok-operator",
       "1=tok-literal",
       ";=tok-delimiter",
       " // note=tok-comment",
     ]);
+  });
+
+  it("gives type names, other keywords and true/false their own colors", () => {
+    const marks = marksOf("while (true) { float f; }").filter((m) => !m.startsWith(" ="));
+    expect(marks).toContain("while=tok-keyword");
+    expect(marks).toContain("true=tok-boolean");
+    expect(marks).toContain("float=tok-type");
   });
 
   it("marks lexical errors, and colors an unterminated comment to the end", () => {

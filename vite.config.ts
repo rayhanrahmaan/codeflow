@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  server: { port: 5179 },
   // Relative base so the static build works on GitHub Pages sub-paths too.
   base: "./",
   test: {

@@ -40,19 +40,31 @@ class TacGenerator {
   /** Maps source variable names to TAC names, following the block scopes. */
   private readonly names: TacNameScopes;
 
+  /** Every variable name declared in the source (temporaries and labels must avoid them). */
+  private readonly sourceNames: ReadonlySet<string>;
+
   constructor(sourceNames: ReadonlySet<string>) {
+    this.sourceNames = sourceNames;
     this.names = new TacNameScopes(sourceNames);
   }
 
-  /** A fresh temporary name: t1, t2, ... */
+  /**
+   * A fresh temporary name: t1, t2, ... A number is skipped if the program
+   * itself declares a variable with that name (e.g. `int t1;`), so a
+   * temporary can never overwrite a user variable.
+   */
   private newTemp(): string {
-    this.tempCount++;
+    do {
+      this.tempCount++;
+    } while (this.sourceNames.has(`t${this.tempCount}`));
     return `t${this.tempCount}`;
   }
 
-  /** A fresh label name: L1, L2, ... */
+  /** A fresh label name: L1, L2, ... (skipping names the program uses as variables). */
   private newLabel(): string {
-    this.labelCount++;
+    do {
+      this.labelCount++;
+    } while (this.sourceNames.has(`L${this.labelCount}`));
     return `L${this.labelCount}`;
   }
 

@@ -3,22 +3,25 @@
  * compiler phase lives in src/compiler/, and the components only display
  * the CompilationResult.
  *
- *   Header        sample selector, Compile, auto-compile, Reset, team name
- *   PipelineBar   six phase pills with status, error count and timing
- *   CodeEditor    left pane (our own highlighting and error marks)
- *   PhaseTabs     right pane (one tab per phase + all diagnostics)
- *   ConsolePanel  bottom: every diagnostic, click to jump to the line
+ *   Header         sample selector, Compile, auto-compile, Reset, team badge
+ *   PipelineBar    six phase cards with status, error count, timing, walkthrough
+ *   SplitPane      CodeEditor (left) | PhaseTabs (right), resizable
+ *   ConsoleDrawer  bottom: every diagnostic, click to jump to the line
  */
 import { useCallback, useEffect, useState } from "react";
 import { compile, type CompilationResult } from "./compiler";
 import { AUTO_COMPILE_DELAY_MS } from "./config";
-import { DEFAULT_SAMPLE, findSample, type SampleProgram } from "./samples";
+import { DEFAULT_SAMPLE, findSample, SAMPLES, type SampleProgram } from "./samples";
 import CodeEditor from "./components/editor/CodeEditor";
-import ConsolePanel from "./components/ConsolePanel";
 import Header from "./components/Header";
+import ConsoleDrawer from "./components/layout/ConsoleDrawer";
+import SplitPane from "./components/layout/SplitPane";
 import PhaseTabs from "./components/PhaseTabs";
-import PipelineBar from "./components/PipelineBar";
-import type { JumpTarget, TabId } from "./components/uiTypes";
+import PipelineBar from "./components/pipeline/PipelineBar";
+import { useToast } from "./components/ui/toastContext";
+import { useGlobalShortcuts } from "./components/useGlobalShortcuts";
+import { applyTheme, preferredTheme, type Theme } from "./components/theme";
+import { PHASE_TABS, type JumpTarget, type TabId } from "./components/uiTypes";
 
 export default function App() {
   const [sample, setSample] = useState<SampleProgram>(DEFAULT_SAMPLE);
@@ -28,6 +31,13 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>("lexer");
   const [highlightedLine, setHighlightedLine] = useState<number | null>(null);
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null);
+  /** Bumped on every explicit compile to replay the pipeline animations. */
+  const [flashId, setFlashId] = useState(0);
+  const showToast = useToast();
+  /** Dark/light theme: session memory only, starts from the OS preference. */
+  const [theme, setTheme] = useState<Theme>(preferredTheme);
+
+  useEffect(() => applyTheme(theme), [theme]);
 
   // Auto-compile: recompile 300 ms after the user stops typing.
   useEffect(() => {
@@ -36,23 +46,50 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [source, autoCompile, result.source]);
 
-  /** Loads a sample program and compiles it immediately. */
-  const loadSource = useCallback((text: string) => {
-    setSource(text);
-    setResult(compile(text));
+  /** Compiles `text` now, replays the pipeline animations and reports the outcome. */
+  const compileNow = useCallback(
+    (text: string, announce: boolean) => {
+      const next = compile(text);
+      setResult(next);
+      setFlashId((id) => id + 1);
+      if (!announce) return;
+      const errors =
+        next.lexicalErrors.length + next.syntaxErrors.length + next.semanticErrors.length;
+      if (errors === 0) {
+        showToast(`Compiled: ${(next.tac ?? []).length} TAC instruction(s) generated.`, "success");
+      } else {
+        showToast(`Compilation failed with ${errors} error(s).`, "error");
+      }
+    },
+    [showToast],
+  );
+
+  const loadSample = (next: SampleProgram) => {
+    setSample(next);
+    setSource(next.source);
     setHighlightedLine(null);
-  }, []);
+    compileNow(next.source, false);
+  };
 
   const selectSample = (id: string) => {
     const next = findSample(id);
-    if (next === undefined) return;
-    setSample(next);
-    loadSource(next.source);
+    if (next !== undefined) loadSample(next);
+  };
+
+  const randomSample = () => {
+    const others = SAMPLES.filter((candidate) => candidate.id !== sample.id);
+    const next = others[Math.floor(Math.random() * others.length)];
+    if (next !== undefined) loadSample(next);
   };
 
   const jumpTo = useCallback((line: number, column: number) => {
     setJumpTarget((previous) => ({ line, column, requestId: (previous?.requestId ?? 0) + 1 }));
   }, []);
+
+  useGlobalShortcuts({
+    onCompile: () => compileNow(source, true),
+    onSelectPhase: (phase) => setActiveTab(PHASE_TABS[phase]),
+  });
 
   const allDiagnostics = [
     ...result.lexicalErrors,
@@ -62,44 +99,53 @@ export default function App() {
   ];
 
   return (
-    <div className="flex h-screen flex-col bg-slate-950 text-slate-100">
+    <div className="app-glow flex min-h-screen flex-col text-ink lg:h-screen">
       <Header
         selectedSample={sample}
         onSelectSample={selectSample}
-        onCompile={() => setResult(compile(source))}
+        onCompile={() => compileNow(source, true)}
         autoCompile={autoCompile}
         onToggleAutoCompile={setAutoCompile}
-        onReset={() => loadSource(sample.source)}
+        onReset={() => loadSample(sample)}
+        onRandomSample={randomSample}
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         isStale={source !== result.source}
       />
-      <PipelineBar result={result} activeTab={activeTab} onSelectTab={setActiveTab} />
+      <PipelineBar
+        result={result}
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        flashId={flashId}
+      />
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-2 lg:grid-cols-2 lg:grid-rows-1">
-        <section
-          aria-label="Source editor"
-          className="min-h-0 overflow-hidden border-slate-800 lg:border-r"
-        >
-          <CodeEditor
-            value={source}
-            onChange={setSource}
-            diagnostics={allDiagnostics}
-            tokens={result.tokens}
-            highlightedLine={highlightedLine}
-            jumpTarget={jumpTarget}
-          />
-        </section>
-        <PhaseTabs
-          result={result}
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          onHoverLine={setHighlightedLine}
-          onJumpTo={jumpTo}
+      <main className="flex min-h-0 flex-1 flex-col">
+        <SplitPane
+          left={
+            <CodeEditor
+              value={source}
+              onChange={setSource}
+              onClear={() => setSource("")}
+              dark={theme === "dark"}
+              diagnostics={allDiagnostics}
+              tokens={result.tokens}
+              highlightedLine={highlightedLine}
+              jumpTarget={jumpTarget}
+            />
+          }
+          right={
+            <PhaseTabs
+              result={result}
+              activeTab={activeTab}
+              onSelectTab={setActiveTab}
+              onHoverLine={setHighlightedLine}
+              onJumpTo={jumpTo}
+            />
+          }
         />
       </main>
 
-      <div className="h-40 shrink-0">
-        <ConsolePanel result={result} onHoverLine={setHighlightedLine} onJumpTo={jumpTo} />
-      </div>
+      <ConsoleDrawer result={result} onHoverLine={setHighlightedLine} onJumpTo={jumpTo} />
     </div>
   );
 }

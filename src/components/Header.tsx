@@ -1,6 +1,16 @@
-/** Top bar: title, sample selector, compile controls, and the team name. */
+/**
+ * Sticky top bar: logo and title, sample selector, Compile (Ctrl+Enter),
+ * auto-compile switch, Reset, dark/light switch, random example, and the
+ * author badge.
+ */
+import { Cpu, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
 import { COURSE, PROJECT_TITLE, TEAM_NAME } from "../config";
-import { SAMPLE_GROUPS, SAMPLES, type SampleProgram } from "../samples";
+import { SAMPLE_GROUPS, SAMPLES, type ExpectedOutcome, type SampleProgram } from "../samples";
+import Button from "./ui/Button";
+import IconButton from "./ui/IconButton";
+import Select, { type SelectGroup } from "./ui/Select";
+import Toggle from "./ui/Toggle";
+import type { Theme } from "./theme";
 
 interface HeaderProps {
   selectedSample: SampleProgram;
@@ -9,73 +19,113 @@ interface HeaderProps {
   autoCompile: boolean;
   onToggleAutoCompile: (enabled: boolean) => void;
   onReset: () => void;
+  onRandomSample: () => void;
+  theme: Theme;
+  onToggleTheme: () => void;
   /** True when the editor text changed since the last compile (auto-compile off). */
   isStale: boolean;
 }
 
+/** Dot color of each sample group in the selector. */
+const OUTCOME_COLORS: Record<ExpectedOutcome, string> = {
+  valid: "var(--color-ok)",
+  lexical: "var(--color-lexer)",
+  syntax: "var(--color-parser)",
+  semantic: "var(--color-semantic)",
+};
+
+const SAMPLE_SELECT_GROUPS: readonly SelectGroup[] = SAMPLE_GROUPS.map((group) => ({
+  label: group.label,
+  color: OUTCOME_COLORS[group.outcome],
+  options: SAMPLES.filter((sample) => sample.expectedOutcome === group.outcome).map((sample) => ({
+    value: sample.id,
+    label: sample.title,
+    description: sample.description,
+  })),
+}));
+
+/** The dashboard header. */
 export default function Header(props: HeaderProps) {
-  const { selectedSample, onSelectSample, onCompile, autoCompile, onToggleAutoCompile } = props;
+  const { selectedSample, autoCompile, isStale } = props;
   return (
-    <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-800 bg-slate-900 px-4 py-2">
-      <div className="min-w-0">
-        <h1 className="text-base font-semibold text-slate-100">{PROJECT_TITLE}</h1>
-        <p className="text-xs text-slate-400">{COURSE}</p>
-      </div>
+    <header className="sticky top-0 z-40 border-b border-line bg-app/70 backdrop-blur-xl">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-cyan-400 text-white shadow-[var(--glow-primary)]">
+            <Cpu size={22} aria-hidden />
+          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl leading-tight font-bold text-ink">{PROJECT_TITLE}</h1>
+            <p className="truncate text-[13px] text-ink-3">{COURSE}</p>
+          </div>
+        </div>
 
-      <div className="flex flex-1 flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-xs text-slate-400">
-          Sample
-          <select
-            className="max-w-72 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-slate-100"
+        <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-center">
+          <Select
+            ariaLabel="Sample program"
             value={selectedSample.id}
-            onChange={(event) => onSelectSample(event.target.value)}
-            title={selectedSample.description}
-          >
-            {SAMPLE_GROUPS.map((group) => (
-              <optgroup key={group.outcome} label={group.label}>
-                {SAMPLES.filter((sample) => sample.expectedOutcome === group.outcome).map(
-                  (sample) => (
-                    <option key={sample.id} value={sample.id}>
-                      {sample.title}
-                    </option>
-                  ),
-                )}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-
-        <button
-          type="button"
-          onClick={onCompile}
-          className="rounded bg-sky-600 px-3 py-1 text-sm font-medium text-white hover:bg-sky-500"
-        >
-          Compile
-        </button>
-
-        <label className="flex items-center gap-1 text-xs text-slate-300">
-          <input
-            type="checkbox"
-            checked={autoCompile}
-            onChange={(event) => onToggleAutoCompile(event.target.checked)}
+            groups={SAMPLE_SELECT_GROUPS}
+            onChange={props.onSelectSample}
+            className="w-64"
           />
-          Auto-compile
-        </label>
+          <IconButton
+            label="Load a random example"
+            icon={<Shuffle size={16} aria-hidden />}
+            size="md"
+            onClick={props.onRandomSample}
+          />
+          <Button
+            variant="primary"
+            icon={<Play size={16} aria-hidden className="fill-current" />}
+            onClick={props.onCompile}
+            title="Compile (Ctrl+Enter)"
+          >
+            Compile
+            <kbd className="ml-1 rounded-md border border-white/25 bg-white/15 px-1.5 font-mono text-xs leading-5">
+              Ctrl+Enter
+            </kbd>
+          </Button>
+          <Toggle
+            checked={autoCompile}
+            onChange={props.onToggleAutoCompile}
+            label="Auto-compile"
+            title="Recompile 300 ms after you stop typing"
+          />
+          <Button
+            variant="ghost"
+            icon={<RotateCcw size={16} aria-hidden />}
+            onClick={props.onReset}
+            title="Restore the selected sample's original source"
+          >
+            Reset
+          </Button>
+          <IconButton
+            label={props.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+            icon={
+              props.theme === "dark" ? (
+                <Sun size={16} aria-hidden />
+              ) : (
+                <Moon size={16} aria-hidden />
+              )
+            }
+            size="md"
+            onClick={props.onToggleTheme}
+          />
+          {isStale && (
+            <span className="animate-fade-in rounded-md bg-warn/10 px-2 py-1 text-xs font-medium text-warn">
+              Edited since last compile
+            </span>
+          )}
+        </div>
 
-        <button
-          type="button"
-          onClick={props.onReset}
-          className="rounded border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:bg-slate-800"
-          title="Restore the selected sample's original source"
-        >
-          Reset
-        </button>
-
-        {props.isStale && <span className="text-xs text-amber-400">Edited since last compile</span>}
+        <span className="inline-flex items-center gap-2 rounded-full border border-line bg-raised px-3 py-1.5 text-[13px] font-medium text-ink-2">
+          <Users size={15} aria-hidden className="text-sky-400" />
+          {TEAM_NAME}
+        </span>
       </div>
-
-      <div className="text-xs text-slate-400">{TEAM_NAME}</div>
-      <p className="basis-full text-xs text-slate-500">{selectedSample.description}</p>
+      <p className="truncate px-5 pb-2 text-[13px] text-ink-3">
+        <span className="text-ink-2">{selectedSample.title}:</span> {selectedSample.description}
+      </p>
     </header>
   );
 }
