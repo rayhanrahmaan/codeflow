@@ -1,10 +1,36 @@
 /**
- * Command-line driver: `npm run compile -- path/to/file.mini`
+ * Command-line driver.
  *
- * Placeholder for STEP 0. In STEP 7 this prints every phase (tokens, syntax
- * errors, AST, symbol table, semantic diagnostics, TAC) to the terminal.
+ *   npm run compile -- path/to/file.mini
+ *
+ * Runs all six phases and prints the token table, syntax errors, AST, symbol
+ * table, semantic checklist and diagnostics, and the TAC.
+ *
+ * Exit codes: 0 = compiled without errors, 1 = the program has errors,
+ * 2 = usage problem (missing argument or unreadable file).
  */
-import { COMPILER_PHASES } from "../src/compiler/index";
+import { readFileSync } from "node:fs";
+import { allErrors, compile, formatReport } from "../src/compiler/index";
 
-console.log(`Compiler phases: ${COMPILER_PHASES.join(" -> ")}`);
-console.log("The CLI is implemented in STEP 7.");
+function main(args: readonly string[]): number {
+  if (args.length !== 1) {
+    console.error("Usage: npm run compile -- <file.mini>");
+    return 2;
+  }
+
+  const path = args[0];
+  let source: string;
+  try {
+    source = readFileSync(path, "utf8");
+  } catch {
+    console.error(`Cannot read file '${path}'`);
+    return 2;
+  }
+
+  const result = compile(source);
+  process.stdout.write(`Compiling ${path}\n\n`);
+  process.stdout.write(formatReport(result));
+  return allErrors(result).length > 0 ? 1 : 0;
+}
+
+process.exitCode = main(process.argv.slice(2));

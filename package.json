@@ -16,7 +16,8 @@
     "coverage": "vitest run --coverage",
     "compile": "tsx cli/compile.ts",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "golden": "tsx cli/updateGolden.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
