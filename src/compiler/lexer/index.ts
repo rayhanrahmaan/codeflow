@@ -1,2 +1,3 @@
-// Placeholder for the "lexer" module. Implemented in a later step.
-export {};
+export * from "./tokenTypes";
+export * from "./characters";
+export * from "./lexer";

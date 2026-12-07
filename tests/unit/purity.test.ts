@@ -78,7 +78,13 @@ describe("src/compiler purity", () => {
 
     const specifiers = findModuleSpecifiers(sample);
     expect(specifiers).toEqual(
-      expect.arrayContaining(["react", "node:fs", "../../components/Thing", "./tokenTypes", "lodash"]),
+      expect.arrayContaining([
+        "react",
+        "node:fs",
+        "../../components/Thing",
+        "./tokenTypes",
+        "lodash",
+      ]),
     );
 
     const forbidden = specifiers.filter((s) => !staysInsideCompiler(fakeFile, s));
