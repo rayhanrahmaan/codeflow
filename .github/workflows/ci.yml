@@ -1,0 +1,26 @@
+# Continuous integration: lint, type-check, tests with coverage (>= 90%), build.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc -b
+      # Fails if compiler coverage drops below the thresholds in vite.config.ts.
+      - run: npm run coverage
+      - run: npm run build
+      # The CLI must reject the error demo (exit 1) and accept the sample (exit 0).
+      - run: npm run compile -- examples/sample.mini
+      - run: "! npm run compile -- examples/errors_demo.mini"
