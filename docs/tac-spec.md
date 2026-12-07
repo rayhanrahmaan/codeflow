@@ -165,6 +165,32 @@ L2:
 
 ## 5. Shadowed variables
 
-TAC uses the source names. `int x; { int x; }` gives two different variables, both written `x` in
-TAC. This is fine for display. A real back end would rename them, for example to `x_0` and `x_1`
-using the symbol table's scope ids.
+TAC has no scopes, so two different variables with the same source name would clash. The rule
+(implemented in [`tacNames.ts`](../src/compiler/codegen/tacNames.ts)):
+
+- A variable that does **not** shadow anything keeps its source name. This includes the manual
+  examples, so the golden outputs are unchanged. Sibling blocks that reuse a name (for example
+  `{ int t; } { int t; }`) are not shadowing either, so both stay `t`.
+- A variable that **shadows** a visible outer variable is renamed `name_<scopeId>`. The scope id
+  is the same number the symbol table shows (global `#0`, then `#1`, `#2`, … per block in
+  source order).
+- If that name is already used by a source variable (someone wrote `int x_1;`), a counter is
+  appended: `x_1_2`, `x_1_3`, …
+- The initializer of a declaration is generated **before** the new name is registered, so in
+  `int x = x + 1;` the right-hand `x` is still the outer variable (the semantic analyzer uses the
+  same order).
+
+```
+int x = 1;              x = 1
+{                       (block scope #1)
+  int x = 2;            x_1 = 2
+  print x;              print x_1
+  {                     (block scope #2)
+    int x = 3;          x_2 = 3
+    print x;            print x_2
+  }
+  x = x + 1;            t1 = x_1 + 1
+                        x_1 = t1
+}
+print x;                print x
+```

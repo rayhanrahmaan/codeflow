@@ -9,6 +9,10 @@
  *   newLabel()  gives L1, L2, ...   (a jump target for if / while)
  *
  * Both counters start again from 1 for every compilation.
+ *
+ * Variable names: a variable keeps its source name, unless it shadows an
+ * outer variable; then it is renamed with its scope id (`x` -> `x_1`).
+ * See tacNames.ts.
  */
 import type {
   ExpressionNode,
@@ -17,11 +21,12 @@ import type {
   StatementNode,
   WhileNode,
 } from "../ast/astTypes";
+import { collectDeclaredNames, TacNameScopes } from "./tacNames";
 import type { TacInstruction } from "./tacTypes";
 
 /** Translates a whole program to TAC. Only call this for programs without errors. */
 export function generateTac(program: ProgramNode): TacInstruction[] {
-  const generator = new TacGenerator();
+  const generator = new TacGenerator(collectDeclaredNames(program.statements));
   for (const statement of program.statements) {
     generator.generateStatement(statement);
   }
@@ -32,6 +37,12 @@ class TacGenerator {
   readonly instructions: TacInstruction[] = [];
   private tempCount = 0;
   private labelCount = 0;
+  /** Maps source variable names to TAC names, following the block scopes. */
+  private readonly names: TacNameScopes;
+
+  constructor(sourceNames: ReadonlySet<string>) {
+    this.names = new TacNameScopes(sourceNames);
+  }
 
   /** A fresh temporary name: t1, t2, ... */
   private newTemp(): string {
@@ -56,17 +67,20 @@ class TacGenerator {
   /** Emits the code for one statement. One `case` per statement kind. */
   generateStatement(node: StatementNode): void {
     switch (node.kind) {
-      case "VarDecl":
-        // `int x;` emits nothing (storage is implicit).
-        // `int x = e;` is just the assignment `x = e`.
-        if (node.initializer !== null) {
-          const value = this.generateExpression(node.initializer);
-          this.emit({ kind: "Assign", target: node.name, source: value, sourceLine: node.line });
+      case "VarDecl": // The initializer is generated BEFORE the name is declared, because it // `int x = e;` is just the assignment `x = e`. // `int x;` emits nothing (storage is implicit).
+      // still refers to any outer `x` (same order as the semantic analyzer).
+      {
+        const value = node.initializer === null ? null : this.generateExpression(node.initializer);
+        const target = this.names.declare(node.name);
+        if (value !== null) {
+          this.emit({ kind: "Assign", target, source: value, sourceLine: node.line });
         }
         return;
+      }
       case "Assign": {
         const value = this.generateExpression(node.value);
-        this.emit({ kind: "Assign", target: node.name, source: value, sourceLine: node.line });
+        const target = this.names.nameOf(node.name);
+        this.emit({ kind: "Assign", target, source: value, sourceLine: node.line });
         return;
       }
       case "Print": {
@@ -75,10 +89,13 @@ class TacGenerator {
         return;
       }
       case "Block":
-        // A block is just its statements in order; scopes do not exist in TAC.
+        // A block is just its statements in order. TAC has no scopes; the
+        // name table only tracks them to rename shadowed variables.
+        this.names.enterBlock();
         for (const statement of node.statements) {
           this.generateStatement(statement);
         }
+        this.names.exitBlock();
         return;
       case "If":
         return this.generateIf(node);
@@ -166,7 +183,7 @@ class TacGenerator {
       case "BoolLiteral":
         return node.value ? "true" : "false";
       case "Identifier":
-        return node.name;
+        return this.names.nameOf(node.name);
       case "UnaryOp": {
         const operand = this.generateExpression(node.operand);
         const target = this.newTemp();

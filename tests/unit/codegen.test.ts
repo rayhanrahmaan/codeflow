@@ -195,9 +195,80 @@ describe("TAC translation schemes", () => {
     );
   });
 
-  it("blocks just contribute their statements (shadowed names keep their source name)", () => {
+  it("blocks just contribute their statements; unshadowed names are unchanged", () => {
     expect(tacText("int x = 1; { int y = 2; { print y; } } print x;")).toBe(
       lines("x = 1", "y = 2", "print y", "print x"),
+    );
+    // Sibling blocks reuse a name without shadowing anything: no renaming.
+    expect(tacText("{ int t = 1; print t; } { int t = 2; print t; }")).toBe(
+      lines("t = 1", "print t", "t = 2", "print t"),
+    );
+  });
+});
+
+describe("TAC renaming of shadowed variables", () => {
+  const source = [
+    "int x = 1;", //                 global x       -> x
+    "{", //                          block scope #1
+    "  int x = 2;", //               shadows global -> x_1
+    "  print x;",
+    "  {", //                        block scope #2
+    "    int x = 3;", //             shadows x_1    -> x_2
+    "    print x;",
+    "  }",
+    "  x = x + 1;", //               back to x_1
+    "}",
+    "print x;", //                   global x again
+  ].join("\n");
+
+  it("renames only shadowing variables, with the id of their scope", () => {
+    expect(tacText(source)).toBe(
+      lines(
+        "x = 1",
+        "x_1 = 2",
+        "print x_1",
+        "x_2 = 3",
+        "print x_2",
+        "t1 = x_1 + 1",
+        "x_1 = t1",
+        "print x",
+      ),
+    );
+  });
+
+  it("uses the same scope ids as the symbol table", () => {
+    const parsed = parse(tokenize(source).tokens);
+    const { symbolTable } = analyze(parsed.ast);
+    const xScopes = symbolTable.scopes
+      .filter((scope) => scope.entries.some((entry) => entry.name === "x"))
+      .map((scope) => scope.id);
+    expect(xScopes).toEqual([0, 1, 2]);
+  });
+
+  it("an initializer still refers to the outer variable", () => {
+    expect(tacText("int x = 1; { int x = x + 1; print x; } print x;")).toBe(
+      lines("x = 1", "t1 = x + 1", "x_1 = t1", "print x_1", "print x"),
+    );
+  });
+
+  it("shadowing inside a while body is renamed consistently across loop iterations", () => {
+    expect(tacText("int i = 0;\nwhile (i < 2) { int i = 5; print i; }")).toBe(
+      lines(
+        "i = 0",
+        "L1:",
+        "t1 = i < 2",
+        "ifFalse t1 goto L2",
+        "i_1 = 5",
+        "print i_1",
+        "goto L1",
+        "L2:",
+      ),
+    );
+  });
+
+  it("avoids clashing with a source variable that already has the generated name", () => {
+    expect(tacText("int x_1 = 9; int x = 1; { int x = 2; print x; } print x_1;")).toBe(
+      lines("x_1 = 9", "x = 1", "x_1_2 = 2", "print x_1_2", "print x_1"),
     );
   });
 });
