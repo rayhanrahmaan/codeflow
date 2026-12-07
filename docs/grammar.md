@@ -212,6 +212,13 @@ follow-up errors.
 began (for example a stray `}` at the top level), the parser skips that token. This prevents an
 infinite loop.
 
+**Missing `;`.** If a declaration, assignment or `print` is complete except for its final `;`,
+the parser reports `SYN001` but does **not** abandon the statement. It is kept in the AST and
+parsing continues at the current token. This avoids follow-up semantic errors: dropping
+`int x = 5` would make every later use of `x` an "undeclared variable". If the current token
+cannot start a statement (as in `x = 5 6;`), normal recovery skips it silently, because the
+parser is still in panic mode.
+
 **Missing `}`.** If the input ends inside a block, the parser reports `SYN003` (naming the line
 where the block was opened) but keeps the block and its statements in the AST.
 

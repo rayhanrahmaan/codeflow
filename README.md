@@ -33,7 +33,9 @@ npm run test:watch # re-run tests on file changes
 npm run coverage   # tests + coverage report for src/compiler/
 npm run lint       # ESLint
 npm run build      # type-check and build the static site into dist/
-npm run compile -- examples/sample.mini   # CLI (implemented in STEP 7)
+npm run compile -- examples/sample.mini   # compile one file in the terminal (exit 1 on errors)
+npm run golden     # regenerate tests/programs/*.expected.txt after an intended change
+make               # install + test + build (also: make test, make dev, make run FILE=...)
 ```
 
 ## Project structure

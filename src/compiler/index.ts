@@ -4,6 +4,8 @@
  * Everything inside src/compiler/ is pure TypeScript: it never imports React,
  * the DOM, Node modules, or npm packages. That lets the same code run in the
  * browser, in Vitest, and in the Node CLI (see tests/unit/purity.test.ts).
+ *
+ * Most callers only need `compile(source)`, which runs all six phases.
  */
 
 /** The six compiler phases, in pipeline order. Used for labels in the UI and CLI. */
@@ -15,3 +17,13 @@ export const COMPILER_PHASES = [
   "Semantic",
   "TAC",
 ] as const;
+
+export * from "./pipeline";
+export * from "./report";
+export * from "./diagnostics";
+export * from "./lexer";
+export * from "./parser";
+export * from "./ast";
+export * from "./symbolTable";
+export * from "./semantic";
+export * from "./codegen";

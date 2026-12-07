@@ -67,9 +67,11 @@ class TacGenerator {
   /** Emits the code for one statement. One `case` per statement kind. */
   generateStatement(node: StatementNode): void {
     switch (node.kind) {
-      case "VarDecl": // The initializer is generated BEFORE the name is declared, because it // `int x = e;` is just the assignment `x = e`. // `int x;` emits nothing (storage is implicit).
-      // still refers to any outer `x` (same order as the semantic analyzer).
-      {
+      case "VarDecl": {
+        // `int x;` emits nothing (storage is implicit).
+        // `int x = e;` is just the assignment `x = e`.
+        // The initializer is generated BEFORE the name is declared, because it
+        // still refers to any outer `x` (same order as the semantic analyzer).
         const value = node.initializer === null ? null : this.generateExpression(node.initializer);
         const target = this.names.declare(node.name);
         if (value !== null) {
