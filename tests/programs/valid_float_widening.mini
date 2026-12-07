@@ -1,0 +1,8 @@
+// int values may be stored in float variables (implicit widening).
+int count = 3;
+float price = 2.5;
+float total = count;        // int -> float: allowed
+total = total * price;
+float half = count / 2;     // int / int is int (1), then widened to float
+print total;
+print half;

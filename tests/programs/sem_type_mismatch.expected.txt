@@ -1,0 +1,128 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     1:1
+2   IDENTIFIER     a       1:5
+3   ASSIGN         =       1:7
+4   INT_LITERAL    5       1:9
+5   SEMICOLON      ;       1:10
+6   KW_BOOL        bool    2:1
+7   IDENTIFIER     flag    2:6
+8   ASSIGN         =       2:11
+9   BOOL_LITERAL   true    2:13
+10  SEMICOLON      ;       2:17
+11  KW_INT         int     3:1
+12  IDENTIFIER     sum     3:5
+13  ASSIGN         =       3:9
+14  IDENTIFIER     a       3:11
+15  PLUS           +       3:13
+16  IDENTIFIER     flag    3:15
+17  SEMICOLON      ;       3:19
+18  KW_BOOL        bool    4:1
+19  IDENTIFIER     b       4:6
+20  ASSIGN         =       4:8
+21  INT_LITERAL    5       4:10
+22  PLUS           +       4:12
+23  FLOAT_LITERAL  3.2     4:14
+24  SEMICOLON      ;       4:17
+25  KW_FLOAT       float   5:1
+26  IDENTIFIER     r       5:7
+27  ASSIGN         =       5:9
+28  FLOAT_LITERAL  5.5     5:11
+29  PERCENT        %       5:15
+30  INT_LITERAL    2       5:17
+31  SEMICOLON      ;       5:18
+32  KW_BOOL        bool    6:1
+33  IDENTIFIER     same    6:6
+34  ASSIGN         =       6:11
+35  IDENTIFIER     flag    6:13
+36  EQ             ==      6:18
+37  IDENTIFIER     a       6:21
+38  SEMICOLON      ;       6:22
+39  EOF            <EOF>   7:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int a) [line 1]
+│   └── Initializer: IntLiteral 5
+├── VarDecl (bool flag) [line 2]
+│   └── Initializer: BoolLiteral true
+├── VarDecl (int sum) [line 3]
+│   └── Initializer: BinaryOp (+)
+│       ├── Identifier a
+│       └── Identifier flag
+├── VarDecl (bool b) [line 4]
+│   └── Initializer: BinaryOp (+)
+│       ├── IntLiteral 5
+│       └── FloatLiteral 3.2
+├── VarDecl (float r) [line 5]
+│   └── Initializer: BinaryOp (%)
+│       ├── FloatLiteral 5.5
+│       └── IntLiteral 2
+└── VarDecl (bool same) [line 6]
+    └── Initializer: BinaryOp (==)
+        ├── Identifier flag
+        └── Identifier a
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 6 variable(s)
+
+Name  Type   Scope ID  Nesting Level  Parent Scope  Line Declared
+----  -----  --------  -------------  ------------  -------------
+a     int    0         0              -             1
+flag  bool   0         0              -             2
+sum   int    0         0              -             3
+b     bool   0         0              -             4
+r     float  0         0              -             5
+same  bool   0         0              -             6
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [FAIL] 3 error(s)
+SEM005 Assignment compatibility         [FAIL] 1 error(s)
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+[Line 3:13] Semantic Error SEM004: Operator '+' cannot be applied to 'int' and 'bool'
+[Line 4:1] Semantic Error SEM005: Cannot assign 'float' to variable 'b' of type 'bool'
+[Line 5:15] Semantic Error SEM004: Operator '%' cannot be applied to 'float' and 'int'
+[Line 6:18] Semantic Error SEM004: Operator '==' cannot be applied to 'bool' and 'int'
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 4 errors (4 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 4 error(s), 0 warning(s).

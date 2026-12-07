@@ -1,0 +1,9 @@
+// Several syntax errors: panic-mode recovery reports each one and keeps going.
+int a = 5
+int b = ;
+a = (a + b;
+if a > b) { print a; }
+while (a < b < 10) { a = a + 1; }
+print a
+float c = 1.5;
+print c;

@@ -1,0 +1,5 @@
+int a = 1;
+bool p = true;
+bool r1 = a && p;
+bool r2 = p || 2.5;
+bool r3 = !a;

@@ -1,0 +1,92 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     2:1
+2   IDENTIFIER   count   2:5
+3   ASSIGN       =       2:11
+4   INT_LITERAL  10      2:13
+5   SEMICOLON    ;       2:15
+6   KW_INT       int     3:1
+7   IDENTIFIER   total   3:5
+8   ERROR        $       3:10
+9   ASSIGN       =       3:12
+10  IDENTIFIER   count   3:14
+11  SEMICOLON    ;       3:19
+12  KW_PRINT     print   4:1
+13  IDENTIFIER   total   4:7
+14  ERROR        @       4:13
+15  SEMICOLON    ;       4:14
+16  KW_PRINT     print   5:1
+17  IDENTIFIER   count   5:7
+18  ERROR        #       5:13
+19  SEMICOLON    ;       5:14
+20  EOF          <EOF>   6:1
+
+[Line 3:10] Lexical Error LEX001: Invalid character '$'
+[Line 4:13] Lexical Error LEX001: Invalid character '@'
+[Line 5:13] Lexical Error LEX001: Invalid character '#'
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int count) [line 2]
+│   └── Initializer: IntLiteral 10
+├── VarDecl (int total) [line 3]
+│   └── Initializer: Identifier count
+├── Print [line 4]
+│   └── Value: Identifier total
+└── Print [line 5]
+    └── Value: Identifier count
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 2 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+count  int   0         0              -             2
+total  int   0         0              -             3
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 3 errors (3 lexical)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         error
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 3 error(s), 0 warning(s).

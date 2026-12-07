@@ -1,0 +1,7 @@
+int count = 0;
+float count = 1.5;
+{
+    bool flag = true;
+    bool flag = false;
+}
+print count;

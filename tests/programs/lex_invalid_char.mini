@@ -1,0 +1,5 @@
+// Invalid characters are reported with line and column, skipped, and scanning continues.
+int count = 10;
+int total$ = count;
+print total @;
+print count #;

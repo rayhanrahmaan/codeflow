@@ -1,0 +1,116 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     1:1
+2   IDENTIFIER   x       1:5
+3   ASSIGN       =       1:7
+4   INT_LITERAL  3       1:9
+5   SEMICOLON    ;       1:10
+6   KW_IF        if      2:1
+7   LPAREN       (       2:4
+8   IDENTIFIER   x       2:5
+9   GT           >       2:7
+10  INT_LITERAL  0       2:9
+11  LBRACE       {       2:11
+12  KW_PRINT     print   3:5
+13  IDENTIFIER   x       3:11
+14  SEMICOLON    ;       3:12
+15  RBRACE       }       4:1
+16  KW_WHILE     while   5:1
+17  IDENTIFIER   x       5:7
+18  GT           >       5:9
+19  INT_LITERAL  0       5:11
+20  RPAREN       )       5:12
+21  LBRACE       {       5:14
+22  IDENTIFIER   x       6:5
+23  ASSIGN       =       6:7
+24  IDENTIFIER   x       6:9
+25  MINUS        -       6:11
+26  INT_LITERAL  1       6:13
+27  SEMICOLON    ;       6:14
+28  RBRACE       }       7:1
+29  KW_INT       int     8:1
+30  IDENTIFIER   y       8:5
+31  ASSIGN       =       8:7
+32  LPAREN       (       8:9
+33  IDENTIFIER   x       8:10
+34  PLUS         +       8:12
+35  INT_LITERAL  2       8:14
+36  STAR         *       8:16
+37  INT_LITERAL  3       8:18
+38  SEMICOLON    ;       8:19
+39  EOF          <EOF>   9:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+3 syntax error(s); panic-mode recovery continued after each:
+[Line 2:10] Syntax Error SYN002: Expected ')' after the 'if' condition but found '{'
+[Line 5:6] Syntax Error SYN002: Expected '(' after 'while' but found 'x'
+[Line 8:19] Syntax Error SYN002: Expected ')' to close '(' opened at line 8 but found ';'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── VarDecl (int x) [line 1]
+│   └── Initializer: IntLiteral 3
+├── Block
+│   └── Print [line 3]
+│       └── Value: Identifier x
+└── Block
+    └── Assign (x) [line 6]
+        └── Value: BinaryOp (-)
+            ├── Identifier x
+            └── IntLiteral 1
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 1 variable(s)
+Scope #1 (block, level 1, parent #0, lines 2-4): 0 variable(s)
+Scope #2 (block, level 1, parent #0, lines 5-7): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 3 errors (3 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 3 error(s), 0 warning(s).

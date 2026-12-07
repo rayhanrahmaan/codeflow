@@ -1,0 +1,384 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type     Lexeme    Line:Col
+---  -------------  --------  --------
+1    KW_INT         int       2:1
+2    IDENTIFIER     a         2:5
+3    ASSIGN         =         2:7
+4    INT_LITERAL    17        2:9
+5    SEMICOLON      ;         2:11
+6    KW_INT         int       3:1
+7    IDENTIFIER     b         3:5
+8    ASSIGN         =         3:7
+9    INT_LITERAL    5         3:9
+10   SEMICOLON      ;         3:10
+11   KW_FLOAT       float     4:1
+12   IDENTIFIER     f         4:7
+13   ASSIGN         =         4:9
+14   FLOAT_LITERAL  2.5       4:11
+15   SEMICOLON      ;         4:14
+16   KW_BOOL        bool      5:1
+17   IDENTIFIER     p         5:6
+18   ASSIGN         =         5:8
+19   BOOL_LITERAL   true      5:10
+20   SEMICOLON      ;         5:14
+21   KW_BOOL        bool      6:1
+22   IDENTIFIER     q         6:6
+23   ASSIGN         =         6:8
+24   BOOL_LITERAL   false     6:10
+25   SEMICOLON      ;         6:15
+26   KW_INT         int       9:1
+27   IDENTIFIER     sum       9:5
+28   ASSIGN         =         9:9
+29   IDENTIFIER     a         9:11
+30   PLUS           +         9:13
+31   IDENTIFIER     b         9:15
+32   SEMICOLON      ;         9:16
+33   KW_INT         int       10:1
+34   IDENTIFIER     diff      10:5
+35   ASSIGN         =         10:10
+36   IDENTIFIER     a         10:12
+37   MINUS          -         10:14
+38   IDENTIFIER     b         10:16
+39   SEMICOLON      ;         10:17
+40   KW_INT         int       11:1
+41   IDENTIFIER     prod      11:5
+42   ASSIGN         =         11:10
+43   IDENTIFIER     a         11:12
+44   STAR           *         11:14
+45   IDENTIFIER     b         11:16
+46   SEMICOLON      ;         11:17
+47   KW_INT         int       12:1
+48   IDENTIFIER     quot      12:5
+49   ASSIGN         =         12:10
+50   IDENTIFIER     a         12:12
+51   SLASH          /         12:14
+52   IDENTIFIER     b         12:16
+53   SEMICOLON      ;         12:17
+54   KW_INT         int       13:1
+55   IDENTIFIER     rem       13:5
+56   ASSIGN         =         13:9
+57   IDENTIFIER     a         13:11
+58   PERCENT        %         13:13
+59   IDENTIFIER     b         13:15
+60   SEMICOLON      ;         13:16
+61   KW_FLOAT       float     14:1
+62   IDENTIFIER     mixed     14:7
+63   ASSIGN         =         14:13
+64   IDENTIFIER     f         14:15
+65   STAR           *         14:17
+66   IDENTIFIER     a         14:19
+67   PLUS           +         14:21
+68   INT_LITERAL    1         14:23
+69   SEMICOLON      ;         14:24
+70   KW_INT         int       15:1
+71   IDENTIFIER     neg       15:5
+72   ASSIGN         =         15:9
+73   MINUS          -         15:11
+74   IDENTIFIER     a         15:12
+75   SEMICOLON      ;         15:13
+76   KW_BOOL        bool      18:1
+77   IDENTIFIER     lt        18:6
+78   ASSIGN         =         18:9
+79   IDENTIFIER     a         18:11
+80   LT             <         18:13
+81   IDENTIFIER     b         18:15
+82   SEMICOLON      ;         18:16
+83   KW_BOOL        bool      19:1
+84   IDENTIFIER     gt        19:6
+85   ASSIGN         =         19:9
+86   IDENTIFIER     a         19:11
+87   GT             >         19:13
+88   IDENTIFIER     b         19:15
+89   SEMICOLON      ;         19:16
+90   KW_BOOL        bool      20:1
+91   IDENTIFIER     le        20:6
+92   ASSIGN         =         20:9
+93   IDENTIFIER     a         20:11
+94   LE             <=        20:13
+95   IDENTIFIER     b         20:16
+96   SEMICOLON      ;         20:17
+97   KW_BOOL        bool      21:1
+98   IDENTIFIER     ge        21:6
+99   ASSIGN         =         21:9
+100  IDENTIFIER     a         21:11
+101  GE             >=        21:13
+102  IDENTIFIER     f         21:16
+103  SEMICOLON      ;         21:17
+104  KW_BOOL        bool      22:1
+105  IDENTIFIER     eq        22:6
+106  ASSIGN         =         22:9
+107  IDENTIFIER     a         22:11
+108  EQ             ==        22:13
+109  IDENTIFIER     b         22:16
+110  SEMICOLON      ;         22:17
+111  KW_BOOL        bool      23:1
+112  IDENTIFIER     ne        23:6
+113  ASSIGN         =         23:9
+114  IDENTIFIER     p         23:11
+115  NE             !=        23:13
+116  IDENTIFIER     q         23:16
+117  SEMICOLON      ;         23:17
+118  KW_BOOL        bool      26:1
+119  IDENTIFIER     both      26:6
+120  ASSIGN         =         26:11
+121  IDENTIFIER     p         26:13
+122  AND            &&        26:15
+123  IDENTIFIER     q         26:18
+124  SEMICOLON      ;         26:19
+125  KW_BOOL        bool      27:1
+126  IDENTIFIER     either    27:6
+127  ASSIGN         =         27:13
+128  IDENTIFIER     p         27:15
+129  OR             ||        27:17
+130  IDENTIFIER     q         27:20
+131  SEMICOLON      ;         27:21
+132  KW_BOOL        bool      28:1
+133  IDENTIFIER     notP      28:6
+134  ASSIGN         =         28:11
+135  NOT            !         28:13
+136  IDENTIFIER     p         28:14
+137  SEMICOLON      ;         28:15
+138  KW_BOOL        bool      29:1
+139  IDENTIFIER     combined  29:6
+140  ASSIGN         =         29:15
+141  NOT            !         29:17
+142  LPAREN         (         29:18
+143  IDENTIFIER     a         29:19
+144  LT             <         29:21
+145  IDENTIFIER     b         29:23
+146  RPAREN         )         29:24
+147  AND            &&        29:26
+148  LPAREN         (         29:29
+149  IDENTIFIER     p         29:30
+150  OR             ||        29:32
+151  IDENTIFIER     q         29:35
+152  RPAREN         )         29:36
+153  EQ             ==        29:38
+154  BOOL_LITERAL   true      29:41
+155  SEMICOLON      ;         29:45
+156  KW_PRINT       print     31:1
+157  IDENTIFIER     sum       31:7
+158  SEMICOLON      ;         31:10
+159  KW_PRINT       print     32:1
+160  IDENTIFIER     mixed     32:7
+161  SEMICOLON      ;         32:12
+162  KW_PRINT       print     33:1
+163  IDENTIFIER     combined  33:7
+164  SEMICOLON      ;         33:15
+165  EOF            <EOF>     34:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int a) [line 2]
+│   └── Initializer: IntLiteral 17
+├── VarDecl (int b) [line 3]
+│   └── Initializer: IntLiteral 5
+├── VarDecl (float f) [line 4]
+│   └── Initializer: FloatLiteral 2.5
+├── VarDecl (bool p) [line 5]
+│   └── Initializer: BoolLiteral true
+├── VarDecl (bool q) [line 6]
+│   └── Initializer: BoolLiteral false
+├── VarDecl (int sum) [line 9]
+│   └── Initializer: BinaryOp (+)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (int diff) [line 10]
+│   └── Initializer: BinaryOp (-)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (int prod) [line 11]
+│   └── Initializer: BinaryOp (*)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (int quot) [line 12]
+│   └── Initializer: BinaryOp (/)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (int rem) [line 13]
+│   └── Initializer: BinaryOp (%)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (float mixed) [line 14]
+│   └── Initializer: BinaryOp (+)
+│       ├── BinaryOp (*)
+│       │   ├── Identifier f
+│       │   └── Identifier a
+│       └── IntLiteral 1
+├── VarDecl (int neg) [line 15]
+│   └── Initializer: UnaryOp (-)
+│       └── Identifier a
+├── VarDecl (bool lt) [line 18]
+│   └── Initializer: BinaryOp (<)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (bool gt) [line 19]
+│   └── Initializer: BinaryOp (>)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (bool le) [line 20]
+│   └── Initializer: BinaryOp (<=)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (bool ge) [line 21]
+│   └── Initializer: BinaryOp (>=)
+│       ├── Identifier a
+│       └── Identifier f
+├── VarDecl (bool eq) [line 22]
+│   └── Initializer: BinaryOp (==)
+│       ├── Identifier a
+│       └── Identifier b
+├── VarDecl (bool ne) [line 23]
+│   └── Initializer: BinaryOp (!=)
+│       ├── Identifier p
+│       └── Identifier q
+├── VarDecl (bool both) [line 26]
+│   └── Initializer: BinaryOp (&&)
+│       ├── Identifier p
+│       └── Identifier q
+├── VarDecl (bool either) [line 27]
+│   └── Initializer: BinaryOp (||)
+│       ├── Identifier p
+│       └── Identifier q
+├── VarDecl (bool notP) [line 28]
+│   └── Initializer: UnaryOp (!)
+│       └── Identifier p
+├── VarDecl (bool combined) [line 29]
+│   └── Initializer: BinaryOp (&&)
+│       ├── UnaryOp (!)
+│       │   └── BinaryOp (<)
+│       │       ├── Identifier a
+│       │       └── Identifier b
+│       └── BinaryOp (==)
+│           ├── BinaryOp (||)
+│           │   ├── Identifier p
+│           │   └── Identifier q
+│           └── BoolLiteral true
+├── Print [line 31]
+│   └── Value: Identifier sum
+├── Print [line 32]
+│   └── Value: Identifier mixed
+└── Print [line 33]
+    └── Value: Identifier combined
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 22 variable(s)
+
+Name      Type   Scope ID  Nesting Level  Parent Scope  Line Declared
+--------  -----  --------  -------------  ------------  -------------
+a         int    0         0              -             2
+b         int    0         0              -             3
+f         float  0         0              -             4
+p         bool   0         0              -             5
+q         bool   0         0              -             6
+sum       int    0         0              -             9
+diff      int    0         0              -             10
+prod      int    0         0              -             11
+quot      int    0         0              -             12
+rem       int    0         0              -             13
+mixed     float  0         0              -             14
+neg       int    0         0              -             15
+lt        bool   0         0              -             18
+gt        bool   0         0              -             19
+le        bool   0         0              -             20
+ge        bool   0         0              -             21
+eq        bool   0         0              -             22
+ne        bool   0         0              -             23
+both      bool   0         0              -             26
+either    bool   0         0              -             27
+notP      bool   0         0              -             28
+combined  bool   0         0              -             29
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001      a = 17                   ; line 2
+002      b = 5                    ; line 3
+003      f = 2.5                  ; line 4
+004      p = true                 ; line 5
+005      q = false                ; line 6
+006      t1 = a + b               ; line 9
+007      sum = t1                 ; line 9
+008      t2 = a - b               ; line 10
+009      diff = t2                ; line 10
+010      t3 = a * b               ; line 11
+011      prod = t3                ; line 11
+012      t4 = a / b               ; line 12
+013      quot = t4                ; line 12
+014      t5 = a % b               ; line 13
+015      rem = t5                 ; line 13
+016      t6 = f * a               ; line 14
+017      t7 = t6 + 1              ; line 14
+018      mixed = t7               ; line 14
+019      t8 = -a                  ; line 15
+020      neg = t8                 ; line 15
+021      t9 = a < b               ; line 18
+022      lt = t9                  ; line 18
+023      t10 = a > b              ; line 19
+024      gt = t10                 ; line 19
+025      t11 = a <= b             ; line 20
+026      le = t11                 ; line 20
+027      t12 = a >= f             ; line 21
+028      ge = t12                 ; line 21
+029      t13 = a == b             ; line 22
+030      eq = t13                 ; line 22
+031      t14 = p != q             ; line 23
+032      ne = t14                 ; line 23
+033      t15 = p && q             ; line 26
+034      both = t15               ; line 26
+035      t16 = p || q             ; line 27
+036      either = t16             ; line 27
+037      t17 = !p                 ; line 28
+038      notP = t17               ; line 28
+039      t18 = a < b              ; line 29
+040      t19 = !t18               ; line 29
+041      t20 = p || q             ; line 29
+042      t21 = t20 == true        ; line 29
+043      t22 = t19 && t21         ; line 29
+044      combined = t22           ; line 29
+045      print sum                ; line 31
+046      print mixed              ; line 32
+047      print combined           ; line 33
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).

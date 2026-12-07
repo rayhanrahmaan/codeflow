@@ -1,0 +1,175 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type    Lexeme  Line:Col
+--  ------------  ------  --------
+1   KW_INT        int     1:1
+2   IDENTIFIER    x       1:5
+3   SEMICOLON     ;       1:6
+4   KW_INT        int     2:1
+5   IDENTIFIER    y       2:5
+6   SEMICOLON     ;       2:6
+7   KW_BOOL       bool    3:1
+8   IDENTIFIER    flag    3:6
+9   SEMICOLON     ;       3:10
+10  IDENTIFIER    x       4:1
+11  ASSIGN        =       4:3
+12  INT_LITERAL   10      4:5
+13  SEMICOLON     ;       4:7
+14  IDENTIFIER    y       5:1
+15  ASSIGN        =       5:3
+16  INT_LITERAL   0       5:5
+17  SEMICOLON     ;       5:6
+18  IDENTIFIER    flag    6:1
+19  ASSIGN        =       6:6
+20  BOOL_LITERAL  true    6:8
+21  SEMICOLON     ;       6:12
+22  KW_WHILE      while   7:1
+23  LPAREN        (       7:7
+24  IDENTIFIER    x       7:8
+25  GT            >       7:10
+26  INT_LITERAL   0       7:12
+27  RPAREN        )       7:13
+28  LBRACE        {       7:15
+29  IDENTIFIER    y       8:1
+30  ASSIGN        =       8:3
+31  IDENTIFIER    y       8:5
+32  PLUS          +       8:7
+33  IDENTIFIER    x       8:9
+34  SEMICOLON     ;       8:10
+35  IDENTIFIER    x       9:1
+36  ASSIGN        =       9:3
+37  IDENTIFIER    x       9:5
+38  MINUS         -       9:7
+39  INT_LITERAL   1       9:9
+40  SEMICOLON     ;       9:10
+41  RBRACE        }       10:1
+42  KW_IF         if      11:1
+43  LPAREN        (       11:4
+44  IDENTIFIER    flag    11:5
+45  EQ            ==      11:10
+46  BOOL_LITERAL  true    11:13
+47  RPAREN        )       11:17
+48  LBRACE        {       11:19
+49  KW_PRINT      print   12:1
+50  IDENTIFIER    y       12:7
+51  SEMICOLON     ;       12:8
+52  RBRACE        }       13:1
+53  KW_ELSE       else    13:3
+54  LBRACE        {       13:8
+55  KW_PRINT      print   14:1
+56  IDENTIFIER    x       14:7
+57  SEMICOLON     ;       14:8
+58  RBRACE        }       15:1
+59  EOF           <EOF>   16:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int x) [line 1]
+├── VarDecl (int y) [line 2]
+├── VarDecl (bool flag) [line 3]
+├── Assign (x) [line 4]
+│   └── Value: IntLiteral 10
+├── Assign (y) [line 5]
+│   └── Value: IntLiteral 0
+├── Assign (flag) [line 6]
+│   └── Value: BoolLiteral true
+├── While [line 7]
+│   ├── Condition: BinaryOp (>)
+│   │   ├── Identifier x
+│   │   └── IntLiteral 0
+│   └── Body: Block
+│       ├── Assign (y) [line 8]
+│       │   └── Value: BinaryOp (+)
+│       │       ├── Identifier y
+│       │       └── Identifier x
+│       └── Assign (x) [line 9]
+│           └── Value: BinaryOp (-)
+│               ├── Identifier x
+│               └── IntLiteral 1
+└── If [line 11]
+    ├── Condition: BinaryOp (==)
+    │   ├── Identifier flag
+    │   └── BoolLiteral true
+    ├── Then: Block
+    │   └── Print [line 12]
+    │       └── Value: Identifier y
+    └── Else: Block
+        └── Print [line 14]
+            └── Value: Identifier x
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 3 variable(s)
+Scope #1 (block, level 1, parent #0, lines 7-10): 0 variable(s)
+Scope #2 (block, level 1, parent #0, lines 11-13): 0 variable(s)
+Scope #3 (block, level 1, parent #0, lines 13-15): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+y     int   0         0              -             2
+flag  bool  0         0              -             3
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001      x = 10                   ; line 4
+002      y = 0                    ; line 5
+003      flag = true              ; line 6
+004  L1:                          ; line 7
+005      t1 = x > 0               ; line 7
+006      ifFalse t1 goto L2       ; line 7
+007      t2 = y + x               ; line 8
+008      y = t2                   ; line 8
+009      t3 = x - 1               ; line 9
+010      x = t3                   ; line 9
+011      goto L1                  ; line 7
+012  L2:                          ; line 7
+013      t4 = flag == true        ; line 11
+014      ifFalse t4 goto L3       ; line 11
+015      print y                  ; line 12
+016      goto L4                  ; line 11
+017  L3:                          ; line 11
+018      print x                  ; line 14
+019  L4:                          ; line 11
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).

@@ -1,0 +1,125 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     2:1
+2   IDENTIFIER     count   2:5
+3   ASSIGN         =       2:11
+4   INT_LITERAL    3       2:13
+5   SEMICOLON      ;       2:14
+6   KW_FLOAT       float   3:1
+7   IDENTIFIER     price   3:7
+8   ASSIGN         =       3:13
+9   FLOAT_LITERAL  2.5     3:15
+10  SEMICOLON      ;       3:18
+11  KW_FLOAT       float   4:1
+12  IDENTIFIER     total   4:7
+13  ASSIGN         =       4:13
+14  IDENTIFIER     count   4:15
+15  SEMICOLON      ;       4:20
+16  IDENTIFIER     total   5:1
+17  ASSIGN         =       5:7
+18  IDENTIFIER     total   5:9
+19  STAR           *       5:15
+20  IDENTIFIER     price   5:17
+21  SEMICOLON      ;       5:22
+22  KW_FLOAT       float   6:1
+23  IDENTIFIER     half    6:7
+24  ASSIGN         =       6:12
+25  IDENTIFIER     count   6:14
+26  SLASH          /       6:20
+27  INT_LITERAL    2       6:22
+28  SEMICOLON      ;       6:23
+29  KW_PRINT       print   7:1
+30  IDENTIFIER     total   7:7
+31  SEMICOLON      ;       7:12
+32  KW_PRINT       print   8:1
+33  IDENTIFIER     half    8:7
+34  SEMICOLON      ;       8:11
+35  EOF            <EOF>   9:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int count) [line 2]
+│   └── Initializer: IntLiteral 3
+├── VarDecl (float price) [line 3]
+│   └── Initializer: FloatLiteral 2.5
+├── VarDecl (float total) [line 4]
+│   └── Initializer: Identifier count
+├── Assign (total) [line 5]
+│   └── Value: BinaryOp (*)
+│       ├── Identifier total
+│       └── Identifier price
+├── VarDecl (float half) [line 6]
+│   └── Initializer: BinaryOp (/)
+│       ├── Identifier count
+│       └── IntLiteral 2
+├── Print [line 7]
+│   └── Value: Identifier total
+└── Print [line 8]
+    └── Value: Identifier half
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 4 variable(s)
+
+Name   Type   Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  -----  --------  -------------  ------------  -------------
+count  int    0         0              -             2
+price  float  0         0              -             3
+total  float  0         0              -             4
+half   float  0         0              -             6
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001      count = 3                ; line 2
+002      price = 2.5              ; line 3
+003      total = count            ; line 4
+004      t1 = total * price       ; line 5
+005      total = t1               ; line 5
+006      t2 = count / 2           ; line 6
+007      half = t2                ; line 6
+008      print total              ; line 7
+009      print half               ; line 8
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).

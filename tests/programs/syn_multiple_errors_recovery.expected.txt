@@ -1,0 +1,139 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     2:1
+2   IDENTIFIER     a       2:5
+3   ASSIGN         =       2:7
+4   INT_LITERAL    5       2:9
+5   KW_INT         int     3:1
+6   IDENTIFIER     b       3:5
+7   ASSIGN         =       3:7
+8   SEMICOLON      ;       3:9
+9   IDENTIFIER     a       4:1
+10  ASSIGN         =       4:3
+11  LPAREN         (       4:5
+12  IDENTIFIER     a       4:6
+13  PLUS           +       4:8
+14  IDENTIFIER     b       4:10
+15  SEMICOLON      ;       4:11
+16  KW_IF          if      5:1
+17  IDENTIFIER     a       5:4
+18  GT             >       5:6
+19  IDENTIFIER     b       5:8
+20  RPAREN         )       5:9
+21  LBRACE         {       5:11
+22  KW_PRINT       print   5:13
+23  IDENTIFIER     a       5:19
+24  SEMICOLON      ;       5:20
+25  RBRACE         }       5:22
+26  KW_WHILE       while   6:1
+27  LPAREN         (       6:7
+28  IDENTIFIER     a       6:8
+29  LT             <       6:10
+30  IDENTIFIER     b       6:12
+31  LT             <       6:14
+32  INT_LITERAL    10      6:16
+33  RPAREN         )       6:18
+34  LBRACE         {       6:20
+35  IDENTIFIER     a       6:22
+36  ASSIGN         =       6:24
+37  IDENTIFIER     a       6:26
+38  PLUS           +       6:28
+39  INT_LITERAL    1       6:30
+40  SEMICOLON      ;       6:31
+41  RBRACE         }       6:33
+42  KW_PRINT       print   7:1
+43  IDENTIFIER     a       7:7
+44  KW_FLOAT       float   8:1
+45  IDENTIFIER     c       8:7
+46  ASSIGN         =       8:9
+47  FLOAT_LITERAL  1.5     8:11
+48  SEMICOLON      ;       8:14
+49  KW_PRINT       print   9:1
+50  IDENTIFIER     c       9:7
+51  SEMICOLON      ;       9:8
+52  EOF            <EOF>   10:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+6 syntax error(s); panic-mode recovery continued after each:
+[Line 2:10] Syntax Error SYN001: Expected ';' after declaration of 'a' but found 'int'
+[Line 3:9] Syntax Error SYN004: Expected an expression but found ';'
+[Line 4:11] Syntax Error SYN002: Expected ')' to close '(' opened at line 4 but found ';'
+[Line 5:3] Syntax Error SYN002: Expected '(' after 'if' but found 'a'
+[Line 6:14] Syntax Error SYN006: Relational operators cannot be chained: use '&&' to combine comparisons, e.g. 'a < b && b < c'
+[Line 7:8] Syntax Error SYN001: Expected ';' after print statement but found 'float'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── VarDecl (int a) [line 2]
+│   └── Initializer: IntLiteral 5
+├── Block
+│   └── Print [line 5]
+│       └── Value: Identifier a
+├── Block
+│   └── Assign (a) [line 6]
+│       └── Value: BinaryOp (+)
+│           ├── Identifier a
+│           └── IntLiteral 1
+├── Print [line 7]
+│   └── Value: Identifier a
+├── VarDecl (float c) [line 8]
+│   └── Initializer: FloatLiteral 1.5
+└── Print [line 9]
+    └── Value: Identifier c
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 2 variable(s)
+Scope #1 (block, level 1, parent #0, lines 5-5): 0 variable(s)
+Scope #2 (block, level 1, parent #0, lines 6-6): 0 variable(s)
+
+Name  Type   Scope ID  Nesting Level  Parent Scope  Line Declared
+----  -----  --------  -------------  ------------  -------------
+a     int    0         0              -             2
+c     float  0         0              -             8
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 6 errors (6 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 6 error(s), 0 warning(s).

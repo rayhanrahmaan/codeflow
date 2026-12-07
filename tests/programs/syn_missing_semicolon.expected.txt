@@ -1,0 +1,93 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     1:1
+2   IDENTIFIER   x       1:5
+3   ASSIGN       =       1:7
+4   INT_LITERAL  5       1:9
+5   KW_INT       int     2:1
+6   IDENTIFIER   y       2:5
+7   ASSIGN       =       2:7
+8   INT_LITERAL  10      2:9
+9   SEMICOLON    ;       2:11
+10  IDENTIFIER   x       3:1
+11  ASSIGN       =       3:3
+12  IDENTIFIER   x       3:5
+13  PLUS         +       3:7
+14  IDENTIFIER   y       3:9
+15  KW_PRINT     print   4:1
+16  IDENTIFIER   x       4:7
+17  SEMICOLON    ;       4:8
+18  EOF          <EOF>   5:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+2 syntax error(s); panic-mode recovery continued after each:
+[Line 1:10] Syntax Error SYN001: Expected ';' after declaration of 'x' but found 'int'
+[Line 3:10] Syntax Error SYN001: Expected ';' after assignment to 'x' but found 'print'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── VarDecl (int x) [line 1]
+│   └── Initializer: IntLiteral 5
+├── VarDecl (int y) [line 2]
+│   └── Initializer: IntLiteral 10
+├── Assign (x) [line 3]
+│   └── Value: BinaryOp (+)
+│       ├── Identifier x
+│       └── Identifier y
+└── Print [line 4]
+    └── Value: Identifier x
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 2 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+y     int   0         0              -             2
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 2 errors (2 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 2 error(s), 0 warning(s).

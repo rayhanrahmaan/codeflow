@@ -1,0 +1,134 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     2:1
+2   IDENTIFIER   x       2:5
+3   ASSIGN       =       2:7
+4   INT_LITERAL  1       2:9
+5   SEMICOLON    ;       2:10
+6   KW_INT       int     3:1
+7   IDENTIFIER   total   3:5
+8   ASSIGN       =       3:11
+9   INT_LITERAL  0       3:13
+10  SEMICOLON    ;       3:14
+11  LBRACE       {       4:1
+12  KW_INT       int     5:5
+13  IDENTIFIER   y       5:9
+14  ASSIGN       =       5:11
+15  INT_LITERAL  2       5:13
+16  SEMICOLON    ;       5:14
+17  LBRACE       {       6:5
+18  KW_INT       int     7:9
+19  IDENTIFIER   x       7:13
+20  ASSIGN       =       7:15
+21  INT_LITERAL  10      7:17
+22  SEMICOLON    ;       7:19
+23  IDENTIFIER   total   8:9
+24  ASSIGN       =       8:15
+25  IDENTIFIER   x       8:17
+26  PLUS         +       8:19
+27  IDENTIFIER   y       8:21
+28  SEMICOLON    ;       8:22
+29  RBRACE       }       9:5
+30  IDENTIFIER   total   10:5
+31  ASSIGN       =       10:11
+32  IDENTIFIER   total   10:13
+33  PLUS         +       10:19
+34  IDENTIFIER   x       10:21
+35  SEMICOLON    ;       10:22
+36  RBRACE       }       11:1
+37  KW_PRINT     print   12:1
+38  IDENTIFIER   total   12:7
+39  SEMICOLON    ;       12:12
+40  EOF          <EOF>   13:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int x) [line 2]
+│   └── Initializer: IntLiteral 1
+├── VarDecl (int total) [line 3]
+│   └── Initializer: IntLiteral 0
+├── Block
+│   ├── VarDecl (int y) [line 5]
+│   │   └── Initializer: IntLiteral 2
+│   ├── Block
+│   │   ├── VarDecl (int x) [line 7]
+│   │   │   └── Initializer: IntLiteral 10
+│   │   └── Assign (total) [line 8]
+│   │       └── Value: BinaryOp (+)
+│   │           ├── Identifier x
+│   │           └── Identifier y
+│   └── Assign (total) [line 10]
+│       └── Value: BinaryOp (+)
+│           ├── Identifier total
+│           └── Identifier x
+└── Print [line 12]
+    └── Value: Identifier total
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 2 variable(s)
+Scope #1 (block, level 1, parent #0, lines 4-11): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 6-9): 1 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+x      int   0         0              -             2
+total  int   0         0              -             3
+y      int   1         1              0             5
+x      int   2         2              1             7
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+[Line 7:9] Semantic Warning SEMW01: Variable 'x' shadows the variable declared at line 2 in scope #0
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001      x = 1                    ; line 2
+002      total = 0                ; line 3
+003      y = 2                    ; line 5
+004      x_2 = 10                 ; line 7
+005      t1 = x_2 + y             ; line 8
+006      total = t1               ; line 8
+007      t2 = total + x           ; line 10
+008      total = t2               ; line 10
+009      print total              ; line 12
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 1 warning(s).

@@ -1,0 +1,101 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     1:1
+2   IDENTIFIER     count   1:5
+3   ASSIGN         =       1:11
+4   INT_LITERAL    0       1:13
+5   SEMICOLON      ;       1:14
+6   KW_FLOAT       float   2:1
+7   IDENTIFIER     count   2:7
+8   ASSIGN         =       2:13
+9   FLOAT_LITERAL  1.5     2:15
+10  SEMICOLON      ;       2:18
+11  LBRACE         {       3:1
+12  KW_BOOL        bool    4:5
+13  IDENTIFIER     flag    4:10
+14  ASSIGN         =       4:15
+15  BOOL_LITERAL   true    4:17
+16  SEMICOLON      ;       4:21
+17  KW_BOOL        bool    5:5
+18  IDENTIFIER     flag    5:10
+19  ASSIGN         =       5:15
+20  BOOL_LITERAL   false   5:17
+21  SEMICOLON      ;       5:22
+22  RBRACE         }       6:1
+23  KW_PRINT       print   7:1
+24  IDENTIFIER     count   7:7
+25  SEMICOLON      ;       7:12
+26  EOF            <EOF>   8:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int count) [line 1]
+│   └── Initializer: IntLiteral 0
+├── VarDecl (float count) [line 2]
+│   └── Initializer: FloatLiteral 1.5
+├── Block
+│   ├── VarDecl (bool flag) [line 4]
+│   │   └── Initializer: BoolLiteral true
+│   └── VarDecl (bool flag) [line 5]
+│       └── Initializer: BoolLiteral false
+└── Print [line 7]
+    └── Value: Identifier count
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 1 variable(s)
+Scope #1 (block, level 1, parent #0, lines 3-6): 1 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+count  int   0         0              -             1
+flag   bool  1         1              0             4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [FAIL] 2 error(s)
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+[Line 2:1] Semantic Error SEM002: Variable 'count' is already declared in this scope (first declared at line 1)
+[Line 5:5] Semantic Error SEM002: Variable 'flag' is already declared in this scope (first declared at line 4)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 2 errors (2 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 2 error(s), 0 warning(s).

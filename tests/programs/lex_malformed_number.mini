@@ -1,0 +1,6 @@
+// Malformed numbers and an identifier that starts with a digit.
+float a = 12.;
+float b = 1.2.3;
+int 9lives = 9;
+int ok = 42;
+print ok;

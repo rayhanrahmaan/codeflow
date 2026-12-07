@@ -1,0 +1,33 @@
+// Every operator of the language, with operands of allowed types.
+int a = 17;
+int b = 5;
+float f = 2.5;
+bool p = true;
+bool q = false;
+
+/* Arithmetic */
+int sum = a + b;
+int diff = a - b;
+int prod = a * b;
+int quot = a / b;
+int rem = a % b;
+float mixed = f * a + 1;
+int neg = -a;
+
+/* Relational and equality */
+bool lt = a < b;
+bool gt = a > b;
+bool le = a <= b;
+bool ge = a >= f;
+bool eq = a == b;
+bool ne = p != q;
+
+/* Logical */
+bool both = p && q;
+bool either = p || q;
+bool notP = !p;
+bool combined = !(a < b) && (p || q) == true;
+
+print sum;
+print mixed;
+print combined;

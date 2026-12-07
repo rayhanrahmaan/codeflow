@@ -1,0 +1,110 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     1:1
+2   IDENTIFIER   x       1:5
+3   ASSIGN       =       1:7
+4   INT_LITERAL  0       1:9
+5   SEMICOLON    ;       1:10
+6   KW_WHILE     while   2:1
+7   LPAREN       (       2:7
+8   IDENTIFIER   x       2:8
+9   LT           <       2:10
+10  INT_LITERAL  3       2:12
+11  RPAREN       )       2:13
+12  LBRACE       {       2:15
+13  KW_INT       int     3:5
+14  IDENTIFIER   temp    3:9
+15  ASSIGN       =       3:14
+16  IDENTIFIER   x       3:16
+17  STAR         *       3:18
+18  INT_LITERAL  2       3:20
+19  SEMICOLON    ;       3:21
+20  IDENTIFIER   x       4:5
+21  ASSIGN       =       4:7
+22  IDENTIFIER   x       4:9
+23  PLUS         +       4:11
+24  INT_LITERAL  1       4:13
+25  SEMICOLON    ;       4:14
+26  RBRACE       }       5:1
+27  KW_PRINT     print   6:1
+28  IDENTIFIER   temp    6:7
+29  SEMICOLON    ;       6:11
+30  EOF          <EOF>   7:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int x) [line 1]
+│   └── Initializer: IntLiteral 0
+├── While [line 2]
+│   ├── Condition: BinaryOp (<)
+│   │   ├── Identifier x
+│   │   └── IntLiteral 3
+│   └── Body: Block
+│       ├── VarDecl (int temp) [line 3]
+│       │   └── Initializer: BinaryOp (*)
+│       │       ├── Identifier x
+│       │       └── IntLiteral 2
+│       └── Assign (x) [line 4]
+│           └── Value: BinaryOp (+)
+│               ├── Identifier x
+│               └── IntLiteral 1
+└── Print [line 6]
+    └── Value: Identifier temp
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 1 variable(s)
+Scope #1 (block, level 1, parent #0, lines 2-5): 1 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+temp  int   1         1              0             3
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [FAIL] 1 error(s)
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+[Line 6:7] Semantic Error SEM003: Variable 'temp' is not visible here; it was declared at line 3 inside block scope #1, which has ended
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 1 error (1 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 1 error(s), 0 warning(s).

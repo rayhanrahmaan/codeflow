@@ -1,0 +1,85 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     1:1
+2   IDENTIFIER   x       1:5
+3   ASSIGN       =       1:7
+4   INT_LITERAL  5       1:9
+5   SEMICOLON    ;       1:10
+6   IDENTIFIER   y       2:1
+7   ASSIGN       =       2:3
+8   IDENTIFIER   x       2:5
+9   PLUS         +       2:7
+10  INT_LITERAL  1       2:9
+11  SEMICOLON    ;       2:10
+12  KW_PRINT     print   3:1
+13  IDENTIFIER   z       3:7
+14  SEMICOLON    ;       3:8
+15  EOF          <EOF>   4:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int x) [line 1]
+│   └── Initializer: IntLiteral 5
+├── Assign (y) [line 2]
+│   └── Value: BinaryOp (+)
+│       ├── Identifier x
+│       └── IntLiteral 1
+└── Print [line 3]
+    └── Value: Identifier z
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 1 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [FAIL] 2 error(s)
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+[Line 2:1] Semantic Error SEM001: Variable 'y' is used but never declared
+[Line 3:7] Semantic Error SEM001: Variable 'z' is used but never declared
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 2 errors (2 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 2 error(s), 0 warning(s).

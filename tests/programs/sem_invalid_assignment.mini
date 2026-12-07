@@ -1,0 +1,8 @@
+int count = 0;
+float ratio = 2.5;
+bool done = false;
+count = ratio;
+count = 3.0 * 2;
+done = 1;
+ratio = done;
+float ok = count;

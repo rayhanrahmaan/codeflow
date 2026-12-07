@@ -1,0 +1,12 @@
+// Nested scopes: three levels, shadowing, and outer variables used inside blocks.
+int x = 1;
+int total = 0;
+{
+    int y = 2;
+    {
+        int x = 10;      // shadows the global x (warning SEMW01, renamed x_2 in TAC)
+        total = x + y;
+    }
+    total = total + x;   // the global x again
+}
+print total;

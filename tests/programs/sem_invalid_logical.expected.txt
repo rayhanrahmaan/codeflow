@@ -1,0 +1,113 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     1:1
+2   IDENTIFIER     a       1:5
+3   ASSIGN         =       1:7
+4   INT_LITERAL    1       1:9
+5   SEMICOLON      ;       1:10
+6   KW_BOOL        bool    2:1
+7   IDENTIFIER     p       2:6
+8   ASSIGN         =       2:8
+9   BOOL_LITERAL   true    2:10
+10  SEMICOLON      ;       2:14
+11  KW_BOOL        bool    3:1
+12  IDENTIFIER     r1      3:6
+13  ASSIGN         =       3:9
+14  IDENTIFIER     a       3:11
+15  AND            &&      3:13
+16  IDENTIFIER     p       3:16
+17  SEMICOLON      ;       3:17
+18  KW_BOOL        bool    4:1
+19  IDENTIFIER     r2      4:6
+20  ASSIGN         =       4:9
+21  IDENTIFIER     p       4:11
+22  OR             ||      4:13
+23  FLOAT_LITERAL  2.5     4:16
+24  SEMICOLON      ;       4:19
+25  KW_BOOL        bool    5:1
+26  IDENTIFIER     r3      5:6
+27  ASSIGN         =       5:9
+28  NOT            !       5:11
+29  IDENTIFIER     a       5:12
+30  SEMICOLON      ;       5:13
+31  EOF            <EOF>   6:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int a) [line 1]
+│   └── Initializer: IntLiteral 1
+├── VarDecl (bool p) [line 2]
+│   └── Initializer: BoolLiteral true
+├── VarDecl (bool r1) [line 3]
+│   └── Initializer: BinaryOp (&&)
+│       ├── Identifier a
+│       └── Identifier p
+├── VarDecl (bool r2) [line 4]
+│   └── Initializer: BinaryOp (||)
+│       ├── Identifier p
+│       └── FloatLiteral 2.5
+└── VarDecl (bool r3) [line 5]
+    └── Initializer: UnaryOp (!)
+        └── Identifier a
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 5 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+a     int   0         0              -             1
+p     bool  0         0              -             2
+r1    bool  0         0              -             3
+r2    bool  0         0              -             4
+r3    bool  0         0              -             5
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [FAIL] 3 error(s)
+
+Errors:
+[Line 3:13] Semantic Error SEM007: Operator '&&' requires bool operands but found 'int'
+[Line 4:13] Semantic Error SEM007: Operator '||' requires bool operands but found 'float'
+[Line 5:11] Semantic Error SEM007: Operator '!' requires a bool operand but found 'int'
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 3 errors (3 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 3 error(s), 0 warning(s).

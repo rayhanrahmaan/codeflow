@@ -1,0 +1,113 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme  Line:Col
+--  -----------  ------  --------
+1   KW_INT       int     1:1
+2   IDENTIFIER   x       1:5
+3   ASSIGN       =       1:7
+4   INT_LITERAL  1       1:9
+5   SEMICOLON    ;       1:10
+6   KW_WHILE     while   2:1
+7   LPAREN       (       2:7
+8   IDENTIFIER   x       2:8
+9   LT           <       2:10
+10  INT_LITERAL  10      2:12
+11  RPAREN       )       2:14
+12  LBRACE       {       2:16
+13  IDENTIFIER   x       3:5
+14  ASSIGN       =       3:7
+15  IDENTIFIER   x       3:9
+16  PLUS         +       3:11
+17  INT_LITERAL  1       3:13
+18  SEMICOLON    ;       3:14
+19  KW_IF        if      4:5
+20  LPAREN       (       4:8
+21  IDENTIFIER   x       4:9
+22  EQ           ==      4:11
+23  INT_LITERAL  5       4:14
+24  RPAREN       )       4:15
+25  LBRACE       {       4:17
+26  KW_PRINT     print   5:9
+27  IDENTIFIER   x       5:15
+28  SEMICOLON    ;       5:16
+29  RBRACE       }       6:1
+30  EOF          <EOF>   7:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+1 syntax error(s); panic-mode recovery continued after each:
+[Line 6:2] Syntax Error SYN003: Expected '}' to close the block opened at line 2 but found end of input
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── VarDecl (int x) [line 1]
+│   └── Initializer: IntLiteral 1
+└── While [line 2]
+    ├── Condition: BinaryOp (<)
+    │   ├── Identifier x
+    │   └── IntLiteral 10
+    └── Body: Block
+        ├── Assign (x) [line 3]
+        │   └── Value: BinaryOp (+)
+        │       ├── Identifier x
+        │       └── IntLiteral 1
+        └── If [line 4]
+            ├── Condition: BinaryOp (==)
+            │   ├── Identifier x
+            │   └── IntLiteral 5
+            └── Then: Block
+                └── Print [line 5]
+                    └── Value: Identifier x
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 1 variable(s)
+Scope #1 (block, level 1, parent #0, lines 2-6): 0 variable(s)
+Scope #2 (block, level 2, parent #1, lines 4-6): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+x     int   0         0              -             1
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 1 error (1 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 1 error(s), 0 warning(s).

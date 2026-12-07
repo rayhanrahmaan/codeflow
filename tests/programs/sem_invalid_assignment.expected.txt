@@ -1,0 +1,124 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type     Lexeme  Line:Col
+--  -------------  ------  --------
+1   KW_INT         int     1:1
+2   IDENTIFIER     count   1:5
+3   ASSIGN         =       1:11
+4   INT_LITERAL    0       1:13
+5   SEMICOLON      ;       1:14
+6   KW_FLOAT       float   2:1
+7   IDENTIFIER     ratio   2:7
+8   ASSIGN         =       2:13
+9   FLOAT_LITERAL  2.5     2:15
+10  SEMICOLON      ;       2:18
+11  KW_BOOL        bool    3:1
+12  IDENTIFIER     done    3:6
+13  ASSIGN         =       3:11
+14  BOOL_LITERAL   false   3:13
+15  SEMICOLON      ;       3:18
+16  IDENTIFIER     count   4:1
+17  ASSIGN         =       4:7
+18  IDENTIFIER     ratio   4:9
+19  SEMICOLON      ;       4:14
+20  IDENTIFIER     count   5:1
+21  ASSIGN         =       5:7
+22  FLOAT_LITERAL  3.0     5:9
+23  STAR           *       5:13
+24  INT_LITERAL    2       5:15
+25  SEMICOLON      ;       5:16
+26  IDENTIFIER     done    6:1
+27  ASSIGN         =       6:6
+28  INT_LITERAL    1       6:8
+29  SEMICOLON      ;       6:9
+30  IDENTIFIER     ratio   7:1
+31  ASSIGN         =       7:7
+32  IDENTIFIER     done    7:9
+33  SEMICOLON      ;       7:13
+34  KW_FLOAT       float   8:1
+35  IDENTIFIER     ok      8:7
+36  ASSIGN         =       8:10
+37  IDENTIFIER     count   8:12
+38  SEMICOLON      ;       8:17
+39  EOF            <EOF>   9:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── VarDecl (int count) [line 1]
+│   └── Initializer: IntLiteral 0
+├── VarDecl (float ratio) [line 2]
+│   └── Initializer: FloatLiteral 2.5
+├── VarDecl (bool done) [line 3]
+│   └── Initializer: BoolLiteral false
+├── Assign (count) [line 4]
+│   └── Value: Identifier ratio
+├── Assign (count) [line 5]
+│   └── Value: BinaryOp (*)
+│       ├── FloatLiteral 3.0
+│       └── IntLiteral 2
+├── Assign (done) [line 6]
+│   └── Value: IntLiteral 1
+├── Assign (ratio) [line 7]
+│   └── Value: Identifier done
+└── VarDecl (float ok) [line 8]
+    └── Initializer: Identifier count
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 4 variable(s)
+
+Name   Type   Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  -----  --------  -------------  ------------  -------------
+count  int    0         0              -             1
+ratio  float  0         0              -             2
+done   bool   0         0              -             3
+ok     float  0         0              -             8
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [FAIL] 4 error(s)
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+
+Errors:
+[Line 4:1] Semantic Error SEM005: Cannot assign 'float' to variable 'count' of type 'int'
+[Line 5:1] Semantic Error SEM005: Cannot assign 'float' to variable 'count' of type 'int'
+[Line 6:1] Semantic Error SEM005: Cannot assign 'int' to variable 'done' of type 'bool'
+[Line 7:1] Semantic Error SEM005: Cannot assign 'bool' to variable 'ratio' of type 'float'
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 4 errors (4 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 4 error(s), 0 warning(s).
