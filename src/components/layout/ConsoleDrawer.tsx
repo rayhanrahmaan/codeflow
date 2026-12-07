@@ -32,7 +32,7 @@ export default function ConsoleDrawer({ result, onHoverLine, onJumpTo }: Console
   return (
     <section
       aria-label="Console"
-      className="shrink-0 border-t border-line bg-panel/85 backdrop-blur-md"
+      className="shrink-0 border-t border-line bg-panel/80 backdrop-blur-[2px]"
     >
       <button
         type="button"

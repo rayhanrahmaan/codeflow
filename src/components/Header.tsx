@@ -51,7 +51,7 @@ const SAMPLE_SELECT_GROUPS: readonly SelectGroup[] = SAMPLE_GROUPS.map((group) =
 export default function Header(props: HeaderProps) {
   const { selectedSample, autoCompile, isStale } = props;
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-app/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line bg-app/70 backdrop-blur-[2px]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-cyan-400 text-white shadow-[var(--glow-primary)]">

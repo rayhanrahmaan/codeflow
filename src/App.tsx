@@ -101,56 +101,59 @@ export default function App() {
   ];
 
   return (
-    <div className="flex min-h-screen flex-col text-ink lg:h-screen">
-      {showGrid && <div aria-hidden className="app-grid" />}
-      <Header
-        selectedSample={sample}
-        onSelectSample={selectSample}
-        onCompile={() => compileNow(source, true)}
-        autoCompile={autoCompile}
-        onToggleAutoCompile={setAutoCompile}
-        onReset={() => loadSample(sample)}
-        onRandomSample={randomSample}
-        theme={theme}
-        onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
-        showGrid={showGrid}
-        onToggleGrid={() => setShowGrid(!showGrid)}
-        isStale={source !== result.source}
-      />
-      <PipelineBar
-        result={result}
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        flashId={flashId}
-      />
-
-      <main className="flex min-h-0 flex-1 flex-col">
-        <SplitPane
-          left={
-            <CodeEditor
-              value={source}
-              onChange={setSource}
-              onClear={() => setSource("")}
-              dark={theme === "dark"}
-              diagnostics={allDiagnostics}
-              tokens={result.tokens}
-              highlightedLine={highlightedLine}
-              jumpTarget={jumpTarget}
-            />
-          }
-          right={
-            <PhaseTabs
-              result={result}
-              activeTab={activeTab}
-              onSelectTab={setActiveTab}
-              onHoverLine={setHighlightedLine}
-              onJumpTo={jumpTo}
-            />
-          }
+    <>
+      {/* Fixed background grid (z 0) below the app content (z 1). */}
+      {showGrid && <div aria-hidden data-testid="app-grid" className="app-grid" />}
+      <div className="app-content flex min-h-screen flex-col text-ink lg:h-screen">
+        <Header
+          selectedSample={sample}
+          onSelectSample={selectSample}
+          onCompile={() => compileNow(source, true)}
+          autoCompile={autoCompile}
+          onToggleAutoCompile={setAutoCompile}
+          onReset={() => loadSample(sample)}
+          onRandomSample={randomSample}
+          theme={theme}
+          onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+          showGrid={showGrid}
+          onToggleGrid={() => setShowGrid(!showGrid)}
+          isStale={source !== result.source}
         />
-      </main>
+        <PipelineBar
+          result={result}
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          flashId={flashId}
+        />
 
-      <ConsoleDrawer result={result} onHoverLine={setHighlightedLine} onJumpTo={jumpTo} />
-    </div>
+        <main className="flex min-h-0 flex-1 flex-col">
+          <SplitPane
+            left={
+              <CodeEditor
+                value={source}
+                onChange={setSource}
+                onClear={() => setSource("")}
+                dark={theme === "dark"}
+                diagnostics={allDiagnostics}
+                tokens={result.tokens}
+                highlightedLine={highlightedLine}
+                jumpTarget={jumpTarget}
+              />
+            }
+            right={
+              <PhaseTabs
+                result={result}
+                activeTab={activeTab}
+                onSelectTab={setActiveTab}
+                onHoverLine={setHighlightedLine}
+                onJumpTo={jumpTo}
+              />
+            }
+          />
+        </main>
+
+        <ConsoleDrawer result={result} onHoverLine={setHighlightedLine} onJumpTo={jumpTo} />
+      </div>
+    </>
   );
 }

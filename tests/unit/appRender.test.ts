@@ -19,5 +19,9 @@ describe("App", () => {
     expect(html).toContain("All Diagnostics");
     expect(html).toContain("Compilation succeeded.");
     expect(html).toContain("Manual sample (Section 5.5)");
+    // The background grid is on by default, below the app content.
+    expect(html).toContain('class="app-grid"');
+    expect(html).toContain("app-content");
+    expect(html).toContain("Hide background grid");
   });
 });

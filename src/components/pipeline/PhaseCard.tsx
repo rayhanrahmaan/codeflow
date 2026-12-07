@@ -53,8 +53,8 @@ export default function PhaseCard(props: PhaseCardProps) {
       onClick={props.onClick}
       aria-pressed={active}
       title={`Phase ${phase}: ${name} (${status}). Alt+${phase} opens its tab.`}
-      className={`group relative flex min-w-[9.5rem] flex-1 items-center gap-3 rounded-xl border bg-panel/85 px-3 backdrop-blur-md py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
-        active ? "-translate-y-0.5 bg-raised" : ""
+      className={`group relative flex min-w-[9.5rem] flex-1 items-center gap-3 rounded-xl border bg-panel/80 px-3 backdrop-blur-[2px] py-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:bg-raised/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400 ${
+        active ? "-translate-y-0.5 bg-raised/85" : ""
       } ${status === "skipped" ? "opacity-55" : ""} ${animation}`}
       style={{ borderColor: border, boxShadow: shadow }}
     >
