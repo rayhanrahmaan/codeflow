@@ -1,0 +1,7 @@
+// One error of each kind: lexical, syntax, and semantic.
+int count = 3$;
+int total = count * 2
+while (count) {
+    count = count - 1;
+}
+print missing;
