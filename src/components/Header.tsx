@@ -3,7 +3,7 @@
  * auto-compile switch, Reset, dark/light switch, random example, and the
  * author badge.
  */
-import { Cpu, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
+import { Cpu, Grid3x3, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
 import { COURSE, PROJECT_TITLE, TEAM_NAME } from "../config";
 import { SAMPLE_GROUPS, SAMPLES, type ExpectedOutcome, type SampleProgram } from "../samples";
 import Button from "./ui/Button";
@@ -22,6 +22,9 @@ interface HeaderProps {
   onRandomSample: () => void;
   theme: Theme;
   onToggleTheme: () => void;
+  /** Background grid visible. */
+  showGrid: boolean;
+  onToggleGrid: () => void;
   /** True when the editor text changed since the last compile (auto-compile off). */
   isStale: boolean;
 }
@@ -48,7 +51,7 @@ const SAMPLE_SELECT_GROUPS: readonly SelectGroup[] = SAMPLE_GROUPS.map((group) =
 export default function Header(props: HeaderProps) {
   const { selectedSample, autoCompile, isStale } = props;
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-app/70 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line bg-app/75 backdrop-blur-xl">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-cyan-400 text-white shadow-[var(--glow-primary)]">
@@ -110,6 +113,14 @@ export default function Header(props: HeaderProps) {
             }
             size="md"
             onClick={props.onToggleTheme}
+          />
+          <IconButton
+            label={props.showGrid ? "Hide background grid" : "Show background grid"}
+            icon={<Grid3x3 size={16} aria-hidden />}
+            size="md"
+            aria-pressed={props.showGrid}
+            style={props.showGrid ? { color: "var(--color-lexer)" } : undefined}
+            onClick={props.onToggleGrid}
           />
           {isStale && (
             <span className="animate-fade-in rounded-md bg-warn/10 px-2 py-1 text-xs font-medium text-warn">

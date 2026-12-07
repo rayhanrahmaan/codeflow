@@ -30,7 +30,10 @@ export default function ConsoleDrawer({ result, onHoverLine, onJumpTo }: Console
     : "Compilation failed: TAC generation skipped.";
 
   return (
-    <section aria-label="Console" className="shrink-0 border-t border-line bg-panel/90">
+    <section
+      aria-label="Console"
+      className="shrink-0 border-t border-line bg-panel/85 backdrop-blur-md"
+    >
       <button
         type="button"
         aria-expanded={open}

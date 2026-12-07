@@ -65,8 +65,12 @@
   --scrollbar: rgb(148 163 184 / 0.28);
   --selection: rgb(56 189 248 / 0.32);
   --focus: #38bdf8;
-  --app-glow-1: rgb(99 102 241 / 0.09);
-  --app-glow-2: rgb(34 211 238 / 0.08);
+  /* Background grid (.app-grid). */
+  --grid-glow-indigo: rgb(99 102 241 / 0.16);
+  --grid-glow-cyan: rgb(34 211 238 / 0.12);
+  --grid-fine: rgba(148, 163, 184, 0.1);
+  --grid-major: rgba(129, 140, 248, 0.22); /* violet/indigo: horizontal major lines */
+  --grid-major-alt: rgba(34, 211, 238, 0.16); /* cyan: vertical major lines */
   --linked-line: rgb(56 189 248 / 0.14);
   --error-line: rgb(248 113 113 / 0.09);
   --warning-line: rgb(251 191 36 / 0.07);
@@ -138,8 +142,11 @@
   --scrollbar: rgb(15 23 42 / 0.22);
   --selection: rgb(2 132 199 / 0.2);
   --focus: #0284c7;
-  --app-glow-1: rgb(99 102 241 / 0.07);
-  --app-glow-2: rgb(14 165 233 / 0.06);
+  --grid-glow-indigo: rgb(99 102 241 / 0.06);
+  --grid-glow-cyan: rgb(14 165 233 / 0.05);
+  --grid-fine: rgba(71, 85, 105, 0.08);
+  --grid-major: rgba(99, 102, 241, 0.16);
+  --grid-major-alt: rgba(8, 145, 178, 0.12);
   --linked-line: rgb(2 132 199 / 0.1);
   --error-line: rgb(220 38 38 / 0.07);
   --warning-line: rgb(217 119 6 / 0.08);
@@ -217,11 +224,39 @@
   background: transparent;
 }
 
-/* Soft indigo/cyan glow behind the header. */
-.app-glow {
-  background:
-    radial-gradient(60rem 18rem at 15% -6rem, var(--app-glow-1), transparent 70%),
-    radial-gradient(50rem 16rem at 85% -6rem, var(--app-glow-2), transparent 70%), var(--color-app);
+/* ------------------------------------------------------------------------- */
+/* Background: one fixed, full-screen layer behind the app (CSS only).        */
+/*   .app-grid          two soft glows (indigo top-left, cyan bottom-right)   */
+/*   .app-grid::before  fine 40px grid + major 200px grid, faded at the edges */
+/* Colors come from --grid-* variables, so each theme sets its own.           */
+/* ------------------------------------------------------------------------- */
+.app-grid {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(60rem 40rem at 0% 0%, var(--grid-glow-indigo), transparent 70%),
+    radial-gradient(60rem 40rem at 100% 100%, var(--grid-glow-cyan), transparent 70%);
+}
+.app-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    /* major grid: every 200px */
+    linear-gradient(to right, var(--grid-major-alt) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    /* fine grid: every 40px */ linear-gradient(to right, var(--grid-fine) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-fine) 1px, transparent 1px);
+  background-size:
+    200px 200px,
+    200px 200px,
+    40px 40px,
+    40px 40px;
+  /* Clear in the center, melting away toward the edges. */
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 30%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 30%, transparent 100%);
 }
 
 /* The TAC accent is a gradient. */

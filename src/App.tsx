@@ -36,6 +36,8 @@ export default function App() {
   const showToast = useToast();
   /** Dark/light theme: session memory only, starts from the OS preference. */
   const [theme, setTheme] = useState<Theme>(preferredTheme);
+  /** Background grid on/off: session memory only, on by default. */
+  const [showGrid, setShowGrid] = useState(true);
 
   useEffect(() => applyTheme(theme), [theme]);
 
@@ -99,7 +101,8 @@ export default function App() {
   ];
 
   return (
-    <div className="app-glow flex min-h-screen flex-col text-ink lg:h-screen">
+    <div className="flex min-h-screen flex-col text-ink lg:h-screen">
+      {showGrid && <div aria-hidden className="app-grid" />}
       <Header
         selectedSample={sample}
         onSelectSample={selectSample}
@@ -110,6 +113,8 @@ export default function App() {
         onRandomSample={randomSample}
         theme={theme}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
+        showGrid={showGrid}
+        onToggleGrid={() => setShowGrid(!showGrid)}
         isStale={source !== result.source}
       />
       <PipelineBar

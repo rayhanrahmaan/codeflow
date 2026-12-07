@@ -102,7 +102,7 @@ export default function CodeEditor(props: CodeEditorProps) {
   return (
     <section
       aria-label="Source editor"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel/85 backdrop-blur-md"
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
         <FileCode size={16} aria-hidden className="text-sky-400" />

@@ -48,7 +48,7 @@ export default function PhaseTabs(props: PhaseTabsProps) {
   return (
     <section
       aria-label="Phase details"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel/85 backdrop-blur-md"
     >
       <Tabs
         items={items}
