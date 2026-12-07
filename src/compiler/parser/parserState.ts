@@ -1,0 +1,233 @@
+/**
+ * Parser state: the token cursor plus the helpers every grammar function uses.
+ *
+ *   peek()      look at the current token
+ *   advance()   consume the current token
+ *   check(t)    is the current token of type t?
+ *   match(...)  consume the current token if it is one of the given types
+ *   expect(t)   consume a token of type t, or report a syntax error
+ *
+ * It also records the parse trace and collects syntax errors.
+ */
+import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
+import { TOKEN_DESCRIPTIONS, type Token, type TokenType } from "../lexer/tokenTypes";
+import { TraceRecorder } from "./parseTrace";
+
+/**
+ * Internal signal: "this statement cannot be parsed". Thrown by a grammar
+ * function and caught by the nearest statement-list loop, which then runs
+ * panic-mode recovery. It never escapes the parser.
+ */
+export class ParseError extends Error {}
+
+/** How a token is named in error messages: `'while'`, `'x'`, or `end of input`. */
+export function describeToken(token: Token): string {
+  return token.type === "EOF" ? "end of input" : `'${token.lexeme}'`;
+}
+
+export class ParserState {
+  /** Tokens to parse. Lexical ERROR tokens are removed (the lexer already reported them). */
+  private readonly tokens: Token[];
+  /** Index of the current (next unconsumed) token. */
+  private current = 0;
+  /** True right after an error: further errors are suppressed until a token is matched. */
+  private panicMode = false;
+  /** Names of the grammar rules currently being parsed (innermost last). */
+  private readonly ruleStack: string[] = [];
+
+  readonly errors: Diagnostic[] = [];
+  readonly trace = new TraceRecorder();
+
+  constructor(tokens: readonly Token[]) {
+    this.tokens = tokens.filter((token) => token.type !== "ERROR");
+    const last = this.tokens[this.tokens.length - 1];
+    if (last === undefined || last.type !== "EOF") {
+      // Defensive: the lexer always adds EOF, but the parser must never run off the end.
+      const line = last === undefined ? 1 : last.line;
+      this.tokens.push({ type: "EOF", lexeme: "", line, column: 1 });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Token cursor
+  // ---------------------------------------------------------------------------
+
+  /** The current token (not yet consumed). At the end this is always the EOF token. */
+  peek(): Token {
+    return this.tokens[this.current];
+  }
+
+  /** The most recently consumed token (or the first token if none was consumed). */
+  previous(): Token {
+    return this.tokens[Math.max(0, this.current - 1)];
+  }
+
+  /** Index of the current token. Used by recovery to check that progress was made. */
+  position(): number {
+    return this.current;
+  }
+
+  isAtEnd(): boolean {
+    return this.peek().type === "EOF";
+  }
+
+  /** Is the current token of the given type? (Does not consume it.) */
+  check(type: TokenType): boolean {
+    return this.peek().type === type;
+  }
+
+  /** Is the current token one of the given types? (Does not consume it.) */
+  checkAny(types: readonly TokenType[]): boolean {
+    return types.includes(this.peek().type);
+  }
+
+  /**
+   * Consumes the current token and returns it. A successful match ends panic
+   * mode, so the next real error will be reported again.
+   */
+  advance(): Token {
+    const token = this.peek();
+    if (!this.isAtEnd()) {
+      this.current++;
+    }
+    this.panicMode = false;
+    this.trace.record({
+      depth: this.ruleStack.length,
+      action: "match",
+      rule: this.ruleStack[this.ruleStack.length - 1],
+      token: token.lexeme,
+      line: token.line,
+    });
+    return token;
+  }
+
+  /** If the current token is one of `types`, consume it and return true. */
+  match(...types: TokenType[]): boolean {
+    if (!this.checkAny(types)) {
+      return false;
+    }
+    this.advance();
+    return true;
+  }
+
+  /**
+   * Consumes a token of the expected type, or reports a syntax error and
+   * throws ParseError. `context` completes the message, e.g.
+   *   expect("SEMICOLON", "SYN001", "after print statement")
+   *   -> "Expected ';' after print statement but found '}'"
+   */
+  expect(type: TokenType, code: string, context: string): Token {
+    if (this.check(type)) {
+      return this.advance();
+    }
+    const message = `Expected ${TOKEN_DESCRIPTIONS[type]} ${context} but found ${describeToken(this.peek())}`;
+    throw this.errorAfterPrevious(code, message);
+  }
+
+  /** Skips one token during recovery WITHOUT ending panic mode. Returns the skipped token. */
+  skipToken(): Token {
+    const token = this.peek();
+    if (!this.isAtEnd()) {
+      this.current++;
+    }
+    return token;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Error reporting
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Reports an error AT the current token (used when a token is unexpected).
+   * Returns a ParseError for the caller to `throw`.
+   */
+  errorAtCurrent(code: string, message: string): ParseError {
+    const token = this.peek();
+    this.report(code, message, token.line, token.column);
+    return new ParseError(message);
+  }
+
+  /**
+   * Reports an error just AFTER the previous token, which is where a missing
+   * symbol (such as ';' or ')') belongs. Returns a ParseError to `throw`.
+   */
+  errorAfterPrevious(code: string, message: string): ParseError {
+    const { line, column } = this.positionAfterPrevious();
+    this.report(code, message, line, column);
+    return new ParseError(message);
+  }
+
+  /** Line/column right after the previous token (or of the current token if nothing was consumed). */
+  positionAfterPrevious(): { line: number; column: number } {
+    if (this.current === 0) {
+      return { line: this.peek().line, column: this.peek().column };
+    }
+    const previous = this.previous();
+    return { line: previous.line, column: previous.column + previous.lexeme.length };
+  }
+
+  /**
+   * Records a syntax error. In panic mode the error is suppressed (it is
+   * almost certainly a follow-up of the previous one), unless `evenInPanicMode`.
+   */
+  report(
+    code: string,
+    message: string,
+    line: number,
+    column: number,
+    evenInPanicMode = false,
+  ): void {
+    if (this.panicMode && !evenInPanicMode) {
+      return;
+    }
+    this.panicMode = true;
+    this.errors.push(createDiagnostic("syntax", "error", code, message, line, column));
+    this.trace.record({
+      depth: this.ruleStack.length,
+      action: "error",
+      rule: this.ruleStack[this.ruleStack.length - 1],
+      token: this.peek().lexeme,
+      message,
+      line,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Trace helpers
+  // ---------------------------------------------------------------------------
+
+  /**
+   * Runs one grammar rule and records "enter" before and "exit" after it.
+   * `finally` makes sure "exit" is recorded even when the rule throws ParseError.
+   */
+  traced<T>(rule: string, parseRule: () => T): T {
+    const line = this.peek().line;
+    this.trace.record({ depth: this.ruleStack.length, action: "enter", rule, line });
+    this.ruleStack.push(rule);
+    try {
+      return parseRule();
+    } finally {
+      this.ruleStack.pop();
+      this.trace.record({
+        depth: this.ruleStack.length,
+        action: "exit",
+        rule,
+        line: this.previous().line,
+      });
+    }
+  }
+
+  /** Records a "recover" trace entry describing what panic-mode recovery skipped. */
+  recordRecovery(skipped: readonly string[]): void {
+    const resumeAt = describeToken(this.peek());
+    const what = skipped.length === 0 ? "nothing" : skipped.map((s) => `'${s}'`).join(" ");
+    this.trace.record({
+      depth: this.ruleStack.length,
+      action: "recover",
+      rule: this.ruleStack[this.ruleStack.length - 1],
+      token: this.peek().lexeme,
+      message: `Skipped ${what}; resuming at ${resumeAt}`,
+      line: this.peek().line,
+    });
+  }
+}
