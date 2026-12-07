@@ -124,6 +124,23 @@ export class ParserState {
     throw this.errorAfterPrevious(code, message);
   }
 
+  /**
+   * Consumes the ';' that ends a statement. If it is missing, the error is
+   * reported but NOT thrown: everything before the ';' was parsed correctly,
+   * so the statement is kept in the AST. (Dropping it would cause follow-up
+   * semantic errors, e.g. "undeclared variable" after `int x = 5` without ';'.)
+   * Parsing then continues at the current token; if that token cannot start
+   * a statement, the normal recovery handles it (silently, in panic mode).
+   */
+  expectSemicolon(code: string, context: string): void {
+    if (this.check("SEMICOLON")) {
+      this.advance();
+      return;
+    }
+    const message = `Expected ';' ${context} but found ${describeToken(this.peek())}`;
+    this.errorAfterPrevious(code, message); // reported, deliberately not thrown
+  }
+
   /** Skips one token during recovery WITHOUT ending panic mode. Returns the skipped token. */
   skipToken(): Token {
     const token = this.peek();

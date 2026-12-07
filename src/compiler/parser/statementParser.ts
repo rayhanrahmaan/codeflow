@@ -111,7 +111,7 @@ export function parseDeclaration(state: ParserState): VarDeclNode {
       `after type '${varType}'`,
     );
     const initializer = state.match("ASSIGN") ? parseExpression(state) : null;
-    state.expect("SEMICOLON", SYN_MISSING_SEMICOLON, `after declaration of '${nameToken.lexeme}'`);
+    state.expectSemicolon(SYN_MISSING_SEMICOLON, `after declaration of '${nameToken.lexeme}'`);
     return {
       kind: "VarDecl",
       varType,
@@ -148,7 +148,7 @@ export function parseAssignment(state: ParserState): AssignNode {
       `after variable name '${nameToken.lexeme}'`,
     );
     const value = parseExpression(state);
-    state.expect("SEMICOLON", SYN_MISSING_SEMICOLON, `after assignment to '${nameToken.lexeme}'`);
+    state.expectSemicolon(SYN_MISSING_SEMICOLON, `after assignment to '${nameToken.lexeme}'`);
     return {
       kind: "Assign",
       name: nameToken.lexeme,
@@ -201,7 +201,7 @@ export function parsePrintStatement(state: ParserState): PrintNode {
   return state.traced("printStatement", () => {
     const printToken = state.advance();
     const expression = parseExpression(state);
-    state.expect("SEMICOLON", SYN_MISSING_SEMICOLON, "after print statement");
+    state.expectSemicolon(SYN_MISSING_SEMICOLON, "after print statement");
     return { kind: "Print", expression, line: printToken.line, column: printToken.column };
   });
 }

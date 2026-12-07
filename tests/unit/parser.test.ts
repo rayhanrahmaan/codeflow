@@ -257,6 +257,22 @@ describe("parser: syntax errors", () => {
     );
   });
 
+  it("a statement missing only its ';' is kept in the AST", () => {
+    const { errors, ast } = parseSource("int x = 5\nint y = x\nprint y");
+    expect(errors.map((e) => `${e.code}@${e.line}:${e.column}`)).toEqual([
+      "SYN001@1:10",
+      "SYN001@2:10",
+      "SYN001@3:8",
+    ]);
+    expect(ast.statements.map(show)).toEqual(["(decl int x 5)", "(decl int y x)", "(print y)"]);
+  });
+
+  it("after a missing ';', a junk token is skipped silently (no second error)", () => {
+    const { errors, ast } = parseSource("x = 5 6;\nprint x;");
+    expect(errors.map((e) => e.code)).toEqual(["SYN001"]);
+    expect(ast.statements.map(show)).toEqual(["(= x 5)", "(print x)"]);
+  });
+
   it("missing ';' before '}' names the '}'", () => {
     const { errors } = parseSource("{ print y }");
     expect(errors[0].message).toBe("Expected ';' after print statement but found '}'");
@@ -339,9 +355,11 @@ describe("parser: syntax errors", () => {
       "SYN001@5",
       "SYN004@8",
     ]);
+    // Statements that only lack their ';' are kept; the others are dropped.
     expect(ast.statements.map(show)).toEqual([
+      "(decl int a 5)",
       "(decl int b)",
-      "(if (> a b) {})",
+      "(if (> a b) {(print a)})",
       "(decl float c 1.5)",
       "(print c)",
     ]);
