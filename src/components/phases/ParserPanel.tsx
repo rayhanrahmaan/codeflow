@@ -1,15 +1,18 @@
 /**
- * Phase 2 panel: syntax status, the syntax errors with recovery notes, a
- * collapsible parse-trace viewer, and a drawer with the grammar (taken from
+ * Phase 2 panel: syntax status, the syntax errors with recovery notes, the
+ * colored parse trace, and a drawer with the grammar (taken from
  * docs/grammar.md so it always matches the documentation).
  */
 import { useState } from "react";
-import type { CompilationResult, ParseTraceEntry, TraceAction } from "../../compiler";
+import { BookOpen, RotateCw, X } from "lucide-react";
+import type { CompilationResult } from "../../compiler";
 import grammarMarkdown from "../../../docs/grammar.md?raw";
 import DiagnosticList from "../DiagnosticList";
+import IconButton from "../ui/IconButton";
 import type { SourceLinkProps } from "../uiTypes";
-import { SectionTitle, ShowMore, StatusBanner, ToolButton } from "./PanelParts";
-import { firstCodeBlock, PAGE_SIZE } from "./panelUtils";
+import ParseTrace from "./ParseTrace";
+import { PanelHeader, SectionTitle, StatusBanner, ToolButton } from "./PanelParts";
+import { firstCodeBlock } from "./panelUtils";
 
 interface ParserPanelProps extends SourceLinkProps {
   result: CompilationResult;
@@ -17,66 +20,39 @@ interface ParserPanelProps extends SourceLinkProps {
 
 const GRAMMAR = firstCodeBlock(grammarMarkdown);
 
-const ACTION_STYLES: Record<TraceAction, string> = {
-  enter: "text-sky-300",
-  exit: "text-ink-3",
-  match: "text-emerald-300",
-  error: "text-rose-300 font-semibold",
-  recover: "text-amber-300",
-};
-
-/** One trace line, e.g. "→ whileStatement", "✓ match 'while'", "✗ Expected ';' ...". */
-function describeEntry(entry: ParseTraceEntry): string {
-  switch (entry.action) {
-    case "enter":
-      return `→ ${entry.rule}`;
-    case "exit":
-      return `← ${entry.rule}`;
-    case "match":
-      return `✓ match '${entry.token ?? ""}'`;
-    case "error":
-      return `✗ ${entry.message ?? "error"}`;
-    case "recover":
-      return `↻ ${entry.message ?? "recovered"}`;
-  }
-}
-
+/** The Parser tab. */
 export default function ParserPanel({ result, onHoverLine, onJumpTo }: ParserPanelProps) {
   const [showGrammar, setShowGrammar] = useState(false);
-  const [ruleFilter, setRuleFilter] = useState("all");
-  const [limit, setLimit] = useState(PAGE_SIZE);
-
   const trace = result.parseTrace;
   const recoveries = trace.filter((entry) => entry.action === "recover");
-  const rules = [
-    ...new Set(trace.map((entry) => entry.rule).filter((rule) => rule !== undefined)),
-  ].sort();
-  const visible = ruleFilter === "all" ? trace : trace.filter((entry) => entry.rule === ruleFilter);
+  const errorCount = result.syntaxErrors.length;
 
   return (
     <div className="flex min-h-full">
       <div className="min-w-0 flex-1">
-        <div className="flex items-start">
-          <div className="flex-1">
-            {result.syntaxErrors.length === 0 ? (
-              <StatusBanner tone="ok">
-                ✅ Syntax valid: the program conforms to the grammar.
-              </StatusBanner>
-            ) : (
-              <StatusBanner tone="error">
-                ❌ {result.syntaxErrors.length} syntax error(s). Panic-mode recovery continued after
-                each one.
-              </StatusBanner>
-            )}
-          </div>
-          <div className="p-3">
-            <ToolButton onClick={() => setShowGrammar(!showGrammar)} active={showGrammar}>
+        <PanelHeader
+          tab="parser"
+          title="Parser"
+          actions={
+            <ToolButton
+              onClick={() => setShowGrammar(!showGrammar)}
+              active={showGrammar}
+              icon={<BookOpen size={14} aria-hidden />}
+              title="Show the grammar from docs/grammar.md"
+            >
               Grammar
             </ToolButton>
-          </div>
-        </div>
+          }
+        />
+        {errorCount === 0 ? (
+          <StatusBanner tone="ok">Syntax valid: the program conforms to the grammar.</StatusBanner>
+        ) : (
+          <StatusBanner tone="error">
+            {errorCount} syntax error(s). Panic-mode recovery continued after each one.
+          </StatusBanner>
+        )}
 
-        {result.syntaxErrors.length > 0 && (
+        {errorCount > 0 && (
           <>
             <SectionTitle>Syntax errors</SectionTitle>
             <DiagnosticList
@@ -86,66 +62,54 @@ export default function ParserPanel({ result, onHoverLine, onJumpTo }: ParserPan
               onJumpTo={onJumpTo}
             />
             <SectionTitle>Recovery</SectionTitle>
-            <ul className="px-3 font-mono text-xs text-amber-300">
+            <ul className="space-y-1.5 px-4">
               {recoveries.map((entry, index) => (
-                <li key={index}>
-                  Line {entry.line}: {entry.message}
+                <li
+                  key={index}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 py-1.5 font-mono text-[13px] text-warn hover:bg-warn/15"
+                  onMouseEnter={() => onHoverLine(entry.line)}
+                  onMouseLeave={() => onHoverLine(null)}
+                  onClick={() => onJumpTo(entry.line, 1)}
+                >
+                  <RotateCw size={14} aria-hidden className="shrink-0" />
+                  <span>
+                    Line {entry.line}: {entry.message}
+                  </span>
                 </li>
               ))}
             </ul>
           </>
         )}
 
-        <details className="mt-2" open>
-          <summary className="cursor-pointer px-3 py-1 text-xs font-semibold uppercase tracking-wide text-ink-2">
-            Parse trace ({trace.length} steps{result.parseTraceTruncated ? ", truncated" : ""})
-          </summary>
-          <div className="px-3 py-1 text-xs">
-            <label className="text-ink-2">
-              Rule{" "}
-              <select
-                value={ruleFilter}
-                onChange={(event) => setRuleFilter(event.target.value)}
-                className="rounded border border-line-strong bg-raised px-1 text-ink"
-              >
-                <option value="all">all rules</option>
-                {rules.map((rule) => (
-                  <option key={rule} value={rule}>
-                    {rule}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <ol className="font-mono text-xs">
-            {visible.slice(0, limit).map((entry, index) => (
-              <li
-                key={index}
-                className={`cursor-pointer whitespace-pre px-3 hover:bg-raised ${ACTION_STYLES[entry.action]}`}
-                style={{ paddingLeft: `${12 + entry.depth * 14}px` }}
-                onMouseEnter={() => onHoverLine(entry.line)}
-                onMouseLeave={() => onHoverLine(null)}
-                onClick={() => onJumpTo(entry.line, 1)}
-              >
-                {describeEntry(entry)}
-                <span className="ml-2 text-ink-3">line {entry.line}</span>
-              </li>
-            ))}
-          </ol>
-          <ShowMore
-            shown={Math.min(limit, visible.length)}
-            total={visible.length}
-            onShowMore={() => setLimit(limit + PAGE_SIZE)}
-          />
-        </details>
+        <SectionTitle>
+          Parse trace ({trace.length} steps{result.parseTraceTruncated ? ", truncated" : ""})
+        </SectionTitle>
+        <ParseTrace
+          trace={trace}
+          truncated={result.parseTraceTruncated}
+          onHoverLine={onHoverLine}
+          onJumpTo={onJumpTo}
+        />
       </div>
 
       {showGrammar && (
-        <aside className="w-80 shrink-0 border-l border-line bg-app p-3" aria-label="Grammar">
-          <p className="mb-2 text-xs font-semibold text-ink-2">
-            Grammar (EBNF), from docs/grammar.md
-          </p>
-          <pre className="overflow-auto text-[11px] leading-snug text-ink-2">{GRAMMAR}</pre>
+        <aside
+          className="sticky top-0 max-h-full w-80 shrink-0 animate-fade-in self-start overflow-auto border-l border-line bg-raised"
+          aria-label="Grammar"
+        >
+          <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+            <BookOpen size={15} aria-hidden className="text-parser" />
+            <p className="flex-1 text-[13px] font-semibold text-ink">Grammar (EBNF)</p>
+            <IconButton
+              label="Close grammar"
+              icon={<X size={14} aria-hidden />}
+              onClick={() => setShowGrammar(false)}
+            />
+          </div>
+          <p className="px-4 pt-2 text-xs text-ink-3">From docs/grammar.md</p>
+          <pre className="overflow-auto px-4 py-3 font-mono text-xs leading-relaxed text-ink-2">
+            {GRAMMAR}
+          </pre>
         </aside>
       )}
     </div>

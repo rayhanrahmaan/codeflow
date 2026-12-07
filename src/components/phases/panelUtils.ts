@@ -18,29 +18,36 @@ export const CATEGORY_COLORS: Record<TokenCategory, string> = {
   error: "var(--color-err)",
 };
 
-/** Text colors for AST node kinds: statements, operators, literals, names. */
+/** Colors (CSS variables) for AST node kinds: statements, operators, literals, names. */
 export function astKindColor(kind: AstNode["kind"]): string {
   switch (kind) {
     case "Program":
     case "Block":
-      return "text-ink-2";
+      return "var(--color-ink-2)";
     case "VarDecl":
     case "Assign":
     case "If":
     case "While":
     case "Print":
-      return "text-sky-300";
+      return "var(--color-parser)";
     case "BinaryOp":
     case "UnaryOp":
-      return "text-amber-300";
+      return "var(--color-symbols)";
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
-      return "text-emerald-300";
+      return "var(--color-ast)";
     case "Identifier":
-      return "text-pink-300";
+      return "var(--color-lexer)";
   }
 }
+
+/** Badge colors for the three variable types: int blue, float orange, bool pink. */
+export const TYPE_COLORS: Record<string, string> = {
+  int: "var(--type-int)",
+  float: "var(--type-float)",
+  bool: "var(--type-bool)",
+};
 
 /** Copies text to the clipboard (no-op where the Clipboard API is unavailable). */
 export function copyText(text: string): void {

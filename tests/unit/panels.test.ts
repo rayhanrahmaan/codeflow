@@ -120,6 +120,17 @@ describe("SymbolTablePanel", () => {
     expect(text).toContain("#1 (lines 2-4) b: float");
   });
 
+  it("shows scope chips and colored type badges", () => {
+    const props = {
+      result: compile("int a; bool c;\n{\n  float b;\n}"),
+      onHoverLine: () => {},
+      onJumpTo: () => {},
+    };
+    const html = renderToString(createElement(SymbolTablePanel, props));
+    expect(html).toContain("all scopes");
+    for (const type of ["int", "float", "bool"]) expect(html).toContain(`var(--type-${type})`);
+  });
+
   it("lists declaration and scope errors", () => {
     const text = renderText(SymbolTablePanel, "{ int t; }\nprint t;");
     expect(text).toContain("1 declaration/scope error(s)");
@@ -154,6 +165,14 @@ describe("TacPanel", () => {
     expect(text).toContain("001 x = 10 line 4");
     expect(text).toContain("004 L1: line 7");
     expect(text).toContain("Copy TAC");
+  });
+
+  it("colors temporaries, labels and jumps", () => {
+    const props = { result: compile(manualSample), onHoverLine: () => {}, onJumpTo: () => {} };
+    const html = renderToString(createElement(TacPanel, props));
+    expect(html).toMatch(/color:var\(--color-lexer\)">\s*t1/); // temporary
+    expect(html).toMatch(/color:var\(--color-warn\)">\s*(goto|ifFalse)/); // jump keyword
+    expect(html).toMatch(/color:var\(--color-tac-end\)">L1:/); // label
   });
 
   it("explains why TAC was skipped", () => {
