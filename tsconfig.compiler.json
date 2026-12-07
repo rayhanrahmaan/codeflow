@@ -1,0 +1,25 @@
+{
+  // Type-checks src/compiler/ on its own, WITHOUT the DOM library and WITHOUT
+  // Node types. If any compiler file touches `window`, `document`, `process`,
+  // `fs`, etc., `npm run build` fails. This backs up Constraint #3 (purity).
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.compiler.tsbuildinfo",
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "skipLibCheck": true,
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitReturns": true,
+    "noUncheckedSideEffectImports": true
+  },
+  "include": ["src/compiler"]
+}
