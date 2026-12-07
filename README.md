@@ -55,4 +55,4 @@ cli/             command-line driver
 
 | Name | ID | Role |
 |------|----|------|
-| _TBD_ | _TBD_ | _TBD_ |
+| Rayhan Rahman | _TBD_ | Author |
