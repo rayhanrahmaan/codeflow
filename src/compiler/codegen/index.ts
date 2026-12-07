@@ -1,2 +1,3 @@
-// Placeholder for the "codegen" module. Implemented in a later step.
-export {};
+export * from "./tacTypes";
+export * from "./tacGenerator";
+export * from "./tacPrinter";
