@@ -84,6 +84,11 @@
   --tok-delimiter: #7c8aa3;
   --tok-comment: #6b7a93;
   --tok-error: #f87171;
+
+  /* Variable type badges (Symbol Table). */
+  --type-int: #60a5fa;
+  --type-float: #fb923c;
+  --type-bool: #f472b6;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -100,7 +105,7 @@
 
   --color-ink: #0f172a;
   --color-ink-2: #475569;
-  --color-ink-3: #64748b;
+  --color-ink-3: #475569; /* slate-600: AA on the gray raised card too */
 
   --color-lexer: #0e7490; /* cyan-700 */
   --color-parser: #7c3aed; /* violet-600 */
@@ -145,12 +150,16 @@
   --tok-keyword: #7c3aed; /* violet-600 */
   --tok-type: #0e7490; /* cyan-700 */
   --tok-identifier: #0f172a;
-  --tok-literal: #ea580c; /* orange-600 */
+  --tok-literal: #c2410c; /* orange-700 */
   --tok-boolean: #db2777; /* pink-600 */
   --tok-operator: #0369a1; /* sky-700 */
   --tok-delimiter: #64748b;
   --tok-comment: #6b7280;
   --tok-error: #dc2626;
+
+  --type-int: #1d4ed8;
+  --type-float: #c2410c;
+  --type-bool: #be185d;
 }
 
 @layer base {
