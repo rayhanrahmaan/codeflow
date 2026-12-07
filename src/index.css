@@ -1,7 +1,313 @@
 /* Tailwind CSS v4: a single import pulls in the whole framework. */
 @import "tailwindcss";
 
-/* Let the editor fill its pane. */
+/* `light:` variant, e.g. `light:shadow-lg`, active when <html data-theme="light">. */
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* ------------------------------------------------------------------------- */
+/* Design tokens. Every `--color-*` here becomes a Tailwind utility, e.g.     */
+/* `bg-panel`, `text-ink-2`, `border-line`, `text-lexer`. The values below    */
+/* are the DARK theme; `:root[data-theme="light"]` further down overrides     */
+/* them, so every utility and every `var(...)` switches with the theme.       */
+/* ------------------------------------------------------------------------- */
+@theme {
+  /* Surfaces */
+  --color-app: #070b14;
+  --color-panel: #0d1424;
+  --color-raised: #121a2e;
+  --color-hover: #18223a;
+  --color-line: rgb(148 163 184 / 0.14);
+  --color-line-strong: rgb(148 163 184 / 0.26);
+
+  /* Text. ink-3 is a little lighter than slate-500 so it passes WCAG AA
+     (4.5:1) on the panel background. */
+  --color-ink: #e6edf7;
+  --color-ink-2: #9aa8c0;
+  --color-ink-3: #7c8aa3;
+
+  /* Phase accents */
+  --color-lexer: #22d3ee;
+  --color-parser: #a78bfa;
+  --color-ast: #34d399;
+  --color-symbols: #fbbf24;
+  --color-semantic: #fb7185;
+  --color-tac: #38bdf8;
+  --color-tac-end: #fb923c;
+
+  /* Status */
+  --color-ok: #34d399;
+  --color-err: #f87171;
+  --color-warn: #fbbf24;
+  --color-skip: #64748b;
+
+  /* Text drawn on top of a solid accent color (active chips, count badges). */
+  --color-on-accent: #070b14;
+
+  /* Fonts */
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  /* Animations (keyframes below) */
+  --animate-fade-in: fade-in 160ms ease-out both;
+  --animate-pop-in: pop-in 160ms ease-out both;
+  --animate-toast-in: toast-in 200ms ease-out both;
+  --animate-pulse-once: pulse-once 900ms ease-out 1;
+  --animate-shake: shake 420ms ease-in-out 1;
+  --animate-flow: flow 0.7s linear infinite;
+  --animate-flow-once: flow 0.7s ease-in-out 1 both;
+}
+
+/* Values that are not Tailwind utilities but still change with the theme. */
+:root {
+  /* How strong colored glows are (used in color-mix). */
+  --glow-mix: 100%;
+  --glow-primary: 0 0 24px -8px #22d3ee;
+  --scrollbar: rgb(148 163 184 / 0.28);
+  --selection: rgb(56 189 248 / 0.32);
+  --focus: #38bdf8;
+  --app-glow-1: rgb(99 102 241 / 0.09);
+  --app-glow-2: rgb(34 211 238 / 0.08);
+  --linked-line: rgb(56 189 248 / 0.14);
+  --error-line: rgb(248 113 113 / 0.09);
+  --warning-line: rgb(251 191 36 / 0.07);
+  --editor-gutter: #56637a;
+  --editor-gutter-active: #cbd5e1;
+  --editor-active-line: rgb(148 163 184 / 0.06);
+
+  /* Editor token colors (lexer-based highlighting). */
+  --tok-keyword: #c4b5fd;
+  --tok-type: #22d3ee;
+  --tok-identifier: #f1f5f9;
+  --tok-literal: #fb923c;
+  --tok-boolean: #f472b6;
+  --tok-operator: #38bdf8;
+  --tok-delimiter: #7c8aa3;
+  --tok-comment: #6b7a93;
+  --tok-error: #f87171;
+}
+
+/* ------------------------------------------------------------------------- */
+/* LIGHT theme. Accents are the same hues, one or two shades darker, so text  */
+/* in those colors keeps WCAG AA contrast on white. Glows become soft shadows.*/
+/* ------------------------------------------------------------------------- */
+:root[data-theme="light"] {
+  --color-app: #f6f8fc;
+  --color-panel: #ffffff;
+  --color-raised: #f1f5fb;
+  --color-hover: #e7edf7;
+  --color-line: rgb(15 23 42 / 0.12);
+  --color-line-strong: rgb(15 23 42 / 0.22);
+
+  --color-ink: #0f172a;
+  --color-ink-2: #475569;
+  --color-ink-3: #64748b;
+
+  --color-lexer: #0e7490; /* cyan-700 */
+  --color-parser: #7c3aed; /* violet-600 */
+  --color-ast: #047857; /* emerald-700 */
+  --color-symbols: #b45309; /* amber-700 */
+  --color-semantic: #e11d48; /* rose-600 */
+  --color-tac: #0369a1; /* sky-700 */
+  --color-tac-end: #c2410c; /* orange-700 */
+
+  --color-ok: #047857;
+  --color-err: #dc2626;
+  --color-warn: #b45309;
+  --color-skip: #64748b;
+  --color-on-accent: #ffffff;
+
+  /* Tailwind palette shades still used by panels that are not restyled yet
+     (text-amber-300, text-sky-300, ...): darker shades in light mode. */
+  --color-sky-200: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-sky-400: #0284c7;
+  --color-amber-300: #b45309;
+  --color-emerald-300: #047857;
+  --color-emerald-400: #059669;
+  --color-rose-300: #be123c;
+  --color-pink-300: #be185d;
+  --color-purple-300: #7c3aed;
+
+  --glow-mix: 35%;
+  --glow-primary: 0 4px 14px -6px rgb(14 116 144 / 0.45);
+  --scrollbar: rgb(15 23 42 / 0.22);
+  --selection: rgb(2 132 199 / 0.2);
+  --focus: #0284c7;
+  --app-glow-1: rgb(99 102 241 / 0.07);
+  --app-glow-2: rgb(14 165 233 / 0.06);
+  --linked-line: rgb(2 132 199 / 0.1);
+  --error-line: rgb(220 38 38 / 0.07);
+  --warning-line: rgb(217 119 6 / 0.08);
+  --editor-gutter: #94a3b8;
+  --editor-gutter-active: #0f172a;
+  --editor-active-line: rgb(15 23 42 / 0.04);
+
+  --tok-keyword: #7c3aed; /* violet-600 */
+  --tok-type: #0e7490; /* cyan-700 */
+  --tok-identifier: #0f172a;
+  --tok-literal: #ea580c; /* orange-600 */
+  --tok-boolean: #db2777; /* pink-600 */
+  --tok-operator: #0369a1; /* sky-700 */
+  --tok-delimiter: #64748b;
+  --tok-comment: #6b7280;
+  --tok-error: #dc2626;
+}
+
+@layer base {
+  html {
+    font-size: 15px;
+    color-scheme: dark;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  body {
+    background-color: var(--color-app);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  code,
+  kbd,
+  pre,
+  .font-mono {
+    font-variant-ligatures: none;
+    font-feature-settings:
+      "liga" 0,
+      "calt" 0;
+  }
+  ::selection {
+    background-color: var(--selection);
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Thin scrollbars everywhere. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Soft indigo/cyan glow behind the header. */
+.app-glow {
+  background:
+    radial-gradient(60rem 18rem at 15% -6rem, var(--app-glow-1), transparent 70%),
+    radial-gradient(50rem 16rem at 85% -6rem, var(--app-glow-2), transparent 70%), var(--color-app);
+}
+
+/* The TAC accent is a gradient. */
+.tac-gradient {
+  background-image: linear-gradient(135deg, var(--color-tac), var(--color-tac-end));
+}
+.tac-gradient-text {
+  background-image: linear-gradient(90deg, var(--color-tac), var(--color-tac-end));
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pulse-once {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ok) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px transparent;
+  }
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes flow {
+  0% {
+    left: -4px;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    left: calc(100% - 4px);
+    opacity: 0;
+  }
+}
+
+/* Respect the OS "reduce motion" setting: no movement, instant transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Editor.                                                                    */
+/* ------------------------------------------------------------------------- */
+.cm-theme,
 .cm-theme-dark,
 .cm-editor {
   height: 100%;
@@ -12,32 +318,41 @@
 /* The class name is the token category from src/compiler/lexer/tokenTypes.ts */
 /* ------------------------------------------------------------------------- */
 .tok-keyword {
-  color: #c084fc; /* purple-400 */
+  color: var(--tok-keyword); /* violet */
+  font-weight: 600;
+}
+.tok-type {
+  color: var(--tok-type); /* cyan */
   font-weight: 600;
 }
 .tok-identifier {
-  color: #e2e8f0; /* slate-200 */
+  color: var(--tok-identifier);
 }
 .tok-literal {
-  color: #fbbf24; /* amber-400 */
+  color: var(--tok-literal); /* orange: numbers */
+}
+.tok-boolean {
+  color: var(--tok-boolean); /* pink */
+  font-weight: 600;
 }
 .tok-operator {
-  color: #38bdf8; /* sky-400 */
+  color: var(--tok-operator); /* sky */
 }
 .tok-delimiter {
-  color: #94a3b8; /* slate-400 */
+  color: var(--tok-delimiter); /* muted */
 }
 .tok-comment {
-  color: #64748b; /* slate-500 */
+  color: var(--tok-comment); /* gray */
   font-style: italic;
 }
 .tok-error {
-  color: #fb7185; /* rose-400 */
-  text-decoration: underline wavy #fb7185;
+  color: var(--tok-error);
+  text-decoration: underline wavy var(--tok-error);
+  text-underline-offset: 3px;
 }
 
 /* Line highlighted from another panel (cross-highlighting). */
 .cm-linked-line {
-  background-color: rgb(56 189 248 / 0.18);
-  box-shadow: inset 3px 0 0 #38bdf8;
+  background-color: var(--linked-line);
+  box-shadow: inset 3px 0 0 var(--focus);
 }
