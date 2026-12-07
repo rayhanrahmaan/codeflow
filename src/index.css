@@ -1,2 +1,43 @@
 /* Tailwind CSS v4: a single import pulls in the whole framework. */
 @import "tailwindcss";
+
+/* Let the editor fill its pane. */
+.cm-theme-dark,
+.cm-editor {
+  height: 100%;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Token colors used by the editor highlighting (miniLanguage.ts).            */
+/* The class name is the token category from src/compiler/lexer/tokenTypes.ts */
+/* ------------------------------------------------------------------------- */
+.tok-keyword {
+  color: #c084fc; /* purple-400 */
+  font-weight: 600;
+}
+.tok-identifier {
+  color: #e2e8f0; /* slate-200 */
+}
+.tok-literal {
+  color: #fbbf24; /* amber-400 */
+}
+.tok-operator {
+  color: #38bdf8; /* sky-400 */
+}
+.tok-delimiter {
+  color: #94a3b8; /* slate-400 */
+}
+.tok-comment {
+  color: #64748b; /* slate-500 */
+  font-style: italic;
+}
+.tok-error {
+  color: #fb7185; /* rose-400 */
+  text-decoration: underline wavy #fb7185;
+}
+
+/* Line highlighted from another panel (cross-highlighting). */
+.cm-linked-line {
+  background-color: rgb(56 189 248 / 0.18);
+  box-shadow: inset 3px 0 0 #38bdf8;
+}

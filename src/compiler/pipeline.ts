@@ -72,6 +72,11 @@ const SYMBOL_ERROR_CODES: readonly string[] = [
   SEM_SCOPE_VIOLATION,
 ];
 
+/** The semantic errors about declarations and scopes (SEM001-SEM003). */
+export function symbolTableErrors(semanticErrors: readonly Diagnostic[]): Diagnostic[] {
+  return semanticErrors.filter((error) => SYMBOL_ERROR_CODES.includes(error.code));
+}
+
 /**
  * A millisecond clock that works in the browser and in Node. `performance` is
  * looked up at run time because this folder is compiled without DOM/Node types.
@@ -119,7 +124,7 @@ export function compile(source: string): CompilationResult {
       1: lexicalErrors.length > 0 ? "error" : "success",
       2: syntaxErrors.length > 0 ? "error" : "success",
       3: syntaxErrors.length > 0 ? "error" : "success", // the AST is partial
-      4: semanticErrors.some((e) => SYMBOL_ERROR_CODES.includes(e.code)) ? "error" : "success",
+      4: symbolTableErrors(semanticErrors).length > 0 ? "error" : "success",
       5: semanticErrors.length > 0 ? "error" : "success",
       6: tac === null ? "skipped" : "success",
     },
