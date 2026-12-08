@@ -6,8 +6,10 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5179 },
-  // Relative base so the static build works on GitHub Pages sub-paths too.
-  base: "./",
+  // GitHub Pages serves the site under /mini-compiler-visualizer/ (the deploy
+  // workflow sets GITHUB_PAGES=true). Everywhere else (local dev, Vercel,
+  // a plain `npm run build`) the site lives at the domain root.
+  base: process.env.GITHUB_PAGES === "true" ? "/mini-compiler-visualizer/" : "/",
   build: {
     rolldownOptions: {
       output: {
