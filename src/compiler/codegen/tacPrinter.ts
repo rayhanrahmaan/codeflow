@@ -48,6 +48,8 @@ export function formatTacInstruction(instruction: TacInstruction): string {
       return `${instruction.target} = ${instruction.array}[${instruction.index}]`;
     case "ArrayStore":
       return `${instruction.array}[${instruction.index}] = ${instruction.value}`;
+    case "Read":
+      return `read ${instruction.target}`;
   }
 }
 

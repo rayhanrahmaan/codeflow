@@ -6,7 +6,9 @@
  * browser, in Vitest, and in the Node CLI (see tests/unit/purity.test.ts).
  *
  * Most callers only need `compile(source, language)`, which runs all six
- * phases. `language` defaults to "mini" (see language.ts).
+ * phases. `language` defaults to "mini" (see language.ts). With
+ * `{ run: true, stdin }` it also runs the program on the TAC virtual machine
+ * (vm/); `runProgram(result)` does the same for an existing result.
  */
 
 /** The six compiler phases, in pipeline order. Used for labels in the UI and CLI. */
@@ -29,3 +31,4 @@ export * from "./ast";
 export * from "./symbolTable";
 export * from "./semantic";
 export * from "./codegen";
+export * from "./vm";

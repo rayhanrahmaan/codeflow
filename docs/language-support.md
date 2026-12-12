@@ -238,15 +238,41 @@ Using any of these reports **UNS001** with a "not supported in this compiler" me
 
 ## 8. Runtime (TAC interpreter)
 
-The VM in `src/compiler/vm/` runs the TAC of an error-free program.
+The VM in `src/compiler/vm/` runs the TAC of an error-free program, one instruction at a time
+(no `eval`, no `Function`, no external service).
 
-- Input comes from a stdin string (the **stdin** box in the UI). Values are separated by
-  whitespace. Reading past the end is a runtime error.
-- Runtime errors: integer division or modulo by zero, array index out of bounds, missing input,
-  and **execution limit reached** after 1,000,000 instructions (stops infinite loops).
-- Result: `{ stdout, errors, steps }`.
+```ts
+compile(source, "c", { run: true, stdin: "3 4" }).run; // { stdout, errors, steps }
+runProgram(compile(source, "c"), { stdin: "3 4", maxSteps: 1_000_000 });
+```
+
+```
+npm run compile -- main.c --run --stdin "3 4"     # or --stdin-file input.txt, --max-steps N
+```
+
+CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
+
+- **Start:** code outside functions runs first (function bodies are skipped). Then `main` is called
+  if the program has one. The program ends when `main` returns.
+- **Values:** `int` is 32-bit and wraps on overflow; `/` on integers drops the fraction toward
+  zero and `%` keeps the sign of the left side (as in C and Java). `float` and `double` are
+  JavaScript numbers (64-bit). `char` is a character code. Storing a value converts it to the
+  variable's declared type (`float f = 3;` holds 3.0; `int x = 2.9;` holds 2).
+- **Initial values:** variables and array elements start at 0, 0.0, `'\0'` or `false` (real C
+  leaves them undefined).
+- **Calls:** arguments are passed by value; each call has its own variables. At most 10,000
+  nested calls.
+- **Input:** a stdin string (the **stdin** box in the UI). Values are separated by whitespace;
+  `int` accepts `-42`, `double` accepts `2.5`, `bool` accepts `true`/`false`/`1`/`0`, `char`
+  takes the next non-blank character.
+- **Runtime errors** (execution stops at the first one; earlier output is kept):
+  integer division or modulo by zero, array index out of bounds, input ended, invalid input,
+  call stack overflow, and **execution limit reached** after 1,000,000 instructions (stops
+  infinite loops). Floating-point division by zero gives `Infinity`, as in C and Java.
+- **Result:** `{ stdout, errors, steps }`, where `steps` counts executed instructions.
 - `float` and `double` print with six decimals in `printf("%f")`, like C. `cout` and
-  `System.out` print the shortest form (`2.5`), like C++ and Java.
+  `System.out` print the shortest form (`2.5`), like C++ and Java. Mini's `print` shows `3.0`
+  for a whole float.
 
 ## 9. Error codes added by language modes
 
@@ -272,7 +298,7 @@ The VM in `src/compiler/vm/` runs the TAC of an error-free program.
 
 New TAC instructions: `ifTrue t goto L` (do-while, short-circuit `||`); `func f(a, b):` …
 `end func`, `param x`, `t = call f, n` (or `call f, n`), `return x` / `return`, `array a[n]`,
-`t = a[i]`, `a[i] = x`. See [tac-spec.md](tac-spec.md).
+`t = a[i]`, `a[i] = x`, `read x`. See [tac-spec.md](tac-spec.md).
 
 Later stages add their codes here (functions, arrays, I/O formats, entry point, runtime errors).
 
@@ -283,7 +309,7 @@ Later stages add their codes here (functions, arrays, I/O formats, entry point, 
 | 1     | `compile(source, language)`, this document                                                          | done    |
 | 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | done    |
 | 3     | Functions and arrays                                                                                | done    |
-| 4     | TAC interpreter (VM), CLI `--run`                                                                   | planned |
+| 4     | TAC interpreter (VM), CLI `--run`                                                                   | done    |
 | 5     | C mode                                                                                              | planned |
 | 6     | C++ mode                                                                                            | planned |
 | 7     | Java mode                                                                                           | planned |

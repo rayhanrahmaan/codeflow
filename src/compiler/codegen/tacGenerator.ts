@@ -36,12 +36,13 @@ import {
   type IndexNode,
   type ProgramNode,
   type StatementNode,
+  type TypeName,
   type UpdateExprNode,
   type WhileNode,
 } from "../ast/astTypes";
 import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
 import { collectDeclaredNames, TacNameScopes } from "./tacNames";
-import type { TacInstruction } from "./tacTypes";
+import type { TacInstruction, TacProgram, TacVariableTypes } from "./tacTypes";
 
 /** Where `break` and `continue` jump to inside one loop. */
 interface LoopLabels {
@@ -57,12 +58,20 @@ export function generateTac(
   program: ProgramNode,
   language: Language = DEFAULT_LANGUAGE,
 ): TacInstruction[] {
+  return generateTacProgram(program, language).instructions;
+}
+
+/** Like `generateTac`, plus the declared type of every TAC variable (for the VM). */
+export function generateTacProgram(
+  program: ProgramNode,
+  language: Language = DEFAULT_LANGUAGE,
+): TacProgram {
   const shortCircuit = LANGUAGE_RULES[language].extendedSyntax;
   const generator = new TacGenerator(collectDeclaredNames(program.statements), shortCircuit);
   for (const statement of program.statements) {
     generator.generateStatement(statement);
   }
-  return generator.instructions;
+  return { instructions: generator.instructions, variableTypes: generator.variableTypes };
 }
 
 class TacGenerator {
@@ -78,6 +87,17 @@ class TacGenerator {
   private readonly shortCircuit: boolean;
   /** The loops around the current statement, innermost last. */
   private readonly loops: LoopLabels[] = [];
+  /** Declared types of the TAC variables, per function ("" = outside functions). */
+  readonly variableTypes: TacVariableTypes = { "": {} };
+  /** The function being generated ("" outside functions). */
+  private currentFunction = "";
+
+  /** Declares a source variable and records the type of its TAC name. */
+  private declare(name: string, type: TypeName): string {
+    const tacName = this.names.declare(name);
+    this.variableTypes[this.currentFunction][tacName] = type;
+    return tacName;
+  }
 
   constructor(sourceNames: ReadonlySet<string>, shortCircuit: boolean) {
     this.sourceNames = sourceNames;
@@ -138,7 +158,7 @@ class TacGenerator {
         // The initializer is generated BEFORE the name is declared, because it
         // still refers to any outer `x` (same order as the semantic analyzer).
         const value = node.initializer === null ? null : this.generateExpression(node.initializer);
-        const target = this.names.declare(node.name);
+        const target = this.declare(node.name, node.varType);
         if (value !== null) {
           this.emit({ kind: "Assign", target, source: value, sourceLine: node.line });
         }
@@ -203,11 +223,15 @@ class TacGenerator {
    */
   private generateFunction(node: FunctionDeclNode): void {
     this.names.enterFunction();
-    const params = node.params.map((param) => this.names.declare(param.name));
-    this.emit({ kind: "FunctionBegin", name: node.name, params, sourceLine: node.line });
+    this.currentFunction = node.name;
+    this.variableTypes[node.name] = {};
+    const params = node.params.map((param) => this.declare(param.name, param.paramType));
+    const { name, returnType } = node;
+    this.emit({ kind: "FunctionBegin", name, params, returnType, sourceLine: node.line });
     node.body.statements.forEach((statement) => this.generateStatement(statement));
-    this.emit({ kind: "FunctionEnd", name: node.name, sourceLine: node.body.endLine });
+    this.emit({ kind: "FunctionEnd", name, sourceLine: node.body.endLine });
     this.names.exitBlock();
+    this.currentFunction = "";
   }
 
   /**
@@ -218,7 +242,7 @@ class TacGenerator {
    */
   private generateArrayDecl(node: ArrayDeclNode): void {
     const values = (node.initializer ?? []).map((value) => this.generateExpression(value));
-    const array = this.names.declare(node.name);
+    const array = this.declare(node.name, node.elementType);
     const sourceLine = node.line;
     this.emit({
       kind: "ArrayDecl",

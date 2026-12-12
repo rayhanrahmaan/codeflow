@@ -12,8 +12,8 @@
  *     (Warnings do not block TAC.)
  */
 import type { ProgramNode } from "./ast/astTypes";
-import { generateTac } from "./codegen/tacGenerator";
-import type { TacInstruction } from "./codegen/tacTypes";
+import { generateTacProgram } from "./codegen/tacGenerator";
+import type { TacInstruction, TacVariableTypes } from "./codegen/tacTypes";
 import type { Diagnostic } from "./diagnostics/diagnostic";
 import { SEM_REDECLARATION, SEM_SCOPE_VIOLATION, SEM_UNDECLARED } from "./diagnostics/errorCodes";
 import { DEFAULT_LANGUAGE, type Language } from "./language";
@@ -25,6 +25,7 @@ import { buildChecklist, type SemanticCheck } from "./semantic/checklist";
 import { analyze } from "./semantic/semanticAnalyzer";
 import type { FunctionEntry } from "./symbolTable/functionTable";
 import type { SymbolTableSnapshot } from "./symbolTable/symbolTable";
+import { runTac, type RunOptions, type RunResult } from "./vm/vm";
 
 /** The six phases, numbered as in the lab manual. */
 export type PhaseNumber = 1 | 2 | 3 | 4 | 5 | 6;
@@ -54,11 +55,20 @@ export interface CompilationResult {
   checklist: SemanticCheck[];
   // Phase 6
   tac: TacInstruction[] | null;
+  /** Declared type of every TAC variable (for the VM); null when `tac` is null. */
+  tacVariableTypes: TacVariableTypes | null;
   tacSkippedReason?: string;
   // Overview
   phaseStatus: Record<PhaseNumber, PhaseStatus>;
   /** Milliseconds per phase: lexer, parser, semantic, tac, total. */
   timingsMs: Record<string, number>;
+  /** The program's output, only when `compile` was asked to run it. */
+  run?: RunResult;
+}
+
+/** Options of `compile`: also run the program on the VM, with this input. */
+export interface CompileOptions extends RunOptions {
+  run?: boolean;
 }
 
 /** Human-readable phase names, indexed by phase number. */
@@ -97,7 +107,11 @@ function now(): number {
  * `compile(source)` behaves exactly as before language modes existed).
  * Never throws for bad input.
  */
-export function compile(source: string, language: Language = DEFAULT_LANGUAGE): CompilationResult {
+export function compile(
+  source: string,
+  language: Language = DEFAULT_LANGUAGE,
+  options: CompileOptions = {},
+): CompilationResult {
   const start = now();
 
   const lexResult = tokenize(source, language);
@@ -114,7 +128,8 @@ export function compile(source: string, language: Language = DEFAULT_LANGUAGE): 
   const semanticErrors = semanticResult.errors;
   const errorCount = lexicalErrors.length + syntaxErrors.length + semanticErrors.length;
 
-  const tac = errorCount === 0 ? generateTac(parseResult.ast, language) : null;
+  const tacProgram = errorCount === 0 ? generateTacProgram(parseResult.ast, language) : null;
+  const tac = tacProgram === null ? null : tacProgram.instructions;
   const afterTac = now();
 
   const result: CompilationResult = {
@@ -132,6 +147,7 @@ export function compile(source: string, language: Language = DEFAULT_LANGUAGE): 
     semanticWarnings: semanticResult.warnings,
     checklist: buildChecklist(semanticErrors, language),
     tac,
+    tacVariableTypes: tacProgram === null ? null : tacProgram.variableTypes,
     phaseStatus: {
       1: lexicalErrors.length > 0 ? "error" : "success",
       2: syntaxErrors.length > 0 ? "error" : "success",
@@ -151,7 +167,22 @@ export function compile(source: string, language: Language = DEFAULT_LANGUAGE): 
   if (tac === null) {
     result.tacSkippedReason = describeSkippedTac(result);
   }
+  if (options.run === true) {
+    result.run = runProgram(result, options);
+  }
   return result;
+}
+
+/**
+ * Runs a compiled program on the TAC virtual machine. A program with
+ * compile errors is not run: the result holds one explanatory error.
+ */
+export function runProgram(result: CompilationResult, options: RunOptions = {}): RunResult {
+  if (result.tac === null || result.tacVariableTypes === null) {
+    const message = "Program not run: fix the compile errors first";
+    return { stdout: "", errors: [{ message, line: 0 }], steps: 0 };
+  }
+  return runTac({ instructions: result.tac, variableTypes: result.tacVariableTypes }, options);
 }
 
 /** All errors of every phase (warnings excluded). */

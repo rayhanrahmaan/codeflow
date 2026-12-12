@@ -10,6 +10,22 @@ import { formatTacInstruction } from "./codegen/tacPrinter";
 import type { TacInstruction } from "./codegen/tacTypes";
 import { formatDiagnostic, type Diagnostic } from "./diagnostics/diagnostic";
 import { allErrors, PHASE_NAMES, type CompilationResult, type PhaseNumber } from "./pipeline";
+import { formatCount, formatRuntimeError, type RunResult } from "./vm/vm";
+
+/**
+ * The "Program Output" section printed by the CLI after `--run`:
+ * stdout, then any runtime error, then the step count.
+ */
+export function formatRunResult(run: RunResult): string {
+  const trimmed = run.stdout.endsWith("\n") ? run.stdout.slice(0, -1) : run.stdout;
+  const output = run.stdout === "" ? "(no output)" : trimmed;
+  const steps = `${formatCount(run.steps)} instruction(s)`;
+  const status =
+    run.errors.length === 0
+      ? `Finished normally after ${steps}.`
+      : [...run.errors.map(formatRuntimeError), `Stopped after ${steps}.`].join("\n");
+  return [heading("Program Output"), output, "", status].join("\n") + "\n";
+}
 
 /** Builds the full multi-section report. Ends with a newline. */
 export function formatReport(result: CompilationResult): string {

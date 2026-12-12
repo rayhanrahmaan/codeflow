@@ -10,7 +10,7 @@
  * Every instruction records `sourceLine`, the line of the source statement or
  * expression it came from, so the UI can highlight that line.
  */
-import type { BinaryOperator, TypeName, UnaryOperator } from "../ast/astTypes";
+import type { BinaryOperator, ReturnType, TypeName, UnaryOperator } from "../ast/astTypes";
 
 /** `target = source` */
 export interface TacAssign {
@@ -91,6 +91,8 @@ export interface TacFunctionBegin {
   kind: "FunctionBegin";
   name: string;
   params: string[];
+  /** Not printed: the VM converts returned values to this type. */
+  returnType: ReturnType;
   sourceLine: number;
 }
 
@@ -154,6 +156,17 @@ export interface TacArrayStore {
   sourceLine: number;
 }
 
+/**
+ * `read x`: read the next value of type `valueType` from the input into x
+ * (C scanf, C++ cin, Java Scanner).
+ */
+export interface TacRead {
+  kind: "Read";
+  target: string;
+  valueType: TypeName;
+  sourceLine: number;
+}
+
 export type TacInstruction =
   | TacAssign
   | TacBinaryOp
@@ -170,4 +183,20 @@ export type TacInstruction =
   | TacReturn
   | TacArrayDecl
   | TacArrayLoad
-  | TacArrayStore;
+  | TacArrayStore
+  | TacRead;
+
+/**
+ * Declared type of every TAC variable, per function: `types[""]` for code
+ * outside any function, `types["main"]` for main, ... TAC itself is untyped;
+ * the VM uses this table to convert values on assignment (`float f = 3;`
+ * stores 3.0) and to choose integer or floating-point arithmetic.
+ * Arrays are recorded with their element type.
+ */
+export type TacVariableTypes = Record<string, Record<string, TypeName>>;
+
+/** Everything Phase 6 produces: the instructions plus the variable types. */
+export interface TacProgram {
+  instructions: TacInstruction[];
+  variableTypes: TacVariableTypes;
+}
