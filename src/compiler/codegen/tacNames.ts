@@ -32,7 +32,7 @@ export class TacNameScopes {
     this.takenNames = new Set(sourceNames);
   }
 
-  /** Called at the start of a Block. */
+  /** Called at the start of a Block, and of a `for` whose init declares variables. */
   enterBlock(): void {
     this.blockCount++;
     this.stack.push({ id: this.blockCount, names: new Map() });
@@ -97,10 +97,21 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
         if (node.elseBranch !== null) visit(node.elseBranch);
         return;
       case "While":
+      case "DoWhile":
+        visit(node.body);
+        return;
+      case "DeclList":
+        node.declarations.forEach(visit);
+        return;
+      case "For":
+        if (node.init !== null) visit(node.init);
         visit(node.body);
         return;
       case "Assign":
       case "Print":
+      case "ExprStmt":
+      case "Break":
+      case "Continue":
         return;
     }
   };

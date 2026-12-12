@@ -6,12 +6,14 @@ import type { Diagnostic } from "../diagnostics/diagnostic";
 import {
   SEM_INVALID_ASSIGNMENT,
   SEM_INVALID_LOGICAL_OPERAND,
+  SEM_JUMP_OUTSIDE_LOOP,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
   SEM_TYPE_MISMATCH,
   SEM_UNDECLARED,
 } from "../diagnostics/errorCodes";
+import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
 
 /** One checklist row. */
 export interface SemanticCheck {
@@ -26,8 +28,15 @@ export interface SemanticCheck {
   count: number;
 }
 
-/** The rules, in the order they are shown. */
-const RULES: readonly { code: string; rule: string; description: string }[] = [
+/** One rule definition (a checklist row without its result). */
+interface RuleDefinition {
+  code: string;
+  rule: string;
+  description: string;
+}
+
+/** The mini rules, in the order they are shown. */
+const RULES: readonly RuleDefinition[] = [
   {
     code: SEM_UNDECLARED,
     rule: "Undeclared variables",
@@ -65,9 +74,22 @@ const RULES: readonly { code: string; rule: string; description: string }[] = [
   },
 ];
 
-/** Builds the checklist from the semantic errors. */
-export function buildChecklist(semanticErrors: readonly Diagnostic[]): SemanticCheck[] {
-  return RULES.map(({ code, rule, description }) => {
+/** Extra rules of the C, C++ and Java modes. */
+const EXTENDED_RULES: readonly RuleDefinition[] = [
+  {
+    code: SEM_JUMP_OUTSIDE_LOOP,
+    rule: "Loop control",
+    description: "'break' and 'continue' appear only inside a loop.",
+  },
+];
+
+/** Builds the checklist from the semantic errors, with the rules of `language`. */
+export function buildChecklist(
+  semanticErrors: readonly Diagnostic[],
+  language: Language = DEFAULT_LANGUAGE,
+): SemanticCheck[] {
+  const rules = LANGUAGE_RULES[language].extendedSyntax ? [...RULES, ...EXTENDED_RULES] : RULES;
+  return rules.map(({ code, rule, description }) => {
     const count = semanticErrors.filter((error) => error.code === code).length;
     return { rule, code, description, passed: count === 0, count };
   });

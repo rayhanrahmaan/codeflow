@@ -29,13 +29,22 @@ export function astKindColor(kind: AstNode["kind"]): string {
     case "If":
     case "While":
     case "Print":
+    case "DeclList":
+    case "ExprStmt":
+    case "For":
+    case "DoWhile":
+    case "Break":
+    case "Continue":
       return "var(--color-parser)";
     case "BinaryOp":
     case "UnaryOp":
+    case "AssignExpr":
+    case "UpdateExpr":
       return "var(--color-symbols)";
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
+    case "CharLiteral":
       return "var(--color-ast)";
     case "Identifier":
       return "var(--color-lexer)";
@@ -47,6 +56,8 @@ export const TYPE_COLORS: Record<string, string> = {
   int: "var(--type-int)",
   float: "var(--type-float)",
   bool: "var(--type-bool)",
+  char: "var(--type-int)",
+  double: "var(--type-float)",
 };
 
 /** Copies text to the clipboard (no-op where the Clipboard API is unavailable). */

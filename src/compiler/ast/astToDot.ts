@@ -20,13 +20,22 @@ function fillColor(node: AstNode): string {
     case "If":
     case "While":
     case "Print":
+    case "DeclList":
+    case "ExprStmt":
+    case "For":
+    case "DoWhile":
+    case "Break":
+    case "Continue":
       return "#bfdbfe";
     case "BinaryOp":
     case "UnaryOp":
+    case "AssignExpr":
+    case "UpdateExpr":
       return "#fde68a";
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
+    case "CharLiteral":
       return "#bbf7d0";
     case "Identifier":
       return "#fbcfe8";

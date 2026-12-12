@@ -33,3 +33,31 @@ export function describeCharacter(text: string): string {
   const visible = codePoint < 0x20 || codePoint === 0x7f ? "" : `'${text}' `;
   return `${visible}(U+${hex})`;
 }
+
+/** Escape letters allowed after a backslash in a character literal: \n \t \r \0 \\ \' \" */
+const ESCAPES: ReadonlyMap<string, number> = new Map([
+  ["n", 10],
+  ["t", 9],
+  ["r", 13],
+  ["0", 0],
+  ["\\", 92],
+  ["'", 39],
+  ['"', 34],
+]);
+
+/** True if `letter` may follow a backslash in a character literal. */
+export function isValidEscape(letter: string): boolean {
+  return ESCAPES.has(letter);
+}
+
+/**
+ * The character code of a VALID character literal, e.g. `'a'` -> 97,
+ * `'\n'` -> 10. `raw` includes the quotes (it is the token's lexeme).
+ */
+export function charLiteralValue(raw: string): number {
+  const body = raw.slice(1, -1);
+  if (body.startsWith("\\")) {
+    return ESCAPES.get(body.charAt(1)) ?? 0;
+  }
+  return body.charCodeAt(0);
+}

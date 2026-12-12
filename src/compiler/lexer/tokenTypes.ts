@@ -5,6 +5,7 @@
  * identifier, literal, operator or delimiter. The lexer turns the raw
  * characters into a list of tokens, and the parser works only with tokens.
  */
+import type { Language } from "../language";
 
 /**
  * Every token type, as a list. `TokenType` below is the union of these strings,
@@ -19,11 +20,19 @@ export const TOKEN_TYPES = [
   "KW_ELSE",
   "KW_WHILE",
   "KW_PRINT",
+  // Keywords of the C, C++ and Java modes only (see KEYWORDS_BY_LANGUAGE)
+  "KW_CHAR",
+  "KW_DOUBLE",
+  "KW_FOR",
+  "KW_DO",
+  "KW_BREAK",
+  "KW_CONTINUE",
   // Literals and names
   "BOOL_LITERAL",
   "INT_LITERAL",
   "FLOAT_LITERAL",
   "IDENTIFIER",
+  "CHAR_LITERAL",
   // Arithmetic operators
   "PLUS",
   "MINUS",
@@ -43,12 +52,21 @@ export const TOKEN_TYPES = [
   "NOT",
   // Assignment
   "ASSIGN",
+  // C, C++ and Java only: increment/decrement and compound assignment
+  "INCREMENT",
+  "DECREMENT",
+  "PLUS_ASSIGN",
+  "MINUS_ASSIGN",
+  "STAR_ASSIGN",
+  "SLASH_ASSIGN",
+  "PERCENT_ASSIGN",
   // Delimiters
   "LBRACE",
   "RBRACE",
   "LPAREN",
   "RPAREN",
   "SEMICOLON",
+  "COMMA",
   // Special
   "EOF",
   "ERROR",
@@ -86,6 +104,36 @@ export const KEYWORDS: ReadonlyMap<string, TokenType> = new Map<string, TokenTyp
   ["false", "BOOL_LITERAL"],
 ]);
 
+/** Reserved words shared by the C, C++ and Java modes. */
+const C_FAMILY_KEYWORDS: readonly (readonly [string, TokenType])[] = [
+  ["int", "KW_INT"],
+  ["float", "KW_FLOAT"],
+  ["double", "KW_DOUBLE"],
+  ["char", "KW_CHAR"],
+  ["if", "KW_IF"],
+  ["else", "KW_ELSE"],
+  ["while", "KW_WHILE"],
+  ["do", "KW_DO"],
+  ["for", "KW_FOR"],
+  ["break", "KW_BREAK"],
+  ["continue", "KW_CONTINUE"],
+  ["true", "BOOL_LITERAL"],
+  ["false", "BOOL_LITERAL"],
+];
+
+/**
+ * The reserved words of each language mode. Mini keeps exactly its original
+ * table, so in mini `for` or `char` are still ordinary identifiers.
+ * C and C++ spell the boolean type `bool`, Java spells it `boolean`
+ * (both give the token KW_BOOL). `print` is a keyword in mini only.
+ */
+export const KEYWORDS_BY_LANGUAGE: Record<Language, ReadonlyMap<string, TokenType>> = {
+  mini: KEYWORDS,
+  c: new Map<string, TokenType>([...C_FAMILY_KEYWORDS, ["bool", "KW_BOOL"]]),
+  cpp: new Map<string, TokenType>([...C_FAMILY_KEYWORDS, ["bool", "KW_BOOL"]]),
+  java: new Map<string, TokenType>([...C_FAMILY_KEYWORDS, ["boolean", "KW_BOOL"]]),
+};
+
 /** Broad groups of tokens, used to color badges in the UI. */
 export type TokenCategory =
   "keyword" | "identifier" | "literal" | "operator" | "delimiter" | "eof" | "error";
@@ -100,18 +148,26 @@ export function tokenCategory(type: TokenType): TokenCategory {
     case "KW_ELSE":
     case "KW_WHILE":
     case "KW_PRINT":
+    case "KW_CHAR":
+    case "KW_DOUBLE":
+    case "KW_FOR":
+    case "KW_DO":
+    case "KW_BREAK":
+    case "KW_CONTINUE":
       return "keyword";
     case "IDENTIFIER":
       return "identifier";
     case "BOOL_LITERAL":
     case "INT_LITERAL":
     case "FLOAT_LITERAL":
+    case "CHAR_LITERAL":
       return "literal";
     case "LBRACE":
     case "RBRACE":
     case "LPAREN":
     case "RPAREN":
     case "SEMICOLON":
+    case "COMMA":
       return "delimiter";
     case "EOF":
       return "eof";
@@ -134,10 +190,17 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   KW_ELSE: "'else'",
   KW_WHILE: "'while'",
   KW_PRINT: "'print'",
+  KW_CHAR: "'char'",
+  KW_DOUBLE: "'double'",
+  KW_FOR: "'for'",
+  KW_DO: "'do'",
+  KW_BREAK: "'break'",
+  KW_CONTINUE: "'continue'",
   BOOL_LITERAL: "boolean literal",
   INT_LITERAL: "integer literal",
   FLOAT_LITERAL: "float literal",
   IDENTIFIER: "identifier",
+  CHAR_LITERAL: "character literal",
   PLUS: "'+'",
   MINUS: "'-'",
   STAR: "'*'",
@@ -153,11 +216,19 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   OR: "'||'",
   NOT: "'!'",
   ASSIGN: "'='",
+  INCREMENT: "'++'",
+  DECREMENT: "'--'",
+  PLUS_ASSIGN: "'+='",
+  MINUS_ASSIGN: "'-='",
+  STAR_ASSIGN: "'*='",
+  SLASH_ASSIGN: "'/='",
+  PERCENT_ASSIGN: "'%='",
   LBRACE: "'{'",
   RBRACE: "'}'",
   LPAREN: "'('",
   RPAREN: "')'",
   SEMICOLON: "';'",
+  COMMA: "','",
   EOF: "end of input",
   ERROR: "invalid token",
 };

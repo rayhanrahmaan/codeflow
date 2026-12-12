@@ -10,23 +10,49 @@
  *
  * Both counters start again from 1 for every compilation.
  *
+ * C, C++ and Java (LanguageRules.extendedSyntax) add for, do-while,
+ * break/continue, `++ --`, compound assignment, assignment expressions and
+ * SHORT-CIRCUIT `&&`/`||` (the right side runs only when needed). Mini keeps
+ * its original code: `&&`/`||` are plain TAC operations there.
+ *
  * Variable names: a variable keeps its source name, unless it shadows an
  * outer variable; then it is renamed with its scope id (`x` -> `x_1`).
  * See tacNames.ts.
  */
-import type {
-  ExpressionNode,
-  IfNode,
-  ProgramNode,
-  StatementNode,
-  WhileNode,
+import {
+  COMPOUND_OPERATORS,
+  type AssignExprNode,
+  type BinaryOpNode,
+  type DoWhileNode,
+  type ExpressionNode,
+  type ForNode,
+  type IdentifierNode,
+  type IfNode,
+  type ProgramNode,
+  type StatementNode,
+  type UpdateExprNode,
+  type WhileNode,
 } from "../ast/astTypes";
+import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
 import { collectDeclaredNames, TacNameScopes } from "./tacNames";
 import type { TacInstruction } from "./tacTypes";
 
-/** Translates a whole program to TAC. Only call this for programs without errors. */
-export function generateTac(program: ProgramNode): TacInstruction[] {
-  const generator = new TacGenerator(collectDeclaredNames(program.statements));
+/** Where `break` and `continue` jump to inside one loop. */
+interface LoopLabels {
+  breakLabel: string;
+  continueLabel: string;
+}
+
+/**
+ * Translates a whole program to TAC, for `language` (default "mini").
+ * Only call this for programs without errors.
+ */
+export function generateTac(
+  program: ProgramNode,
+  language: Language = DEFAULT_LANGUAGE,
+): TacInstruction[] {
+  const shortCircuit = LANGUAGE_RULES[language].extendedSyntax;
+  const generator = new TacGenerator(collectDeclaredNames(program.statements), shortCircuit);
   for (const statement of program.statements) {
     generator.generateStatement(statement);
   }
@@ -42,10 +68,31 @@ class TacGenerator {
 
   /** Every variable name declared in the source (temporaries and labels must avoid them). */
   private readonly sourceNames: ReadonlySet<string>;
+  /** True outside mini: `&&` and `||` skip their right side when the left decides. */
+  private readonly shortCircuit: boolean;
+  /** The loops around the current statement, innermost last. */
+  private readonly loops: LoopLabels[] = [];
 
-  constructor(sourceNames: ReadonlySet<string>) {
+  constructor(sourceNames: ReadonlySet<string>, shortCircuit: boolean) {
     this.sourceNames = sourceNames;
     this.names = new TacNameScopes(sourceNames);
+    this.shortCircuit = shortCircuit;
+  }
+
+  /** The innermost loop. Break/continue outside a loop never reach TAC (SEM008). */
+  private currentLoop(): LoopLabels {
+    const loop = this.loops[this.loops.length - 1];
+    if (loop === undefined) {
+      throw new Error("Internal error: 'break' or 'continue' outside a loop");
+    }
+    return loop;
+  }
+
+  /** Generates a loop body with its break/continue targets. */
+  private generateLoopBody(body: StatementNode, labels: LoopLabels): void {
+    this.loops.push(labels);
+    this.generateStatement(body);
+    this.loops.pop();
   }
 
   /**
@@ -115,7 +162,34 @@ class TacGenerator {
         return this.generateIf(node);
       case "While":
         return this.generateWhile(node);
+      case "DeclList":
+        node.declarations.forEach((declaration) => this.generateStatement(declaration));
+        return;
+      case "ExprStmt":
+        return this.generateEffect(node.expression);
+      case "For":
+        return this.generateFor(node);
+      case "DoWhile":
+        return this.generateDoWhile(node);
+      case "Break":
+        this.emit({ kind: "Goto", label: this.currentLoop().breakLabel, sourceLine: node.line });
+        return;
+      case "Continue":
+        this.emit({ kind: "Goto", label: this.currentLoop().continueLabel, sourceLine: node.line });
+        return;
     }
+  }
+
+  /**
+   * An expression used as a statement: only its side effect matters.
+   * `x++;` and `++x;` both become just `x = x + 1` (no temporary).
+   */
+  private generateEffect(node: ExpressionNode): void {
+    if (node.kind === "UpdateExpr") {
+      this.emitIncrement(node);
+      return;
+    }
+    this.generateExpression(node);
   }
 
   /**
@@ -172,8 +246,62 @@ class TacGenerator {
     this.emit({ kind: "Label", label: startLabel, sourceLine: line });
     const condition = this.generateExpression(node.condition);
     this.emit({ kind: "IfFalseGoto", condition, label: endLabel, sourceLine: line });
-    this.generateStatement(node.body);
+    this.generateLoopBody(node.body, { breakLabel: endLabel, continueLabel: startLabel });
     this.emit({ kind: "Goto", label: startLabel, sourceLine: line });
+    this.emit({ kind: "Label", label: endLabel, sourceLine: line });
+  }
+
+  /**
+   * for (init; c; update) S      code(init)
+   *                              Lstart:
+   *                              code(c)
+   *                              ifFalse tc goto Lend      (left out if c is empty)
+   *                              code(S)
+   *                              Lnext:                    (continue jumps here)
+   *                              code(update)
+   *                              goto Lstart
+   *                              Lend:                     (break jumps here)
+   */
+  private generateFor(node: ForNode): void {
+    const line = node.line;
+    const startLabel = this.newLabel();
+    const nextLabel = this.newLabel();
+    const endLabel = this.newLabel();
+    const init = node.init;
+    const declares = init !== null && (init.kind === "VarDecl" || init.kind === "DeclList");
+    if (declares) this.names.enterBlock();
+    if (init !== null) this.generateStatement(init);
+    this.emit({ kind: "Label", label: startLabel, sourceLine: line });
+    if (node.condition !== null) {
+      const condition = this.generateExpression(node.condition);
+      this.emit({ kind: "IfFalseGoto", condition, label: endLabel, sourceLine: line });
+    }
+    this.generateLoopBody(node.body, { breakLabel: endLabel, continueLabel: nextLabel });
+    this.emit({ kind: "Label", label: nextLabel, sourceLine: line });
+    if (node.update !== null) this.generateEffect(node.update);
+    this.emit({ kind: "Goto", label: startLabel, sourceLine: line });
+    this.emit({ kind: "Label", label: endLabel, sourceLine: line });
+    if (declares) this.names.exitBlock();
+  }
+
+  /**
+   * do S while (c);              Lstart:
+   *                              code(S)
+   *                              Lnext:                    (continue jumps here)
+   *                              code(c)
+   *                              ifTrue tc goto Lstart
+   *                              Lend:                     (break jumps here)
+   */
+  private generateDoWhile(node: DoWhileNode): void {
+    const line = node.line;
+    const startLabel = this.newLabel();
+    const nextLabel = this.newLabel();
+    const endLabel = this.newLabel();
+    this.emit({ kind: "Label", label: startLabel, sourceLine: line });
+    this.generateLoopBody(node.body, { breakLabel: endLabel, continueLabel: nextLabel });
+    this.emit({ kind: "Label", label: nextLabel, sourceLine: line });
+    const condition = this.generateExpression(node.condition);
+    this.emit({ kind: "IfTrueGoto", condition, label: startLabel, sourceLine: line });
     this.emit({ kind: "Label", label: endLabel, sourceLine: line });
   }
 
@@ -193,7 +321,12 @@ class TacGenerator {
     switch (node.kind) {
       case "IntLiteral":
       case "FloatLiteral":
+      case "CharLiteral":
         return node.raw;
+      case "AssignExpr":
+        return this.generateAssignExpression(node);
+      case "UpdateExpr":
+        return this.generateUpdate(node);
       case "BoolLiteral":
         return node.value ? "true" : "false";
       case "Identifier":
@@ -211,6 +344,9 @@ class TacGenerator {
         return target;
       }
       case "BinaryOp": {
+        if (this.shortCircuit && (node.operator === "&&" || node.operator === "||")) {
+          return this.generateShortCircuit(node);
+        }
         const left = this.generateExpression(node.left);
         const right = this.generateExpression(node.right);
         const target = this.newTemp();
@@ -225,5 +361,82 @@ class TacGenerator {
         return target;
       }
     }
+  }
+
+  /**
+   * Short-circuit `a && b` (C, C++, Java)    `a || b`
+   *   code(a)                                code(a)
+   *   t = false                              t = true
+   *   ifFalse ta goto Lskip                  ifTrue ta goto Lskip
+   *   code(b)                                code(b)
+   *   t = ta && tb                           t = ta || tb
+   *   Lskip:                                 Lskip:
+   * b is evaluated only if a does not decide the result already.
+   */
+  private generateShortCircuit(node: BinaryOpNode): string {
+    const isAnd = node.operator === "&&";
+    const line = node.line;
+    const left = this.generateExpression(node.left);
+    const target = this.newTemp();
+    const skipLabel = this.newLabel();
+    this.emit({ kind: "Assign", target, source: isAnd ? "false" : "true", sourceLine: line });
+    const jump = isAnd ? "IfFalseGoto" : "IfTrueGoto";
+    this.emit({ kind: jump, condition: left, label: skipLabel, sourceLine: line });
+    const right = this.generateExpression(node.right);
+    this.emit({ kind: "BinaryOp", target, left, operator: node.operator, right, sourceLine: line });
+    this.emit({ kind: "Label", label: skipLabel, sourceLine: line });
+    return target;
+  }
+
+  /**
+   * x = e     code(e); x = te            result: x
+   * x += e    code(e); x = x + te        result: x   (same for -= *= /= %=)
+   */
+  private generateAssignExpression(node: AssignExprNode): string {
+    const value = this.generateExpression(node.value);
+    const target = this.names.nameOf(node.target.name);
+    const sourceLine = node.line;
+    if (node.operator === "=") {
+      this.emit({ kind: "Assign", target, source: value, sourceLine });
+    } else {
+      const operator = COMPOUND_OPERATORS[node.operator];
+      this.emit({ kind: "BinaryOp", target, left: target, operator, right: value, sourceLine });
+    }
+    return target;
+  }
+
+  /**
+   * ++x   x = x + 1             result: x       (the new value)
+   * x++   t = x; x = x + 1      result: t       (the old value)
+   */
+  private generateUpdate(node: UpdateExprNode): string {
+    if (node.prefix) {
+      return this.emitIncrement(node);
+    }
+    const old = this.newTemp();
+    const source = this.names.nameOf(node.target.name);
+    this.emit({ kind: "Assign", target: old, source, sourceLine: node.line });
+    this.emitIncrement(node);
+    return old;
+  }
+
+  /** Emits `x = x + 1` (or `x = x - 1`) and returns x's TAC name. */
+  private emitIncrement(node: UpdateExprNode): string {
+    const name = this.variable(node.target);
+    const operator = node.operator === "++" ? "+" : "-";
+    this.emit({
+      kind: "BinaryOp",
+      target: name,
+      left: name,
+      operator,
+      right: "1",
+      sourceLine: node.line,
+    });
+    return name;
+  }
+
+  /** The TAC name of a variable use. */
+  private variable(node: IdentifierNode): string {
+    return this.names.nameOf(node.name);
   }
 }

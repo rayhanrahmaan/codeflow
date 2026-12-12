@@ -24,6 +24,8 @@ export function formatTacInstruction(instruction: TacInstruction): string {
       return `goto ${instruction.label}`;
     case "IfFalseGoto":
       return `ifFalse ${instruction.condition} goto ${instruction.label}`;
+    case "IfTrueGoto":
+      return `ifTrue ${instruction.condition} goto ${instruction.label}`;
     case "Print":
       return `print ${instruction.value}`;
   }

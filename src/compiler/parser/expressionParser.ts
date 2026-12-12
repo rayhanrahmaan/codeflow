@@ -10,21 +10,93 @@
  * written as loops: `additive → multiplicative ( "+" multiplicative )*`.
  * Each loop iteration makes the tree built so far the LEFT child of the new
  * node, which gives left associativity: a - b - c  =  (a - b) - c.
+ *
+ * The C, C++ and Java modes (LanguageRules.extendedSyntax) add three levels:
+ *   assignExpr (lowest, right-associative)  `=  +=  -=  *=  /=  %=`
+ *   prefix `++ --` in `unary`, and postfix `x++ x--` in `postfix` (highest)
+ * and make the relational operators left-associative, as in C.
  */
-import type { BinaryOperator, ExpressionNode } from "../ast/astTypes";
+import type {
+  AssignOperator,
+  BinaryOperator,
+  ExpressionNode,
+  IdentifierNode,
+  UpdateOperator,
+} from "../ast/astTypes";
 import {
   SYN_CHAINED_RELATIONAL,
   SYN_EXPECTED_EXPRESSION,
+  SYN_INVALID_ASSIGNMENT_TARGET,
   SYN_MISSING_PAREN,
 } from "../diagnostics/errorCodes";
+import { charLiteralValue } from "../lexer/characters";
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { describeToken, type ParserState } from "./parserState";
 
 const RELATIONAL_OPERATORS: readonly TokenType[] = ["LT", "GT", "LE", "GE"];
 
-/** expression → logicalOr */
+/** Assignment operator tokens and the operator each one stands for. */
+const ASSIGN_OPERATORS: ReadonlyMap<TokenType, AssignOperator> = new Map<TokenType, AssignOperator>(
+  [
+    ["ASSIGN", "="],
+    ["PLUS_ASSIGN", "+="],
+    ["MINUS_ASSIGN", "-="],
+    ["STAR_ASSIGN", "*="],
+    ["SLASH_ASSIGN", "/="],
+    ["PERCENT_ASSIGN", "%="],
+  ],
+);
+
+/**
+ * expression → logicalOr       (mini)
+ * expression → assignExpr      (C, C++, Java)
+ */
 export function parseExpression(state: ParserState): ExpressionNode {
-  return state.traced("expression", () => parseLogicalOr(state));
+  return state.traced("expression", () =>
+    state.rules.extendedSyntax ? parseAssignExpr(state) : parseLogicalOr(state),
+  );
+}
+
+/**
+ * assignExpr → logicalOr ( ( "=" | "+=" | "-=" | "*=" | "/=" | "%=" ) assignExpr )?
+ *
+ * Right-associative: `a = b = 0` is `a = (b = 0)`, because the right side
+ * calls assignExpr again. The left side must be a variable (SYN008).
+ */
+export function parseAssignExpr(state: ParserState): ExpressionNode {
+  return state.traced("assignExpr", () => {
+    const left = parseLogicalOr(state);
+    const operator = ASSIGN_OPERATORS.get(state.peek().type);
+    if (operator === undefined) {
+      return left;
+    }
+    const operatorToken = state.peek();
+    const target = requireVariable(state, left, `the left side of '${operator}'`);
+    state.advance();
+    const value = parseAssignExpr(state);
+    return {
+      kind: "AssignExpr",
+      operator,
+      target,
+      value,
+      line: operatorToken.line,
+      column: operatorToken.column,
+    };
+  });
+}
+
+/**
+ * Checks that `node` is a plain variable, the only thing that can be assigned
+ * or incremented. Otherwise reports SYN008 at the current token and throws.
+ */
+function requireVariable(state: ParserState, node: ExpressionNode, what: string): IdentifierNode {
+  if (node.kind === "Identifier") {
+    return node;
+  }
+  throw state.errorAtCurrent(
+    SYN_INVALID_ASSIGNMENT_TARGET,
+    `Invalid assignment target: ${what} must be a variable`,
+  );
 }
 
 /** logicalOr → logicalAnd ( "||" logicalAnd )* */
@@ -67,12 +139,20 @@ export function parseEquality(state: ParserState): ExpressionNode {
 }
 
 /**
- * relational → additive ( ( "<" | ">" | "<=" | ">=" ) additive )?
+ * relational → additive ( ( "<" | ">" | "<=" | ">=" ) additive )?     (mini)
+ * relational → additive ( ( "<" | ">" | "<=" | ">=" ) additive )*     (C, C++, Java)
  *
- * Note the `?` (at most ONE operator), not `*`: relational operators are
- * non-associative, so `a < b < c` is a syntax error (SYN006).
+ * In mini, note the `?` (at most ONE operator), not `*`: relational
+ * operators are non-associative, so `a < b < c` is a syntax error (SYN006).
+ * C, C++ and Java follow C: left-associative, `(a < b) < c`; the semantic
+ * analyzer then decides whether the types allow it.
  */
 export function parseRelational(state: ParserState): ExpressionNode {
+  if (state.rules.extendedSyntax) {
+    return state.traced("relational", () =>
+      parseLeftAssociative(state, RELATIONAL_OPERATORS, parseAdditive),
+    );
+  }
   return state.traced("relational", () => {
     const left = parseAdditive(state);
     if (!state.match(...RELATIONAL_OPERATORS)) {
@@ -116,9 +196,33 @@ export function parseMultiplicative(state: ParserState): ExpressionNode {
   });
 }
 
-/** unary → ( "!" | "-" ) unary | primary */
+/** `operand ( op operand )*` for the given operators: a left-associative level. */
+function parseLeftAssociative(
+  state: ParserState,
+  operators: readonly TokenType[],
+  parseOperand: (state: ParserState) => ExpressionNode,
+): ExpressionNode {
+  let left = parseOperand(state);
+  while (state.match(...operators)) {
+    const operator = state.previous();
+    const right = parseOperand(state);
+    left = makeBinary(operator, left, right);
+  }
+  return left;
+}
+
+/**
+ * unary → ( "!" | "-" ) unary | primary                         (mini)
+ * unary → ( "!" | "-" ) unary | ( "++" | "--" ) unary | postfix (C, C++, Java)
+ */
 export function parseUnary(state: ParserState): ExpressionNode {
   return state.traced("unary", () => {
+    if (state.rules.extendedSyntax && state.match("INCREMENT", "DECREMENT")) {
+      const operator = state.previous();
+      const operand = parseUnary(state);
+      const target = requireVariable(state, operand, `the operand of '${operator.lexeme}'`);
+      return makeUpdate(operator, target, true);
+    }
     if (state.match("NOT", "MINUS")) {
       const operator = state.previous();
       const operand = parseUnary(state);
@@ -130,13 +234,40 @@ export function parseUnary(state: ParserState): ExpressionNode {
         column: operator.column,
       };
     }
-    return parsePrimary(state);
+    return state.rules.extendedSyntax ? parsePostfix(state) : parsePrimary(state);
   });
+}
+
+/** postfix → primary ( "++" | "--" )*   (C, C++, Java) */
+export function parsePostfix(state: ParserState): ExpressionNode {
+  return state.traced("postfix", () => {
+    let node = parsePrimary(state);
+    while (state.checkAny(["INCREMENT", "DECREMENT"])) {
+      const target = requireVariable(state, node, `the operand of '${state.peek().lexeme}'`);
+      const operator = state.advance();
+      node = makeUpdate(operator, target, false);
+    }
+    return node;
+  });
+}
+
+/** Builds an UpdateExpr node (`++x`, `x--`, ...), positioned at the operator. */
+function makeUpdate(operator: Token, target: IdentifierNode, prefix: boolean): ExpressionNode {
+  const symbol: UpdateOperator = operator.type === "INCREMENT" ? "++" : "--";
+  return {
+    kind: "UpdateExpr",
+    operator: symbol,
+    prefix,
+    target,
+    line: operator.line,
+    column: operator.column,
+  };
 }
 
 /**
  * primary → INT_LITERAL | FLOAT_LITERAL | "true" | "false"
  *         | IDENTIFIER | "(" expression ")"
+ *         | CHAR_LITERAL                       (C, C++, Java)
  *
  * Parentheses only group: the inner expression is returned directly, so no
  * node is created for them.
@@ -160,6 +291,14 @@ export function parsePrimary(state: ParserState): ExpressionNode {
       case "BOOL_LITERAL":
         state.advance();
         return { kind: "BoolLiteral", value: token.lexeme === "true", ...position };
+      case "CHAR_LITERAL":
+        state.advance();
+        return {
+          kind: "CharLiteral",
+          value: charLiteralValue(token.lexeme),
+          raw: token.lexeme,
+          ...position,
+        };
       case "IDENTIFIER":
         state.advance();
         return { kind: "Identifier", name: token.lexeme, ...position };

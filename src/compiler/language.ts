@@ -58,3 +58,62 @@ export function languageForPath(path: string): Language | null {
   }
   return null;
 }
+
+/**
+ * The front-end rules that differ between modes. Every phase reads these
+ * flags instead of testing the language name, so each rule is stated once.
+ */
+export interface LanguageRules {
+  /**
+   * The C-family syntax shared by C, C++ and Java: `for`, `do`/`while`,
+   * `break`, `continue`, `++ --`, `+= -= *= /= %=`, `char`, `double`,
+   * character literals, several variables in one declaration, assignment as
+   * an expression, left-associative relational operators and short-circuit
+   * `&&`/`||`. False only for mini, which keeps its original grammar.
+   */
+  extendedSyntax: boolean;
+  /**
+   * C and C++: `bool` and `char` are small integers, any number is a valid
+   * condition or logical operand, and narrowing (e.g. double -> int) is
+   * allowed with a warning. False for mini and Java (strict typing).
+   */
+  cStyleTypes: boolean;
+  /** Java: `%` also works on float and double. */
+  floatModulo: boolean;
+  /** Type of a literal such as `2.5`: float in mini, double in C, C++ and Java. */
+  floatLiteralType: "float" | "double";
+  /** How the boolean type is written in messages: `bool`, or `boolean` in Java. */
+  boolName: "bool" | "boolean";
+}
+
+/** The rules of every mode. */
+export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
+  mini: {
+    extendedSyntax: false,
+    cStyleTypes: false,
+    floatModulo: false,
+    floatLiteralType: "float",
+    boolName: "bool",
+  },
+  c: {
+    extendedSyntax: true,
+    cStyleTypes: true,
+    floatModulo: false,
+    floatLiteralType: "double",
+    boolName: "bool",
+  },
+  cpp: {
+    extendedSyntax: true,
+    cStyleTypes: true,
+    floatModulo: false,
+    floatLiteralType: "double",
+    boolName: "bool",
+  },
+  java: {
+    extendedSyntax: true,
+    cStyleTypes: false,
+    floatModulo: true,
+    floatLiteralType: "double",
+    boolName: "boolean",
+  },
+};

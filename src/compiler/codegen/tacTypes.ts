@@ -61,6 +61,17 @@ export interface TacIfFalseGoto {
   sourceLine: number;
 }
 
+/**
+ * `ifTrue t1 goto L1`: jump if the condition is true (C, C++, Java only:
+ * used by do-while loops and short-circuit `||`).
+ */
+export interface TacIfTrueGoto {
+  kind: "IfTrueGoto";
+  condition: string;
+  label: string;
+  sourceLine: number;
+}
+
 /** `print x` */
 export interface TacPrint {
   kind: "Print";
@@ -69,4 +80,11 @@ export interface TacPrint {
 }
 
 export type TacInstruction =
-  TacAssign | TacBinaryOp | TacUnaryOp | TacLabel | TacGoto | TacIfFalseGoto | TacPrint;
+  | TacAssign
+  | TacBinaryOp
+  | TacUnaryOp
+  | TacLabel
+  | TacGoto
+  | TacIfFalseGoto
+  | TacIfTrueGoto
+  | TacPrint;

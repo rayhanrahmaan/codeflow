@@ -14,14 +14,9 @@
 import type { ProgramNode } from "./ast/astTypes";
 import { generateTac } from "./codegen/tacGenerator";
 import type { TacInstruction } from "./codegen/tacTypes";
-import { createDiagnostic, type Diagnostic } from "./diagnostics/diagnostic";
-import {
-  SEM_REDECLARATION,
-  SEM_SCOPE_VIOLATION,
-  SEM_UNDECLARED,
-  UNS_UNSUPPORTED_FEATURE,
-} from "./diagnostics/errorCodes";
-import { DEFAULT_LANGUAGE, LANGUAGE_INFO, type Language } from "./language";
+import type { Diagnostic } from "./diagnostics/diagnostic";
+import { SEM_REDECLARATION, SEM_SCOPE_VIOLATION, SEM_UNDECLARED } from "./diagnostics/errorCodes";
+import { DEFAULT_LANGUAGE, type Language } from "./language";
 import { tokenize } from "./lexer/lexer";
 import type { Token } from "./lexer/tokenTypes";
 import type { ParseTraceEntry } from "./parser/parseTrace";
@@ -100,23 +95,15 @@ function now(): number {
  * Never throws for bad input.
  */
 export function compile(source: string, language: Language = DEFAULT_LANGUAGE): CompilationResult {
-  if (language !== "mini") {
-    return modeNotAvailable(source, language);
-  }
-  return compileMini(source);
-}
-
-/** The original mini-language pipeline. */
-function compileMini(source: string): CompilationResult {
   const start = now();
 
-  const lexResult = tokenize(source);
+  const lexResult = tokenize(source, language);
   const afterLexer = now();
 
-  const parseResult = parse(lexResult.tokens);
+  const parseResult = parse(lexResult.tokens, language);
   const afterParser = now();
 
-  const semanticResult = analyze(parseResult.ast);
+  const semanticResult = analyze(parseResult.ast, language);
   const afterSemantic = now();
 
   const lexicalErrors = lexResult.errors;
@@ -124,11 +111,11 @@ function compileMini(source: string): CompilationResult {
   const semanticErrors = semanticResult.errors;
   const errorCount = lexicalErrors.length + syntaxErrors.length + semanticErrors.length;
 
-  const tac = errorCount === 0 ? generateTac(parseResult.ast) : null;
+  const tac = errorCount === 0 ? generateTac(parseResult.ast, language) : null;
   const afterTac = now();
 
   const result: CompilationResult = {
-    language: "mini",
+    language,
     source,
     tokens: lexResult.tokens,
     lexicalErrors,
@@ -139,7 +126,7 @@ function compileMini(source: string): CompilationResult {
     symbolTable: semanticResult.symbolTable,
     semanticErrors,
     semanticWarnings: semanticResult.warnings,
-    checklist: buildChecklist(semanticErrors),
+    checklist: buildChecklist(semanticErrors, language),
     tac,
     phaseStatus: {
       1: lexicalErrors.length > 0 ? "error" : "success",
@@ -160,34 +147,6 @@ function compileMini(source: string): CompilationResult {
   if (tac === null) {
     result.tacSkippedReason = describeSkippedTac(result);
   }
-  return result;
-}
-
-/**
- * Placeholder result for a mode whose front-end is not built yet: an empty
- * program plus one UNS001 error that names the language. Front-ends for
- * C, C++ and Java replace this one by one.
- */
-function modeNotAvailable(source: string, language: Language): CompilationResult {
-  const empty = compileMini("");
-  const name = LANGUAGE_INFO[language].displayName;
-  const error = createDiagnostic(
-    "syntax",
-    "error",
-    UNS_UNSUPPORTED_FEATURE,
-    `${name} mode is not supported in this compiler yet`,
-    1,
-    1,
-  );
-  const result: CompilationResult = {
-    ...empty,
-    language,
-    source,
-    syntaxErrors: [error],
-    tac: null,
-    phaseStatus: { ...empty.phaseStatus, 2: "error", 3: "error", 6: "skipped" },
-  };
-  result.tacSkippedReason = describeSkippedTac(result);
   return result;
 }
 

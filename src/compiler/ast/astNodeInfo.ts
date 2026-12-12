@@ -5,7 +5,7 @@
  * The text printer, the DOT exporter and the UI tree serializer all use these
  * two functions, so every view shows the tree in exactly the same way.
  */
-import type { AstNode } from "./astTypes";
+import type { AstNode, ForNode } from "./astTypes";
 
 /** A child of a node, with the role it plays (null when the role is obvious). */
 export interface AstChild {
@@ -45,6 +45,26 @@ export function nodeLabel(node: AstNode): string {
       return `BoolLiteral ${node.value}`;
     case "Identifier":
       return `Identifier ${node.name}`;
+    case "DeclList":
+      return "DeclList";
+    case "ExprStmt":
+      return "ExprStmt";
+    case "For":
+      return "For";
+    case "DoWhile":
+      return "DoWhile";
+    case "Break":
+      return "Break";
+    case "Continue":
+      return "Continue";
+    case "CharLiteral":
+      return `CharLiteral ${node.raw}`;
+    case "AssignExpr":
+      return `AssignExpr (${node.target.name} ${node.operator})`;
+    case "UpdateExpr":
+      return node.prefix
+        ? `UpdateExpr (${node.operator}${node.target.name})`
+        : `UpdateExpr (${node.target.name}${node.operator})`;
   }
 }
 
@@ -82,12 +102,39 @@ export function nodeChildren(node: AstNode): AstChild[] {
       ];
     case "UnaryOp":
       return [{ role: null, node: node.operand }];
+    case "DeclList":
+      return node.declarations.map((declaration) => ({ role: null, node: declaration }));
+    case "ExprStmt":
+      return [{ role: null, node: node.expression }];
+    case "For":
+      return forChildren(node);
+    case "DoWhile":
+      return [
+        { role: "Body", node: node.body },
+        { role: "Condition", node: node.condition },
+      ];
+    case "AssignExpr":
+      return [{ role: "Value", node: node.value }];
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
+    case "CharLiteral":
     case "Identifier":
+    case "Break":
+    case "Continue":
+    case "UpdateExpr":
       return [];
   }
+}
+
+/** Children of a `for` node: only the parts that are present, then the body. */
+function forChildren(node: ForNode): AstChild[] {
+  const children: AstChild[] = [];
+  if (node.init !== null) children.push({ role: "Init", node: node.init });
+  if (node.condition !== null) children.push({ role: "Condition", node: node.condition });
+  if (node.update !== null) children.push({ role: "Update", node: node.update });
+  children.push({ role: "Body", node: node.body });
+  return children;
 }
 
 /**
@@ -102,6 +149,12 @@ export function showsLineTag(node: AstNode): boolean {
     case "If":
     case "While":
     case "Print":
+    case "DeclList":
+    case "ExprStmt":
+    case "For":
+    case "DoWhile":
+    case "Break":
+    case "Continue":
       return true;
     default:
       return false;

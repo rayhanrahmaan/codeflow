@@ -10,6 +10,7 @@
  * It also records the parse trace and collects syntax errors.
  */
 import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
+import { LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
 import { TOKEN_DESCRIPTIONS, type Token, type TokenType } from "../lexer/tokenTypes";
 import { TraceRecorder } from "./parseTrace";
 
@@ -37,8 +38,14 @@ export class ParserState {
 
   readonly errors: Diagnostic[] = [];
   readonly trace = new TraceRecorder();
+  /** The language mode being parsed. */
+  readonly language: Language;
+  /** Grammar switches of that mode (e.g. `extendedSyntax` for C, C++ and Java). */
+  readonly rules: LanguageRules;
 
-  constructor(tokens: readonly Token[]) {
+  constructor(tokens: readonly Token[], language: Language = "mini") {
+    this.language = language;
+    this.rules = LANGUAGE_RULES[language];
     this.tokens = tokens.filter((token) => token.type !== "ERROR");
     const last = this.tokens[this.tokens.length - 1];
     if (last === undefined || last.type !== "EOF") {

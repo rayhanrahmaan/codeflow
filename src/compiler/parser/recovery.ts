@@ -20,6 +20,13 @@ export const STATEMENT_START_TOKENS: readonly TokenType[] = [
   "KW_WHILE",
   "KW_PRINT",
   "LBRACE",
+  // C, C++ and Java only (never produced by the lexer in mini mode)
+  "KW_CHAR",
+  "KW_DOUBLE",
+  "KW_FOR",
+  "KW_DO",
+  "KW_BREAK",
+  "KW_CONTINUE",
 ];
 
 /**

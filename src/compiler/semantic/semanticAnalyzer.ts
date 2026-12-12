@@ -5,36 +5,51 @@
  *   - fills the symbol table (a new scope for every Block),
  *   - checks that every variable is declared, visible, and declared once per scope,
  *   - computes the type of every expression and checks the type rules,
- *   - checks assignments and if/while conditions.
+ *   - checks assignments and if/while conditions,
+ *   - (C, C++, Java) checks for/do-while, break/continue, ++/--, compound
+ *     assignments, and narrowing conversions.
+ *
+ * Mode-specific rules come from LanguageRules (see typeRules.ts); with the
+ * default mini rules every check and message is exactly the original one.
  *
  * Problems are collected as diagnostics; nothing is thrown. Expressions that
  * already have an error get the internal type "error", which suppresses
  * follow-up errors (see typeRules.ts).
  */
-import type {
-  AssignNode,
-  BinaryOpNode,
-  BlockNode,
-  ExpressionNode,
-  IdentifierNode,
-  ProgramNode,
-  StatementNode,
-  UnaryOpNode,
-  VarDeclNode,
+import {
+  COMPOUND_OPERATORS,
+  type AssignExprNode,
+  type AssignNode,
+  type BinaryOpNode,
+  type BlockNode,
+  type ExpressionNode,
+  type ExprStmtNode,
+  type ForNode,
+  type IdentifierNode,
+  type ProgramNode,
+  type StatementNode,
+  type TypeName,
+  type UnaryOpNode,
+  type UpdateExprNode,
+  type VarDeclNode,
 } from "../ast/astTypes";
 import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
 import {
   SEM_INVALID_ASSIGNMENT,
   SEM_INVALID_LOGICAL_OPERAND,
+  SEM_JUMP_OUTSIDE_LOOP,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
   SEM_TYPE_MISMATCH,
   SEM_UNDECLARED,
   SEMW_DIVISION_BY_ZERO,
+  SEMW_NARROWING,
   SEMW_SHADOWING,
+  SEMW_UNUSED_RESULT,
   SEMW_USED_BEFORE_ASSIGNMENT,
 } from "../diagnostics/errorCodes";
+import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
 import {
   SymbolTable,
   type SymbolEntry,
@@ -42,7 +57,9 @@ import {
 } from "../symbolTable/symbolTable";
 import {
   binaryResultType,
-  isAssignable,
+  canIncrement,
+  conversion,
+  isCondition,
   isLogicalOperator,
   typeAfterOperandError,
   unaryResultType,
@@ -56,9 +73,18 @@ export interface SemanticResult {
   symbolTable: SymbolTableSnapshot;
 }
 
-/** Runs semantic analysis on a (possibly partial) AST. Never throws for bad programs. */
-export function analyze(program: ProgramNode): SemanticResult {
-  const analyzer = new SemanticAnalyzer();
+/** Which statement a condition belongs to (used in SEM006 messages). */
+type ConditionOwner = "if" | "while" | "for" | "do-while";
+
+/**
+ * Runs semantic analysis on a (possibly partial) AST with the rules of
+ * `language` (default "mini"). Never throws for bad programs.
+ */
+export function analyze(
+  program: ProgramNode,
+  language: Language = DEFAULT_LANGUAGE,
+): SemanticResult {
+  const analyzer = new SemanticAnalyzer(LANGUAGE_RULES[language]);
   for (const statement of program.statements) {
     analyzer.checkStatement(statement);
   }
@@ -66,13 +92,25 @@ export function analyze(program: ProgramNode): SemanticResult {
 }
 
 class SemanticAnalyzer {
+  private readonly rules: LanguageRules;
   private readonly table = new SymbolTable();
+  /** How many loops enclose the current statement (break/continue need at least one). */
+  private loopDepth = 0;
   private readonly errors: Diagnostic[] = [];
   private readonly warnings: Diagnostic[] = [];
   /** Variables that have received a value (by initializer or assignment) so far. */
   private readonly assigned = new Set<SymbolEntry>();
   /** Variables already warned about (SEMW02 is reported once per variable). */
   private readonly warnedUnassigned = new Set<SymbolEntry>();
+
+  constructor(rules: LanguageRules) {
+    this.rules = rules;
+  }
+
+  /** A type as the current language writes it: bool is `boolean` in Java. */
+  private show(type: ExpressionType): string {
+    return type === "bool" ? this.rules.boolName : type;
+  }
 
   result(): SemanticResult {
     return { errors: this.errors, warnings: this.warnings, symbolTable: this.table.snapshot() };
@@ -104,13 +142,68 @@ class SemanticAnalyzer {
         return;
       case "While":
         this.checkCondition(node.condition, "while");
-        this.checkStatement(node.body);
+        this.checkLoopBody(node.body);
         return;
       case "Print":
         this.checkExpression(node.expression); // any type may be printed
         return;
       case "Block":
         return this.checkBlock(node);
+      case "DeclList":
+        node.declarations.forEach((declaration) => this.checkDeclaration(declaration));
+        return;
+      case "ExprStmt":
+        return this.checkExpressionStatement(node);
+      case "For":
+        return this.checkFor(node);
+      case "DoWhile":
+        this.checkLoopBody(node.body);
+        this.checkCondition(node.condition, "do-while");
+        return;
+      case "Break":
+      case "Continue":
+        return this.checkJump(node.kind === "Break" ? "break" : "continue", node.line, node.column);
+    }
+  }
+
+  /** A loop body: `break` and `continue` are allowed inside it. */
+  private checkLoopBody(body: StatementNode): void {
+    this.loopDepth++;
+    this.checkStatement(body);
+    this.loopDepth--;
+  }
+
+  /** `break;` / `continue;` must be inside a loop (SEM008). */
+  private checkJump(keyword: "break" | "continue", line: number, column: number): void {
+    if (this.loopDepth === 0) {
+      const message = `'${keyword}' is only allowed inside a loop (while, do-while or for)`;
+      this.error(SEM_JUMP_OUTSIDE_LOOP, message, line, column);
+    }
+  }
+
+  /**
+   * for (init; condition; update) body
+   * A declaration in `init` opens a scope that covers the whole loop. The
+   * parts are checked in the order they run: init, condition, body, update.
+   */
+  private checkFor(node: ForNode): void {
+    const init = node.init;
+    const declares = init !== null && (init.kind === "VarDecl" || init.kind === "DeclList");
+    if (declares) this.table.enterScope(node.line);
+    if (init !== null) this.checkStatement(init);
+    if (node.condition !== null) this.checkCondition(node.condition, "for");
+    this.checkLoopBody(node.body);
+    if (node.update !== null) this.checkExpression(node.update);
+    if (declares) this.table.exitScope(node.endLine);
+  }
+
+  /** `expression;`: warn (SEMW05) if it has no effect, e.g. `x + 1;`. */
+  private checkExpressionStatement(node: ExprStmtNode): void {
+    this.checkExpression(node.expression);
+    const kind = node.expression.kind;
+    if (kind !== "AssignExpr" && kind !== "UpdateExpr") {
+      const message = "The result of this expression is not used";
+      this.warning(SEMW_UNUSED_RESULT, message, node.line, node.column);
     }
   }
 
@@ -151,15 +244,37 @@ class SemanticAnalyzer {
     }
 
     if (initType !== null) {
-      if (!isAssignable(node.varType, initType)) {
-        this.error(
-          SEM_INVALID_ASSIGNMENT,
-          `Cannot assign '${initType}' to variable '${node.name}' of type '${node.varType}'`,
-          node.line,
-          node.column,
-        );
-      }
+      this.checkStore(node.varType, initType, node.name, node.line, node.column);
       if (result.ok) this.assigned.add(result.entry);
+    }
+  }
+
+  /**
+   * Can `value` be stored in variable `name` of type `target`?
+   * SEM005 if not; SEMW04 for an allowed narrowing (C, C++).
+   */
+  private checkStore(
+    target: TypeName,
+    value: ExpressionType,
+    name: string,
+    line: number,
+    column: number,
+  ): void {
+    const outcome = conversion(target, value, this.rules);
+    if (outcome === "error") {
+      this.error(
+        SEM_INVALID_ASSIGNMENT,
+        `Cannot assign '${this.show(value)}' to variable '${name}' of type '${this.show(target)}'`,
+        line,
+        column,
+      );
+    } else if (outcome === "narrowing") {
+      this.warning(
+        SEMW_NARROWING,
+        `Implicit conversion from '${value}' to '${target}' in assignment to '${name}' drops the fractional part`,
+        line,
+        column,
+      );
     }
   }
 
@@ -170,24 +285,20 @@ class SemanticAnalyzer {
     if (entry === null) {
       return; // already reported as undeclared / out of scope
     }
-    if (!isAssignable(entry.type, valueType)) {
-      this.error(
-        SEM_INVALID_ASSIGNMENT,
-        `Cannot assign '${valueType}' to variable '${node.name}' of type '${entry.type}'`,
-        node.line,
-        node.column,
-      );
-    }
+    this.checkStore(entry.type, valueType, node.name, node.line, node.column);
     this.assigned.add(entry);
   }
 
-  /** if/while conditions must have type bool (SEM006). */
-  private checkCondition(condition: ExpressionNode, statement: "if" | "while"): void {
+  /**
+   * Conditions of if/while/for/do-while: bool in mini and Java; any number
+   * or bool in C and C++ (SEM006).
+   */
+  private checkCondition(condition: ExpressionNode, statement: ConditionOwner): void {
     const type = this.checkExpression(condition);
-    if (type !== "bool" && type !== "error") {
+    if (type !== "error" && !isCondition(type, this.rules)) {
       this.error(
         SEM_NON_BOOL_CONDITION,
-        `Condition of '${statement}' must be 'bool' but found '${type}'`,
+        `Condition of '${statement}' must be '${this.rules.boolName}' but found '${this.show(type)}'`,
         condition.line,
         condition.column,
       );
@@ -229,9 +340,15 @@ class SemanticAnalyzer {
       case "IntLiteral":
         return "int";
       case "FloatLiteral":
-        return "float";
+        return this.rules.floatLiteralType;
       case "BoolLiteral":
         return "bool";
+      case "CharLiteral":
+        return "char";
+      case "AssignExpr":
+        return this.checkAssignExpression(node);
+      case "UpdateExpr":
+        return this.checkUpdate(node);
       case "Identifier":
         return this.checkIdentifier(node);
       case "UnaryOp":
@@ -265,15 +382,15 @@ class SemanticAnalyzer {
     if (operandType === "error") {
       return typeAfterOperandError(node.operator);
     }
-    const result = unaryResultType(node.operator, operandType);
+    const result = unaryResultType(node.operator, operandType, this.rules);
     if (result !== null) {
       return result;
     }
     if (node.operator === "!") {
-      const message = `Operator '!' requires a bool operand but found '${operandType}'`;
+      const message = `Operator '!' requires a ${this.rules.boolName} operand but found '${this.show(operandType)}'`;
       this.error(SEM_INVALID_LOGICAL_OPERAND, message, node.line, node.column);
     } else {
-      const message = `Operator '-' cannot be applied to '${operandType}'`;
+      const message = `Operator '-' cannot be applied to '${this.show(operandType)}'`;
       this.error(SEM_TYPE_MISMATCH, message, node.line, node.column);
     }
     return typeAfterOperandError(node.operator);
@@ -288,21 +405,78 @@ class SemanticAnalyzer {
     if (left === "error" || right === "error") {
       return typeAfterOperandError(node.operator); // already reported: stay silent
     }
-    const result = binaryResultType(node.operator, left, right);
+    const result = binaryResultType(node.operator, left, right, this.rules);
     if (result !== null) {
       return result;
     }
 
     if (isLogicalOperator(node.operator)) {
-      const wrong = [left, right].filter((type) => type !== "bool");
-      const found = [...new Set(wrong)].map((type) => `'${type}'`).join(" and ");
-      const message = `Operator '${node.operator}' requires bool operands but found ${found}`;
+      const wrong = [left, right].filter((type) => !isCondition(type, this.rules));
+      const found = [...new Set(wrong)].map((type) => `'${this.show(type)}'`).join(" and ");
+      const message = `Operator '${node.operator}' requires ${this.rules.boolName} operands but found ${found}`;
       this.error(SEM_INVALID_LOGICAL_OPERAND, message, node.line, node.column);
     } else {
-      const message = `Operator '${node.operator}' cannot be applied to '${left}' and '${right}'`;
-      this.error(SEM_TYPE_MISMATCH, message, node.line, node.column);
+      this.reportOperatorMismatch(node.operator, left, right, node.line, node.column);
     }
     return typeAfterOperandError(node.operator);
+  }
+
+  /** SEM004: `Operator '+' cannot be applied to 'int' and 'bool'`. */
+  private reportOperatorMismatch(
+    operator: string,
+    left: TypeName,
+    right: TypeName,
+    line: number,
+    column: number,
+  ): void {
+    const message = `Operator '${operator}' cannot be applied to '${this.show(left)}' and '${this.show(right)}'`;
+    this.error(SEM_TYPE_MISMATCH, message, line, column);
+  }
+
+  /**
+   * `x = e`, `x += e`, ... used as an expression (C, C++, Java). The value is
+   * the new value of x, so the type is x's type.
+   *   =    like an assignment statement (SEM005 / SEMW04)
+   *   op=  `x op e` must be allowed (SEM004); the result is converted back to
+   *        x's type silently, as C and Java do for compound assignment.
+   */
+  private checkAssignExpression(node: AssignExprNode): ExpressionType {
+    const { target } = node;
+    if (node.operator === "=") {
+      const entry = this.resolve(target.name, target.line, target.column);
+      const valueType = this.checkExpression(node.value);
+      if (entry === null) return "error";
+      this.checkStore(entry.type, valueType, target.name, node.line, node.column);
+      this.assigned.add(entry);
+      return entry.type;
+    }
+    const targetType = this.checkIdentifier(target); // reads x first
+    const valueType = this.checkExpression(node.value);
+    if (targetType === "error" || valueType === "error") return targetType;
+    const operator = COMPOUND_OPERATORS[node.operator];
+    if (binaryResultType(operator, targetType, valueType, this.rules) === null) {
+      this.reportOperatorMismatch(node.operator, targetType, valueType, node.line, node.column);
+    }
+    this.markAssigned(target.name);
+    return targetType;
+  }
+
+  /** `++x`, `x--`, ...: x must be a number variable (SEM004). */
+  private checkUpdate(node: UpdateExprNode): ExpressionType {
+    const type = this.checkIdentifier(node.target);
+    if (type === "error") return "error";
+    if (!canIncrement(type)) {
+      const message = `Operator '${node.operator}' cannot be applied to '${this.show(type)}'`;
+      this.error(SEM_TYPE_MISMATCH, message, node.line, node.column);
+    }
+    this.markAssigned(node.target.name);
+    return type;
+  }
+
+  /** Records that the visible variable `name` now has a value. */
+  private markAssigned(name: string): void {
+    const entry = this.table.lookup(name);
+    if (entry !== null) this.assigned.add(entry);
   }
 
   /** SEMW03: `x / 0` or `x % 0` with a literal zero on the right. */

@@ -9,6 +9,11 @@
  * Diagnostic, emits one ERROR token for it, and keeps scanning. So one run
  * finds every lexical error in the file.
  *
+ * Language modes: the keyword table depends on the mode, and the C, C++ and
+ * Java modes add `++ -- += -= *= /= %=`, `,` and character literals such as
+ * 'a' or '\n'. In mini mode these characters keep their original meaning
+ * (`+=` is PLUS then ASSIGN, `,` and `'` are invalid characters).
+ *
  * Positions: `line` and `column` are 1-based. A column counts UTF-16 code
  * units (a tab counts as one column), which matches the editor's columns.
  */
@@ -17,11 +22,19 @@ import {
   LEX_INVALID_CHARACTER,
   LEX_INVALID_IDENTIFIER,
   LEX_LONE_AMPERSAND_OR_PIPE,
+  LEX_MALFORMED_CHAR,
   LEX_MALFORMED_NUMBER,
   LEX_UNTERMINATED_COMMENT,
 } from "../diagnostics/errorCodes";
-import { describeCharacter, isDigit, isIdentifierPart, isIdentifierStart } from "./characters";
-import { KEYWORDS, type Token, type TokenType } from "./tokenTypes";
+import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
+import {
+  describeCharacter,
+  isDigit,
+  isIdentifierPart,
+  isIdentifierStart,
+  isValidEscape,
+} from "./characters";
+import { KEYWORDS_BY_LANGUAGE, type Token, type TokenType } from "./tokenTypes";
 
 /** Output of Phase 1: the token stream (always ends with EOF) plus lexical errors. */
 export interface LexResult {
@@ -30,16 +43,21 @@ export interface LexResult {
 }
 
 /**
- * Converts source text into tokens. This is the entry point of Phase 1.
+ * Converts source text into tokens, using the keywords and operators of
+ * `language` (default "mini"). This is the entry point of Phase 1.
  * It never throws: problems are returned in `errors`.
  */
-export function tokenize(source: string): LexResult {
-  return new Lexer(source).scanAll();
+export function tokenize(source: string, language: Language = DEFAULT_LANGUAGE): LexResult {
+  return new Lexer(source, language).scanAll();
 }
 
 /** The scanner. One instance scans one source string. */
 class Lexer {
   private readonly source: string;
+  /** Reserved words of the current language mode. */
+  private readonly keywords: ReadonlyMap<string, TokenType>;
+  /** True in the C, C++ and Java modes: enables the extra operators and char literals. */
+  private readonly extended: boolean;
   private readonly tokens: Token[] = [];
   private readonly errors: Diagnostic[] = [];
 
@@ -54,8 +72,10 @@ class Lexer {
   private tokenStartLine = 1;
   private tokenStartColumn = 1;
 
-  constructor(source: string) {
+  constructor(source: string, language: Language) {
     this.source = source;
+    this.keywords = KEYWORDS_BY_LANGUAGE[language];
+    this.extended = LANGUAGE_RULES[language].extendedSyntax;
   }
 
   /** Main loop: scan tokens until the input is used up, then add EOF. */
@@ -159,15 +179,17 @@ class Lexer {
       case "\n":
         return;
 
-      // Single-character tokens
+      // `+ ++ +=` and `- -- -=` (the two-character forms only outside mini)
       case "+":
-        return this.addToken("PLUS");
+        return this.addToken(this.scanExtended("+", "INCREMENT", "PLUS_ASSIGN", "PLUS"));
       case "-":
-        return this.addToken("MINUS");
+        return this.addToken(this.scanExtended("-", "DECREMENT", "MINUS_ASSIGN", "MINUS"));
       case "*":
-        return this.addToken("STAR");
+        return this.addToken(this.scanExtended(null, null, "STAR_ASSIGN", "STAR"));
       case "%":
-        return this.addToken("PERCENT");
+        return this.addToken(this.scanExtended(null, null, "PERCENT_ASSIGN", "PERCENT"));
+
+      // Single-character tokens
       case "{":
         return this.addToken("LBRACE");
       case "}":
@@ -178,6 +200,10 @@ class Lexer {
         return this.addToken("RPAREN");
       case ";":
         return this.addToken("SEMICOLON");
+      case ",":
+        return this.extended ? this.addToken("COMMA") : this.scanInvalidCharacter(ch);
+      case "'":
+        return this.extended ? this.scanCharLiteral() : this.scanInvalidCharacter(ch);
 
       // One-or-two character tokens: look ahead one character (maximal munch)
       case "<":
@@ -208,15 +234,77 @@ class Lexer {
     }
   }
 
-  /** After '/': `//` line comment, `/*` block comment, or the SLASH operator. */
+  /**
+   * After an operator character that may be doubled or followed by '='
+   * (C, C++ and Java only), e.g. after '+':  `++` -> doubled, `+=` -> withAssign,
+   * otherwise -> single. In mini mode the result is always `single`.
+   */
+  private scanExtended(
+    doubleChar: string | null,
+    doubled: TokenType | null,
+    withAssign: TokenType,
+    single: TokenType,
+  ): TokenType {
+    if (!this.extended) return single;
+    if (doubleChar !== null && doubled !== null && this.match(doubleChar)) return doubled;
+    if (this.match("=")) return withAssign;
+    return single;
+  }
+
+  /** After '/': `//` line comment, `/*` block comment, `/=` (not mini), or the SLASH operator. */
   private scanSlash(): void {
     if (this.match("/")) {
       this.skipLineComment();
     } else if (this.match("*")) {
       this.skipBlockComment();
     } else {
-      this.addToken("SLASH");
+      this.addToken(this.scanExtended(null, null, "SLASH_ASSIGN", "SLASH"));
     }
+  }
+
+  /**
+   * Character literal (C, C++, Java). Grammar:
+   *   CHAR = "'" ( any char except ' \ newline | "\" escape ) "'"
+   *   escape = n | t | r | 0 | \\ | ' | "
+   *
+   * The opening quote is consumed. Errors (LEX006, one ERROR token each):
+   *   ''        empty literal
+   *   'ab'      more than one character
+   *   '\q'      unknown escape sequence
+   *   'a        no closing quote before the end of the line
+   */
+  private scanCharLiteral(): void {
+    if (this.match("'")) {
+      return this.addError(LEX_MALFORMED_CHAR, "Empty character literal ''");
+    }
+    if (this.isAtEnd() || this.peek() === "\n") {
+      return this.addError(LEX_MALFORMED_CHAR, "Unterminated character literal: missing closing '");
+    }
+    let badEscape: string | null = null;
+    if (this.advance() === "\\") {
+      const escape = this.isAtEnd() || this.peek() === "\n" ? "" : this.advance();
+      if (!isValidEscape(escape)) badEscape = escape;
+    }
+    if (this.peek() !== "'") {
+      return this.finishLongCharLiteral();
+    }
+    this.advance(); // closing quote
+    if (badEscape !== null) {
+      return this.addError(LEX_MALFORMED_CHAR, `Unknown escape sequence '\\${badEscape}'`);
+    }
+    this.addToken("CHAR_LITERAL");
+  }
+
+  /** `'ab'` or `'a` (no closing quote on this line): consume up to the quote or line end. */
+  private finishLongCharLiteral(): void {
+    while (!this.isAtEnd() && this.peek() !== "'" && this.peek() !== "\n") {
+      this.advance();
+    }
+    if (this.match("'")) {
+      const message = `Character literal ${this.currentLexeme()} has more than one character`;
+      return this.addError(LEX_MALFORMED_CHAR, message);
+    }
+    this.addError(LEX_MALFORMED_CHAR, "Unterminated character literal: missing closing '");
   }
 
   /** `// ...`: skip up to (not including) the end of the line. */
@@ -306,7 +394,7 @@ class Lexer {
     while (isIdentifierPart(this.peek())) {
       this.advance();
     }
-    const keywordType = KEYWORDS.get(this.currentLexeme());
+    const keywordType = this.keywords.get(this.currentLexeme());
     this.addToken(keywordType ?? "IDENTIFIER");
   }
 

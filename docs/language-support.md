@@ -88,7 +88,12 @@ must be a variable or an array element.
   `continue`, `return`, blocks `{ … }` with their own scope.
 - Expression statements: calls (`show(x);`) and increments (`i++;`).
 - In a `for` statement the init part may declare variables (`for (int i = 0; …)`). They are
-  scoped to the loop.
+  scoped to the loop. Every part of the header may be empty (`for (;;)`).
+- `x = e;` gives the same `Assign` AST node as in mini. Other expression statements give an
+  `ExprStmt` node; one without an effect (`x + 1;`) is warning SEMW05.
+- `&&` and `||` short-circuit: the right side runs only if the left side does not decide the
+  result (TAC uses `ifFalse`/`ifTrue` jumps). In mini they stay plain TAC operations.
+- Not supported: the empty statement `;`, the comma operator (`i++, j--`), `switch`.
 
 ### 3.4 Functions
 
@@ -118,6 +123,14 @@ must be a variable or an array element.
 | `int` used as a condition                  | allowed (non-zero is true) | **error** (needs `boolean`) |
 | `bool` and numbers mixed in arithmetic     | allowed (`true` is 1)      | **error**                   |
 | `char` in arithmetic                       | a small integer            | a small integer             |
+| `double` → `float`, `int` → `char`         | allowed silently           | **error**                   |
+| `%` on `float`/`double`                    | **error**                  | allowed                     |
+| literal `2.5`                              | `double`                   | `double`                    |
+
+`char c = 65;` is therefore an error in Java mode (real Java accepts it for constants).
+`++`/`--` work on `int`, `char`, `float` and `double` variables, not on `bool`. Compound
+assignment converts its result back to the variable's type silently (`int i; i += 2.5;`), as C and
+Java do.
 
 The checks of mini mode still apply: undeclared variable, redeclaration in the same scope, use
 outside its scope, type mismatch, invalid assignment.
@@ -233,9 +246,16 @@ The VM in `src/compiler/vm/` runs the TAC of an error-free program.
 
 ## 9. Error codes added by language modes
 
-| Code   | Phase  | Meaning                                                                 |
-| ------ | ------ | ----------------------------------------------------------------------- |
-| UNS001 | syntax | Feature not supported in this compiler (names the feature and language) |
+| Code   | Phase    | Meaning                                                                                              |
+| ------ | -------- | ---------------------------------------------------------------------------------------------------- |
+| UNS001 | syntax   | Feature not supported in this compiler (names the feature and language)                              |
+| LEX006 | lexical  | Malformed character literal: empty, unterminated, more than one character, unknown escape            |
+| SYN008 | syntax   | Invalid assignment target: the left side of `=`/`+=`/… or the operand of `++`/`--` is not a variable |
+| SEM008 | semantic | `break` or `continue` outside a loop                                                                 |
+| SEMW04 | warning  | C, C++: a `float`/`double` value stored in an `int`/`char`/`bool` drops the fraction                 |
+| SEMW05 | warning  | Expression statement whose result is not used (`x + 1;`)                                             |
+
+New TAC instruction: `ifTrue t goto L` (do-while, short-circuit `||`).
 
 Later stages add their codes here (functions, arrays, I/O formats, entry point, runtime errors).
 
@@ -244,7 +264,7 @@ Later stages add their codes here (functions, arrays, I/O formats, entry point, 
 | Stage | Content                                                                                             | Status  |
 | ----- | --------------------------------------------------------------------------------------------------- | ------- |
 | 1     | `compile(source, language)`, this document                                                          | done    |
-| 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | planned |
+| 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | done    |
 | 3     | Functions and arrays                                                                                | planned |
 | 4     | TAC interpreter (VM), CLI `--run`                                                                   | planned |
 | 5     | C mode                                                                                              | planned |

@@ -5,13 +5,16 @@
 import {
   SEM_INVALID_ASSIGNMENT,
   SEM_INVALID_LOGICAL_OPERAND,
+  SEM_JUMP_OUTSIDE_LOOP,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
   SEM_TYPE_MISMATCH,
   SEM_UNDECLARED,
   SEMW_DIVISION_BY_ZERO,
+  SEMW_NARROWING,
   SEMW_SHADOWING,
+  SEMW_UNUSED_RESULT,
   SEMW_USED_BEFORE_ASSIGNMENT,
 } from "./errorCodes";
 
@@ -34,6 +37,12 @@ export const SEMANTIC_EXPLANATIONS: Record<string, string> = {
   [SEMW_USED_BEFORE_ASSIGNMENT]:
     "No assignment to this variable appears earlier in the program, so its value may be undefined here.",
   [SEMW_DIVISION_BY_ZERO]: "Dividing by zero would fail when the program runs.",
+  [SEM_JUMP_OUTSIDE_LOOP]:
+    "'break' leaves the innermost loop and 'continue' starts its next iteration, so both must be inside a while, do-while or for loop.",
+  [SEMW_NARROWING]:
+    "Allowed in C and C++: the value is converted to the smaller type and its fractional part is cut off, e.g. 2.9 becomes 2.",
+  [SEMW_UNUSED_RESULT]:
+    "The value of this expression is computed and then thrown away. Did you mean an assignment such as x = x + 1 or x++?",
 };
 
 /** The explanation for a code, or an empty string if there is none. */

@@ -10,7 +10,6 @@ import {
   LANGUAGE_INFO,
   LANGUAGES,
   languageForPath,
-  UNS_UNSUPPORTED_FEATURE,
 } from "../../src/compiler/index";
 
 const sample = "int a = 1;\nwhile (a < 3) { a = a + 1; }\nprint a;";
@@ -24,20 +23,13 @@ describe("compile(source, language)", () => {
     expect(formatReport(compile(sample, "mini"))).toBe(formatReport(compile(sample)));
   });
 
-  it.each(["c", "cpp", "java"] as const)(
-    "%s mode reports UNS001 until its front-end exists",
-    (language) => {
-      const result = compile("int main() { return 0; }", language);
-      expect(result.language).toBe(language);
-      expect(result.syntaxErrors).toHaveLength(1);
-      expect(result.syntaxErrors[0].code).toBe(UNS_UNSUPPORTED_FEATURE);
-      expect(result.syntaxErrors[0].message).toContain(LANGUAGE_INFO[language].displayName);
-      expect(result.syntaxErrors[0].message).toContain("not supported in this compiler");
-      expect(result.tac).toBeNull();
-      expect(result.tacSkippedReason).toContain("1 syntax");
-      expect(result.phaseStatus[2]).toBe("error");
-    },
-  );
+  it.each(["c", "cpp", "java"] as const)("%s mode compiles the shared core", (language) => {
+    const result = compile("int a = 1; for (int i = 0; i < 3; i++) a += i;", language);
+    expect(result.language).toBe(language);
+    expect(result.syntaxErrors).toEqual([]);
+    expect(result.semanticErrors).toEqual([]);
+    expect(result.tac).not.toBeNull();
+  });
 });
 
 describe("language metadata", () => {

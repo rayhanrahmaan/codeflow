@@ -34,6 +34,9 @@ function sexpr(node: ExpressionNode): string {
       return String(node.value);
     case "Identifier":
       return node.name;
+    default:
+      // Node kinds of the C, C++ and Java modes never occur in these mini tests.
+      return `<${node.kind}>`;
   }
 }
 
@@ -56,6 +59,9 @@ function show(node: StatementNode): string {
       return node.elseBranch
         ? `(if ${sexpr(node.condition)} ${show(node.thenBranch)} else ${show(node.elseBranch)})`
         : `(if ${sexpr(node.condition)} ${show(node.thenBranch)})`;
+    default:
+      // Node kinds of the C, C++ and Java modes never occur in these mini tests.
+      return `<${node.kind}>`;
   }
 }
 
