@@ -22,6 +22,14 @@ export const SYN_INVALID_STATEMENT_START = "SYN005";
 export const SYN_CHAINED_RELATIONAL = "SYN006";
 export const SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT = "SYN007";
 
+/**
+ * Unsupported-feature error codes. Used when a program is valid in the real
+ * language but uses something this compiler's subset does not support
+ * (see docs/language-support.md). The message always says
+ * "not supported in this compiler" and names the language.
+ */
+export const UNS_UNSUPPORTED_FEATURE = "UNS001";
+
 /** Semantic (Phase 5) error codes. */
 export const SEM_UNDECLARED = "SEM001";
 export const SEM_REDECLARATION = "SEM002";
@@ -50,6 +58,7 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SYN_INVALID_STATEMENT_START]: "Token cannot start a statement",
   [SYN_CHAINED_RELATIONAL]: "Chained relational operators",
   [SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT]: "Malformed declaration or assignment",
+  [UNS_UNSUPPORTED_FEATURE]: "Feature not supported in this compiler",
   [SEM_UNDECLARED]: "Undeclared variable",
   [SEM_REDECLARATION]: "Redeclaration in the same scope",
   [SEM_SCOPE_VIOLATION]: "Variable used outside its scope",

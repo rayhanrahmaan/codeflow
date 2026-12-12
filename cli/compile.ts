@@ -3,6 +3,9 @@
  *
  *   npm run compile -- path/to/file.mini
  *
+ * The language mode comes from the file extension (.mini, .c, .cpp, .java);
+ * an unknown extension is compiled as mini.
+ *
  * Runs all six phases and prints the token table, syntax errors, AST, symbol
  * table, semantic checklist and diagnostics, and the TAC.
  *
@@ -10,7 +13,7 @@
  * 2 = usage problem (missing argument or unreadable file).
  */
 import { readFileSync } from "node:fs";
-import { allErrors, compile, formatReport } from "../src/compiler/index";
+import { allErrors, compile, formatReport, languageForPath } from "../src/compiler/index";
 
 function main(args: readonly string[]): number {
   if (args.length !== 1) {
@@ -27,7 +30,7 @@ function main(args: readonly string[]): number {
     return 2;
   }
 
-  const result = compile(source);
+  const result = compile(source, languageForPath(path) ?? "mini");
   process.stdout.write(`Compiling ${path}\n\n`);
   process.stdout.write(formatReport(result));
   return allErrors(result).length > 0 ? 1 : 0;

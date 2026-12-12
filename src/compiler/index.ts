@@ -5,7 +5,8 @@
  * the DOM, Node modules, or npm packages. That lets the same code run in the
  * browser, in Vitest, and in the Node CLI (see tests/unit/purity.test.ts).
  *
- * Most callers only need `compile(source)`, which runs all six phases.
+ * Most callers only need `compile(source, language)`, which runs all six
+ * phases. `language` defaults to "mini" (see language.ts).
  */
 
 /** The six compiler phases, in pipeline order. Used for labels in the UI and CLI. */
@@ -18,6 +19,7 @@ export const COMPILER_PHASES = [
   "TAC",
 ] as const;
 
+export * from "./language";
 export * from "./pipeline";
 export * from "./report";
 export * from "./diagnostics";

@@ -1,0 +1,254 @@
+# Language Support
+
+This compiler accepts four **language modes**: `mini`, `c`, `cpp` and `java`.
+
+The C, C++ and Java modes are a **practical subset** of each language. They are not the full
+language, and they are not a replacement for `gcc`, `g++` or `javac`. The subset is big enough to
+write the programs of a first programming course: variables, arithmetic, conditions, loops,
+functions, recursion, one-dimensional arrays, and console input and output.
+
+Every mode runs the same six phases (Lexer → Parser → AST → Symbol Table → Semantic → TAC) and
+produces the **same AST and TAC node types**. A TAC interpreter (virtual machine) then runs the TAC
+in the browser. Nothing is sent to an external compiler or execution service.
+
+When a program uses a feature outside the subset, the compiler reports error **UNS001** with a
+message that names the feature and the language, for example:
+
+```
+[Line 3:5] Syntax Error UNS001: Pointers are not supported in this compiler (C mode)
+```
+
+> **Build status.** Language modes are added in stages. The table in section 9 shows which parts
+> exist now. A mode whose front-end is not built yet reports
+> `UNS001: <Language> mode is not supported in this compiler yet`.
+
+## 1. Choosing a mode
+
+| Mode | `compile()` argument | Editor tab     | CLI file extensions   |
+| ---- | -------------------- | -------------- | --------------------- |
+| Mini | `"mini"` (default)   | `program.mini` | `.mini`               |
+| C    | `"c"`                | `main.c`       | `.c`                  |
+| C++  | `"cpp"`              | `main.cpp`     | `.cpp`, `.cc`, `.cxx` |
+| Java | `"java"`             | `Main.java`    | `.java`               |
+
+```ts
+compile(source); // mini, exactly as before language modes existed
+compile(source, "cpp"); // C++ subset
+```
+
+The CLI picks the mode from the file extension (`npm run compile -- examples/main.c`). An unknown
+extension is compiled as mini.
+
+## 2. Mini mode
+
+Mini mode is the original lab language and is **unchanged**: `int`, `float`, `bool`, `if`/`else`,
+`while`, `print`, blocks. See [grammar.md](grammar.md) and [type-rules.md](type-rules.md). All
+existing tests and golden files are kept as they are. New keywords such as `for`, `do`, `break`
+or `char` are **not** keywords in mini mode; there they are ordinary identifiers, as before.
+
+## 3. Shared core (C, C++ and Java)
+
+### 3.1 Types
+
+| Type           | C                   | C++         | Java              | Notes                                           |
+| -------------- | ------------------- | ----------- | ----------------- | ----------------------------------------------- |
+| `int`          | yes                 | yes         | yes               | 32-bit; overflow wraps as in Java               |
+| `float`        | yes                 | yes         | yes               | stored as a JavaScript number                   |
+| `double`       | yes                 | yes         | yes               | stored as a JavaScript number                   |
+| `bool`         | yes (`<stdbool.h>`) | yes         | —                 | values `true`, `false`                          |
+| `boolean`      | —                   | —           | yes               | the Java name for `bool`                        |
+| `char`         | yes                 | yes         | yes               | a small integer; literals such as `'a'`, `'\n'` |
+| `void`         | yes                 | yes         | yes               | function return type only                       |
+| string literal | `printf` only       | `cout` only | `System.out` only | not a value type                                |
+
+### 3.2 Operators
+
+Standard C precedence, from lowest to highest:
+
+| Level | Operators                                      | Associativity |
+| ----- | ---------------------------------------------- | ------------- |
+| 1     | `=` `+=` `-=` `*=` `/=` `%=`                   | right         |
+| 2     | `\|\|`                                         | left          |
+| 3     | `&&`                                           | left          |
+| 4     | `==` `!=`                                      | left          |
+| 5     | `<` `>` `<=` `>=`                              | left          |
+| 6     | `+` `-`                                        | left          |
+| 7     | `*` `/` `%`                                    | left          |
+| 8     | prefix `!` `-` `++` `--`                       | right         |
+| 9     | postfix `++` `--`, call `f(...)`, index `a[i]` | left          |
+
+`++` and `--` work as statements (`i++;`) and inside expressions (`a[i++] = 0;`). Their operand
+must be a variable or an array element.
+
+### 3.3 Statements
+
+- Declarations with an optional initializer, several variables in one declaration:
+  `int a = 1, b, c = a + 2;`
+- Assignment and compound assignment, `if`/`else`, `while`, `do … while`, `for`, `break`,
+  `continue`, `return`, blocks `{ … }` with their own scope.
+- Expression statements: calls (`show(x);`) and increments (`i++;`).
+- In a `for` statement the init part may declare variables (`for (int i = 0; …)`). They are
+  scoped to the loop.
+
+### 3.4 Functions
+
+- Definitions with a return type (`int`, `float`, `double`, `bool`/`boolean`, `char`, `void`) and
+  value parameters. Calls and recursion are supported.
+- Functions are declared at the top level (C, C++) or as `static` methods of `Main` (Java). A
+  function may be called before its definition in the file.
+- Checks: calling an undefined function, wrong argument count, wrong argument type, `return`
+  type mismatch, `return;` in a non-void function, a value returned from a `void` function, and a
+  non-void function that can reach its end without `return`.
+
+### 3.5 Arrays
+
+- One-dimensional, fixed-size arrays of `int`, `float`, `double`, `char` and `bool`.
+- The size must be a positive integer literal: `int a[5];` (C, C++), `int[] a = new int[5];`
+  (Java). Initializer lists are supported: `int a[3] = {1, 2, 3};`, `int[] a = {1, 2, 3};`.
+- The index must be an `int` (or `char`). A constant index outside the bounds is a compile-time
+  error; any other index is checked when the program runs.
+- Arrays cannot be assigned as a whole, returned, or passed to functions.
+
+### 3.6 Type rules
+
+| Rule                                       | C / C++                    | Java                        |
+| ------------------------------------------ | -------------------------- | --------------------------- |
+| `int`/`char` → `float`/`double` (widening) | allowed                    | allowed                     |
+| `float`/`double` → `int` (narrowing)       | allowed, **warning**       | **error**                   |
+| `int` used as a condition                  | allowed (non-zero is true) | **error** (needs `boolean`) |
+| `bool` and numbers mixed in arithmetic     | allowed (`true` is 1)      | **error**                   |
+| `char` in arithmetic                       | a small integer            | a small integer             |
+
+The checks of mini mode still apply: undeclared variable, redeclaration in the same scope, use
+outside its scope, type mismatch, invalid assignment.
+
+## 4. C mode
+
+```c
+#include <stdio.h>
+#include <stdbool.h>
+
+int factorial(int n) {
+    if (n <= 1) return 1;
+    return n * factorial(n - 1);
+}
+
+int main(void) {
+    int n;
+    scanf("%d", &n);
+    printf("%d! = %d\n", n, factorial(n));
+    return 0;
+}
+```
+
+- **Headers:** only `#include <stdio.h>` and `#include <stdbool.h>`. Any other header is error
+  UNS001 (unsupported header). Other preprocessor lines (`#define`, `#if`, …) are not supported.
+- **Entry point:** `int main(void)` or `int main()`. It must exist exactly once.
+- **Output:** `printf(format, args…)` with `%d`, `%f`, `%lf`, `%c`, `%s` (string literal
+  arguments only), `%%`, and the escapes `\n`, `\t`, `\\`, `\"`. The number and types of the
+  arguments are checked against the format.
+- **Input:** `scanf(format, &x, …)` with `%d`, `%f`, `%lf`, `%c`. The address-of operator `&` is
+  allowed **only** as a `scanf` argument.
+
+## 5. C++ mode
+
+```cpp
+#include <iostream>
+using namespace std;
+
+int main() {
+    int a, b;
+    cin >> a >> b;
+    cout << "sum = " << a + b << endl;
+    return 0;
+}
+```
+
+- **Headers:** only `#include <iostream>`, and `using namespace std;`.
+- **Entry point:** `int main()`.
+- **Output:** `cout << e1 << e2 << … ;` with expressions, string literals, `endl` and `'\n'`.
+  The `std::` prefix is accepted on `cout`, `cin` and `endl`.
+- **Input:** `cin >> x >> y;` where each target is a variable or an array element.
+- `bool`, `true`, `false` are built in.
+
+## 6. Java mode
+
+```java
+import java.util.Scanner;
+
+public class Main {
+    static int square(int x) {
+        return x * x;
+    }
+
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+        System.out.println("square = " + square(n));
+    }
+}
+```
+
+- **Program shape:** exactly one `public class Main { … }`. It holds `static` methods only, plus
+  `public static void main(String[] args)`. Access modifiers (`public`, `private`) on methods are
+  accepted and ignored.
+- **Imports:** only `import java.util.Scanner;`.
+- **Output:** `System.out.println(e)`, `System.out.println()`, `System.out.print(e)`. The argument
+  may join string literals and values with `+` (`"x = " + x`); this is the only use of `+` on
+  strings.
+- **Input (the only supported pattern):**
+  ```java
+  Scanner sc = new Scanner(System.in);   // once, any variable name
+  int a = sc.nextInt();
+  double d = sc.nextDouble();
+  float f = sc.nextFloat();
+  boolean b = sc.nextBoolean();
+  ```
+  The call may also appear on the right of a plain assignment (`a = sc.nextInt();`).
+- `boolean`, `true`, `false`; `final` is allowed on local variables (a later assignment is an
+  error).
+
+## 7. Not supported
+
+Using any of these reports **UNS001** with a "not supported in this compiler" message.
+
+| Area      | Not supported                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| All modes | pointers and references (`int *p`, `int &r`), `struct`, `union`, `enum`, `typedef`, multi-dimensional arrays, variable-length arrays, global variables, `switch`, `goto`, the ternary `?:`, the comma operator, casts, `sizeof`, bitwise operators (`& \| ^ ~ << >>` outside `cout`/`cin`), `long`, `short`, `unsigned`, `const`, `static` locals, string variables, function pointers, overloading, default arguments, variadic functions |
+| C         | headers other than `<stdio.h>`/`<stdbool.h>`, `malloc`/`free` and all other library functions (`strlen`, `pow`, `rand`, …), `%x %e %u %ld %s` in `scanf`, width/precision in formats (`%5d`, `%.2f`), `#define`                                                                                                                                                                                                                            |
+| C++       | classes, `struct` methods, templates, `vector`, `string`, `new`/`delete`, references, namespaces other than `using namespace std;`, stream manipulators (`setw`, `setprecision`), `printf`/`scanf`, exceptions, lambdas, `auto`                                                                                                                                                                                                            |
+| Java      | other classes, inheritance (`extends`, `implements`), objects, instance methods and fields, `String` variables and methods (`length()`, `charAt()`), `ArrayList` and other collections, `Math` methods, `Scanner` methods other than those above, exceptions, generics, `var`                                                                                                                                                              |
+
+## 8. Runtime (TAC interpreter)
+
+The VM in `src/compiler/vm/` runs the TAC of an error-free program.
+
+- Input comes from a stdin string (the **stdin** box in the UI). Values are separated by
+  whitespace. Reading past the end is a runtime error.
+- Runtime errors: integer division or modulo by zero, array index out of bounds, missing input,
+  and **execution limit reached** after 1,000,000 instructions (stops infinite loops).
+- Result: `{ stdout, errors, steps }`.
+- `float` and `double` print with six decimals in `printf("%f")`, like C. `cout` and
+  `System.out` print the shortest form (`2.5`), like C++ and Java.
+
+## 9. Error codes added by language modes
+
+| Code   | Phase  | Meaning                                                                 |
+| ------ | ------ | ----------------------------------------------------------------------- |
+| UNS001 | syntax | Feature not supported in this compiler (names the feature and language) |
+
+Later stages add their codes here (functions, arrays, I/O formats, entry point, runtime errors).
+
+## 10. Build status
+
+| Stage | Content                                                                                             | Status  |
+| ----- | --------------------------------------------------------------------------------------------------- | ------- |
+| 1     | `compile(source, language)`, this document                                                          | done    |
+| 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | planned |
+| 3     | Functions and arrays                                                                                | planned |
+| 4     | TAC interpreter (VM), CLI `--run`                                                                   | planned |
+| 5     | C mode                                                                                              | planned |
+| 6     | C++ mode                                                                                            | planned |
+| 7     | Java mode                                                                                           | planned |
+| 8     | UI: language switch, Run, stdin, Output panel                                                       | planned |
+| 9     | Docs                                                                                                | planned |

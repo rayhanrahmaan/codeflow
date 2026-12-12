@@ -14,8 +14,14 @@
 import type { ProgramNode } from "./ast/astTypes";
 import { generateTac } from "./codegen/tacGenerator";
 import type { TacInstruction } from "./codegen/tacTypes";
-import type { Diagnostic } from "./diagnostics/diagnostic";
-import { SEM_REDECLARATION, SEM_SCOPE_VIOLATION, SEM_UNDECLARED } from "./diagnostics/errorCodes";
+import { createDiagnostic, type Diagnostic } from "./diagnostics/diagnostic";
+import {
+  SEM_REDECLARATION,
+  SEM_SCOPE_VIOLATION,
+  SEM_UNDECLARED,
+  UNS_UNSUPPORTED_FEATURE,
+} from "./diagnostics/errorCodes";
+import { DEFAULT_LANGUAGE, LANGUAGE_INFO, type Language } from "./language";
 import { tokenize } from "./lexer/lexer";
 import type { Token } from "./lexer/tokenTypes";
 import type { ParseTraceEntry } from "./parser/parseTrace";
@@ -30,6 +36,8 @@ export type PhaseStatus = "success" | "error" | "skipped";
 
 /** Everything the UI and the CLI need to show every phase. */
 export interface CompilationResult {
+  /** The language mode the source was compiled as. */
+  language: Language;
   source: string;
   // Phase 1
   tokens: Token[];
@@ -86,8 +94,20 @@ function now(): number {
   return clock === undefined ? Date.now() : clock.now();
 }
 
-/** Runs all six phases on `source`. Never throws for bad input. */
-export function compile(source: string): CompilationResult {
+/**
+ * Runs all six phases on `source`, read as `language` (default "mini", so
+ * `compile(source)` behaves exactly as before language modes existed).
+ * Never throws for bad input.
+ */
+export function compile(source: string, language: Language = DEFAULT_LANGUAGE): CompilationResult {
+  if (language !== "mini") {
+    return modeNotAvailable(source, language);
+  }
+  return compileMini(source);
+}
+
+/** The original mini-language pipeline. */
+function compileMini(source: string): CompilationResult {
   const start = now();
 
   const lexResult = tokenize(source);
@@ -108,6 +128,7 @@ export function compile(source: string): CompilationResult {
   const afterTac = now();
 
   const result: CompilationResult = {
+    language: "mini",
     source,
     tokens: lexResult.tokens,
     lexicalErrors,
@@ -139,6 +160,34 @@ export function compile(source: string): CompilationResult {
   if (tac === null) {
     result.tacSkippedReason = describeSkippedTac(result);
   }
+  return result;
+}
+
+/**
+ * Placeholder result for a mode whose front-end is not built yet: an empty
+ * program plus one UNS001 error that names the language. Front-ends for
+ * C, C++ and Java replace this one by one.
+ */
+function modeNotAvailable(source: string, language: Language): CompilationResult {
+  const empty = compileMini("");
+  const name = LANGUAGE_INFO[language].displayName;
+  const error = createDiagnostic(
+    "syntax",
+    "error",
+    UNS_UNSUPPORTED_FEATURE,
+    `${name} mode is not supported in this compiler yet`,
+    1,
+    1,
+  );
+  const result: CompilationResult = {
+    ...empty,
+    language,
+    source,
+    syntaxErrors: [error],
+    tac: null,
+    phaseStatus: { ...empty.phaseStatus, 2: "error", 3: "error", 6: "skipped" },
+  };
+  result.tacSkippedReason = describeSkippedTac(result);
   return result;
 }
 
