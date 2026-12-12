@@ -11,7 +11,7 @@
  * section 3.6) add char and double, and C/C++ treat bool and char as small
  * integers (`cStyleTypes`).
  */
-import type { BinaryOperator, TypeName, UnaryOperator } from "../ast/astTypes";
+import type { BinaryOperator, ReturnType, TypeName, UnaryOperator } from "../ast/astTypes";
 import { LANGUAGE_RULES, type LanguageRules } from "../language";
 
 /**
@@ -19,7 +19,13 @@ import { LANGUAGE_RULES, type LanguageRules } from "../language";
  * expression that already has a reported error. Any rule that sees "error"
  * stays silent, so one mistake does not cause a cascade of further errors.
  */
-export type ExpressionType = TypeName | "error";
+export type ExpressionType = ValueType | "error";
+
+/**
+ * A real (already checked) expression type: a variable type, or "void" for
+ * the result of calling a void function, which no operator accepts.
+ */
+export type ValueType = ReturnType;
 
 /** The rules used when a caller does not pass any: mini. */
 const MINI_RULES: LanguageRules = LANGUAGE_RULES.mini;
@@ -47,7 +53,7 @@ export function isLogicalOperator(operator: BinaryOperator): boolean {
  * double if either is double, else float if either is float, else int
  * (char and bool are promoted to int first).
  */
-function arithmeticType(left: TypeName, right: TypeName): TypeName {
+function arithmeticType(left: ValueType, right: ValueType): TypeName {
   if (left === "double" || right === "double") return "double";
   if (left === "float" || right === "float") return "float";
   return "int";
@@ -65,8 +71,8 @@ function arithmeticType(left: TypeName, right: TypeName): TypeName {
  */
 export function binaryResultType(
   operator: BinaryOperator,
-  left: TypeName,
-  right: TypeName,
+  left: ValueType,
+  right: ValueType,
   rules: LanguageRules = MINI_RULES,
 ): TypeName | null {
   const bothNumeric = isNumeric(left, rules) && isNumeric(right, rules);
@@ -102,21 +108,21 @@ export function binaryResultType(
  */
 export function unaryResultType(
   operator: UnaryOperator,
-  operand: TypeName,
+  operand: ValueType,
   rules: LanguageRules = MINI_RULES,
 ): TypeName | null {
   if (operator === "!") {
     return isCondition(operand, rules) ? "bool" : null;
   }
-  if (!isNumeric(operand, rules)) return null;
-  return operand === "float" || operand === "double" ? operand : "int";
+  if (operand === "float" || operand === "double") return operand;
+  return isNumeric(operand, rules) ? "int" : null;
 }
 
 /**
  * `++x` / `x--`: the variable must be int, char, float or double (not bool).
  * The result has the variable's type.
  */
-export function canIncrement(type: TypeName): boolean {
+export function canIncrement(type: ValueType): boolean {
   return type === "int" || type === "char" || type === "float" || type === "double";
 }
 
@@ -125,7 +131,7 @@ export function canIncrement(type: TypeName): boolean {
  * `&&`, `||`, `!`? Mini and Java: only bool. C and C++: any number or bool
  * (zero is false).
  */
-export function isCondition(type: TypeName, rules: LanguageRules = MINI_RULES): boolean {
+export function isCondition(type: ExpressionType, rules: LanguageRules = MINI_RULES): boolean {
   return type === "bool" || (rules.cStyleTypes && isNumeric(type, rules));
 }
 
@@ -184,7 +190,7 @@ export function conversion(
   rules: LanguageRules = MINI_RULES,
 ): Conversion {
   if (value === "error" || value === target) return "ok";
-  if (!isNumeric(target, rules) || !isNumeric(value, rules)) return "error";
+  if (value === "void" || !isNumeric(target, rules) || !isNumeric(value, rules)) return "error";
   if (NUMERIC_RANK[value] < NUMERIC_RANK[target]) return "ok";
   if (!rules.cStyleTypes) return "error";
   const losesFraction = (value === "float" || value === "double") && isIntegral(target, rules);

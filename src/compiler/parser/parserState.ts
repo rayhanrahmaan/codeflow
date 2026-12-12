@@ -10,7 +10,8 @@
  * It also records the parse trace and collects syntax errors.
  */
 import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
-import { LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
+import { UNS_UNSUPPORTED_FEATURE } from "../diagnostics/errorCodes";
+import { LANGUAGE_INFO, LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
 import { TOKEN_DESCRIPTIONS, type Token, type TokenType } from "../lexer/tokenTypes";
 import { TraceRecorder } from "./parseTrace";
 
@@ -62,6 +63,29 @@ export class ParserState {
   /** The current token (not yet consumed). At the end this is always the EOF token. */
   peek(): Token {
     return this.tokens[this.current];
+  }
+
+  /**
+   * The token `offset` places after the current one (0 = the current token),
+   * or the EOF token past the end. Used where one token of lookahead is not
+   * enough, e.g. to tell `int f(` (a function) from `int x;`.
+   */
+  peekAhead(offset: number): Token {
+    const index = Math.min(this.current + offset, this.tokens.length - 1);
+    return this.tokens[index];
+  }
+
+  /**
+   * Reports UNS001 at the current token for a feature outside the supported
+   * subset, e.g. "Variable-length arrays are not supported in this compiler
+   * (C mode)", and returns the ParseError to throw.
+   */
+  unsupported(feature: string): ParseError {
+    const mode = LANGUAGE_INFO[this.language].displayName;
+    return this.errorAtCurrent(
+      UNS_UNSUPPORTED_FEATURE,
+      `${feature} are not supported in this compiler (${mode} mode)`,
+    );
   }
 
   /** The most recently consumed token (or the first token if none was consumed). */

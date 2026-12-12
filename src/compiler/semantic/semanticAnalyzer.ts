@@ -7,7 +7,11 @@
  *   - computes the type of every expression and checks the type rules,
  *   - checks assignments and if/while conditions,
  *   - (C, C++, Java) checks for/do-while, break/continue, ++/--, compound
- *     assignments, and narrowing conversions.
+ *     assignments, narrowing conversions, functions (calls, arguments,
+ *     returns, missing return) and arrays (indexes, bounds, initializers).
+ *
+ * Functions are collected into the function table in a first pass, so a
+ * function can be called before its definition and can call itself.
  *
  * Mode-specific rules come from LanguageRules (see typeRules.ts); with the
  * default mini rules every check and message is exactly the original one.
@@ -18,15 +22,21 @@
  */
 import {
   COMPOUND_OPERATORS,
+  type ArrayDeclNode,
   type AssignExprNode,
   type AssignNode,
+  type AssignTarget,
   type BinaryOpNode,
   type BlockNode,
+  type CallNode,
   type ExpressionNode,
   type ExprStmtNode,
   type ForNode,
+  type FunctionDeclNode,
   type IdentifierNode,
+  type IndexNode,
   type ProgramNode,
+  type ReturnNode,
   type StatementNode,
   type TypeName,
   type UnaryOpNode,
@@ -35,7 +45,15 @@ import {
 } from "../ast/astTypes";
 import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
 import {
+  SEM_ARGUMENT_COUNT,
+  SEM_ARGUMENT_TYPE,
+  SEM_INDEX_OUT_OF_BOUNDS,
+  SEM_INVALID_ARRAY_USE,
   SEM_INVALID_ASSIGNMENT,
+  SEM_INVALID_RETURN,
+  SEM_MISSING_RETURN,
+  SEM_NON_INTEGER_INDEX,
+  SEM_UNDEFINED_FUNCTION,
   SEM_INVALID_LOGICAL_OPERAND,
   SEM_JUMP_OUTSIDE_LOOP,
   SEM_NON_BOOL_CONDITION,
@@ -50,20 +68,25 @@ import {
   SEMW_USED_BEFORE_ASSIGNMENT,
 } from "../diagnostics/errorCodes";
 import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
+import { FunctionTable, type FunctionEntry } from "../symbolTable/functionTable";
 import {
   SymbolTable,
+  type DeclareOptions,
   type SymbolEntry,
   type SymbolTableSnapshot,
 } from "../symbolTable/symbolTable";
+import { canCompleteNormally } from "./controlFlow";
 import {
   binaryResultType,
   canIncrement,
   conversion,
   isCondition,
+  isIntegral,
   isLogicalOperator,
   typeAfterOperandError,
   unaryResultType,
   type ExpressionType,
+  type ValueType,
 } from "./typeRules";
 
 /** Output of Phase 5 (the symbol table is Phase 4's output, filled during this walk). */
@@ -71,7 +94,12 @@ export interface SemanticResult {
   errors: Diagnostic[];
   warnings: Diagnostic[];
   symbolTable: SymbolTableSnapshot;
+  /** The function table (C, C++, Java); empty in mini. */
+  functions: FunctionEntry[];
 }
+
+/** The type of a variable or array element, or "error" if it could not be resolved. */
+type TargetType = TypeName | "error";
 
 /** Which statement a condition belongs to (used in SEM006 messages). */
 type ConditionOwner = "if" | "while" | "for" | "do-while";
@@ -85,6 +113,7 @@ export function analyze(
   language: Language = DEFAULT_LANGUAGE,
 ): SemanticResult {
   const analyzer = new SemanticAnalyzer(LANGUAGE_RULES[language]);
+  analyzer.defineFunctions(program.statements);
   for (const statement of program.statements) {
     analyzer.checkStatement(statement);
   }
@@ -94,8 +123,11 @@ export function analyze(
 class SemanticAnalyzer {
   private readonly rules: LanguageRules;
   private readonly table = new SymbolTable();
+  private readonly functions = new FunctionTable();
   /** How many loops enclose the current statement (break/continue need at least one). */
   private loopDepth = 0;
+  /** The function whose body is being checked, or null at the top level. */
+  private currentFunction: FunctionDeclNode | null = null;
   private readonly errors: Diagnostic[] = [];
   private readonly warnings: Diagnostic[] = [];
   /** Variables that have received a value (by initializer or assignment) so far. */
@@ -113,7 +145,33 @@ class SemanticAnalyzer {
   }
 
   result(): SemanticResult {
-    return { errors: this.errors, warnings: this.warnings, symbolTable: this.table.snapshot() };
+    return {
+      errors: this.errors,
+      warnings: this.warnings,
+      symbolTable: this.table.snapshot(),
+      functions: this.functions.snapshot(),
+    };
+  }
+
+  /**
+   * First pass: puts every top-level function in the function table.
+   * A second definition with the same name is SEM002.
+   */
+  defineFunctions(statements: readonly StatementNode[]): void {
+    for (const node of statements) {
+      if (node.kind !== "FunctionDecl") continue;
+      const result = this.functions.define({
+        name: node.name,
+        returnType: node.returnType,
+        params: node.params.map((param) => ({ name: param.name, type: param.paramType })),
+        lineDeclared: node.line,
+        columnDeclared: node.column,
+      });
+      if (!result.ok) {
+        const message = `Function '${node.name}' is already defined (first defined at line ${result.existing.lineDeclared})`;
+        this.error(SEM_REDECLARATION, message, node.line, node.column);
+      }
+    }
   }
 
   private error(code: string, message: string, line: number, column: number): void {
@@ -150,8 +208,14 @@ class SemanticAnalyzer {
       case "Block":
         return this.checkBlock(node);
       case "DeclList":
-        node.declarations.forEach((declaration) => this.checkDeclaration(declaration));
+        node.declarations.forEach((declaration) => this.checkStatement(declaration));
         return;
+      case "ArrayDecl":
+        return this.checkArrayDeclaration(node);
+      case "FunctionDecl":
+        return this.checkFunction(node);
+      case "Return":
+        return this.checkReturn(node);
       case "ExprStmt":
         return this.checkExpressionStatement(node);
       case "For":
@@ -197,11 +261,97 @@ class SemanticAnalyzer {
     if (declares) this.table.exitScope(node.endLine);
   }
 
+  /**
+   * A function body is checked in ONE new scope holding the parameters and
+   * the body's statements (so a local may not redeclare a parameter).
+   * Afterwards: SEM013 if a non-void function can reach its end.
+   */
+  private checkFunction(node: FunctionDeclNode): void {
+    const outerLoopDepth = this.loopDepth;
+    this.currentFunction = node;
+    this.loopDepth = 0;
+    this.table.enterFunctionScope(node.line, node.name);
+    for (const param of node.params) {
+      this.declareVariable(param.name, param.paramType, param.line, param.column, {
+        isParameter: true,
+      });
+    }
+    node.body.statements.forEach((statement) => this.checkStatement(statement));
+    this.table.exitScope(node.endLine);
+    if (node.returnType !== "void" && canCompleteNormally(node.body)) {
+      const message = `Function '${node.name}' must return a value of type '${this.show(node.returnType)}' on every path, but can reach its end without 'return'`;
+      this.error(SEM_MISSING_RETURN, message, node.line, node.column);
+    }
+    this.currentFunction = null;
+    this.loopDepth = outerLoopDepth;
+  }
+
+  /** `return e;` / `return;` must match the enclosing function (SEM012). */
+  private checkReturn(node: ReturnNode): void {
+    const valueType = node.value === null ? null : this.checkExpression(node.value);
+    const fn = this.currentFunction;
+    const { line, column } = node;
+    if (fn === null) {
+      this.error(SEM_INVALID_RETURN, "'return' is only allowed inside a function", line, column);
+    } else if (fn.returnType === "void") {
+      if (valueType !== null) {
+        const message = `Function '${fn.name}' returns void, so 'return' cannot have a value`;
+        this.error(SEM_INVALID_RETURN, message, line, column);
+      }
+    } else if (valueType === null) {
+      const message = `Function '${fn.name}' must return a value of type '${this.show(fn.returnType)}'`;
+      this.error(SEM_INVALID_RETURN, message, line, column);
+    } else {
+      this.checkReturnValue(fn, valueType, line, column);
+    }
+  }
+
+  /** The returned value must convert to the return type (SEM012, or SEMW04 for narrowing). */
+  private checkReturnValue(
+    fn: FunctionDeclNode,
+    valueType: ExpressionType,
+    line: number,
+    column: number,
+  ): void {
+    if (fn.returnType === "void") return;
+    const outcome = conversion(fn.returnType, valueType, this.rules);
+    if (outcome === "error") {
+      const message = `Function '${fn.name}' must return '${this.show(fn.returnType)}' but this returns '${this.show(valueType)}'`;
+      this.error(SEM_INVALID_RETURN, message, line, column);
+    } else if (outcome === "narrowing") {
+      const message = `Implicit conversion from '${valueType}' to '${fn.returnType}' in the return value of '${fn.name}' drops the fractional part`;
+      this.warning(SEMW_NARROWING, message, line, column);
+    }
+  }
+
+  /**
+   * `type name[size] (= { v0, v1, ... })?`
+   * The size must be positive and the list no longer than the size (SEM014);
+   * each value must fit the element type (SEM005).
+   */
+  private checkArrayDeclaration(node: ArrayDeclNode): void {
+    const valueTypes = (node.initializer ?? []).map((value) => this.checkExpression(value));
+    const entry = this.declareVariable(node.name, node.elementType, node.line, node.column, {
+      arraySize: node.size,
+    });
+    if (node.size <= 0) {
+      const message = `Array '${node.name}' must have a positive size, not ${node.size}`;
+      this.error(SEM_INVALID_ARRAY_USE, message, node.line, node.column);
+    } else if (valueTypes.length > node.size) {
+      const message = `Array '${node.name}' has size ${node.size} but ${valueTypes.length} initial values`;
+      this.error(SEM_INVALID_ARRAY_USE, message, node.line, node.column);
+    }
+    valueTypes.forEach((type, index) =>
+      this.checkStore(node.elementType, type, `${node.name}[${index}]`, node.line, node.column),
+    );
+    if (entry !== null) this.assigned.add(entry); // elements are never "used before assignment"
+  }
+
   /** `expression;`: warn (SEMW05) if it has no effect, e.g. `x + 1;`. */
   private checkExpressionStatement(node: ExprStmtNode): void {
     this.checkExpression(node.expression);
     const kind = node.expression.kind;
-    if (kind !== "AssignExpr" && kind !== "UpdateExpr") {
+    if (kind !== "AssignExpr" && kind !== "UpdateExpr" && kind !== "Call") {
       const message = "The result of this expression is not used";
       this.warning(SEMW_UNUSED_RESULT, message, node.line, node.column);
     }
@@ -225,28 +375,45 @@ class SemanticAnalyzer {
    */
   private checkDeclaration(node: VarDeclNode): void {
     const initType = node.initializer === null ? null : this.checkExpression(node.initializer);
+    const entry = this.declareVariable(node.name, node.varType, node.line, node.column);
+    if (initType !== null) {
+      this.checkStore(node.varType, initType, node.name, node.line, node.column);
+      if (entry !== null) this.assigned.add(entry);
+    }
+  }
 
-    const result = this.table.declare(node.name, node.varType, node.line, node.column);
+  /**
+   * Declares a variable, array or parameter in the current scope: SEM002 if
+   * the name already exists in this scope, SEMW01 if it shadows an outer one.
+   * Returns the new entry, or null after SEM002. Parameters count as assigned.
+   */
+  private declareVariable(
+    name: string,
+    type: TypeName,
+    line: number,
+    column: number,
+    options: DeclareOptions = {},
+  ): SymbolEntry | null {
+    const result = this.table.declare(name, type, line, column, options);
     if (!result.ok) {
       this.error(
         SEM_REDECLARATION,
-        `Variable '${node.name}' is already declared in this scope (first declared at line ${result.existing.lineDeclared})`,
-        node.line,
-        node.column,
+        `Variable '${name}' is already declared in this scope (first declared at line ${result.existing.lineDeclared})`,
+        line,
+        column,
       );
-    } else if (result.shadowed !== null) {
+      return null;
+    }
+    if (result.shadowed !== null) {
       this.warning(
         SEMW_SHADOWING,
-        `Variable '${node.name}' shadows the variable declared at line ${result.shadowed.lineDeclared} in scope #${result.shadowed.scopeId}`,
-        node.line,
-        node.column,
+        `Variable '${name}' shadows the variable declared at line ${result.shadowed.lineDeclared} in scope #${result.shadowed.scopeId}`,
+        line,
+        column,
       );
     }
-
-    if (initType !== null) {
-      this.checkStore(node.varType, initType, node.name, node.line, node.column);
-      if (result.ok) this.assigned.add(result.entry);
-    }
+    if (options.isParameter === true) this.assigned.add(result.entry);
+    return result.entry;
   }
 
   /**
@@ -282,11 +449,19 @@ class SemanticAnalyzer {
   private checkAssignment(node: AssignNode): void {
     const entry = this.resolve(node.name, node.line, node.column);
     const valueType = this.checkExpression(node.value);
-    if (entry === null) {
-      return; // already reported as undeclared / out of scope
+    if (entry === null || this.isWholeArray(entry, node.line, node.column)) {
+      return; // already reported
     }
     this.checkStore(entry.type, valueType, node.name, node.line, node.column);
     this.assigned.add(entry);
+  }
+
+  /** SEM014 if `entry` is an array used as a whole (`a = ...`, `a + 1`, `f(a)`). */
+  private isWholeArray(entry: SymbolEntry, line: number, column: number): boolean {
+    if (entry.arraySize === undefined) return false;
+    const message = `Array '${entry.name}' cannot be used as a whole; use one element, e.g. ${entry.name}[0]`;
+    this.error(SEM_INVALID_ARRAY_USE, message, line, column);
+    return true;
   }
 
   /**
@@ -355,13 +530,96 @@ class SemanticAnalyzer {
         return this.checkUnary(node);
       case "BinaryOp":
         return this.checkBinary(node);
+      case "Index":
+        return this.checkIndex(node);
+      case "Call":
+        return this.checkCall(node);
+    }
+  }
+
+  /**
+   * `a[i]`: a must be an array (SEM014), i an integer (SEM015), and a
+   * literal i must be inside 0 .. size-1 (SEM016). The type is the element type.
+   */
+  private checkIndex(node: IndexNode): TargetType {
+    const entry = this.resolve(node.array.name, node.line, node.column);
+    const indexType = this.checkExpression(node.index);
+    if (indexType !== "error" && !isIntegral(indexType, this.rules)) {
+      const message = `Array index must be an integer but found '${this.show(indexType)}'`;
+      this.error(SEM_NON_INTEGER_INDEX, message, node.index.line, node.index.column);
+    }
+    if (entry === null) return "error";
+    if (entry.arraySize === undefined) {
+      const message = `'${entry.name}' is not an array and cannot be indexed`;
+      this.error(SEM_INVALID_ARRAY_USE, message, node.line, node.column);
+      return "error";
+    }
+    this.checkConstantIndex(node, entry.arraySize);
+    return entry.type;
+  }
+
+  /** SEM016 for a literal index such as a[5] or a[-1] outside 0 .. size-1. */
+  private checkConstantIndex(node: IndexNode, size: number): void {
+    const index = constantInt(node.index);
+    if (index !== null && (index < 0 || index >= size)) {
+      const message = `Index ${index} is out of bounds for array '${node.array.name}' of size ${size} (valid: 0 to ${size - 1})`;
+      this.error(SEM_INDEX_OUT_OF_BOUNDS, message, node.index.line, node.index.column);
+    }
+  }
+
+  /**
+   * `f(a1, ..., an)`: f must be a defined function (SEM009) with n
+   * parameters (SEM010), and each argument must fit its parameter (SEM011).
+   * The type is f's return type (possibly "void").
+   */
+  private checkCall(node: CallNode): ExpressionType {
+    const fn = this.functions.lookup(node.callee);
+    if (fn === null) {
+      node.args.forEach((arg) => this.checkArgument(arg));
+      const isVariable = this.table.lookup(node.callee) !== null;
+      const message = isVariable
+        ? `'${node.callee}' is a variable, not a function`
+        : `Function '${node.callee}' is not defined`;
+      this.error(SEM_UNDEFINED_FUNCTION, message, node.line, node.column);
+      return "error";
+    }
+    if (node.args.length !== fn.params.length) {
+      node.args.forEach((arg) => this.checkArgument(arg));
+      const message = `Function '${fn.name}' expects ${fn.params.length} argument(s) but the call passes ${node.args.length}`;
+      this.error(SEM_ARGUMENT_COUNT, message, node.line, node.column);
+      return fn.returnType;
+    }
+    node.args.forEach((arg, index) => this.checkArgumentType(fn, index, arg));
+    return fn.returnType;
+  }
+
+  /** An argument expression; a whole array is not allowed (SEM014). */
+  private checkArgument(arg: ExpressionNode): ExpressionType {
+    if (arg.kind === "Identifier") {
+      const entry = this.table.lookup(arg.name);
+      if (entry !== null && this.isWholeArray(entry, arg.line, arg.column)) return "error";
+    }
+    return this.checkExpression(arg);
+  }
+
+  /** Argument `index` of a call to `fn` must convert to the parameter type (SEM011 / SEMW04). */
+  private checkArgumentType(fn: FunctionEntry, index: number, arg: ExpressionNode): void {
+    const argType = this.checkArgument(arg);
+    const param = fn.params[index];
+    const outcome = conversion(param.type, argType, this.rules);
+    if (outcome === "error") {
+      const message = `Argument ${index + 1} of '${fn.name}' must be '${this.show(param.type)}' (parameter '${param.name}') but found '${this.show(argType)}'`;
+      this.error(SEM_ARGUMENT_TYPE, message, arg.line, arg.column);
+    } else if (outcome === "narrowing") {
+      const message = `Implicit conversion from '${argType}' to '${param.type}' for argument ${index + 1} of '${fn.name}' drops the fractional part`;
+      this.warning(SEMW_NARROWING, message, arg.line, arg.column);
     }
   }
 
   /** A variable use: it must be visible; warn (once) if it has no value yet (SEMW02). */
-  private checkIdentifier(node: IdentifierNode): ExpressionType {
+  private checkIdentifier(node: IdentifierNode): TargetType {
     const entry = this.resolve(node.name, node.line, node.column);
-    if (entry === null) {
+    if (entry === null || this.isWholeArray(entry, node.line, node.column)) {
       return "error";
     }
     if (!this.assigned.has(entry) && !this.warnedUnassigned.has(entry)) {
@@ -424,8 +682,8 @@ class SemanticAnalyzer {
   /** SEM004: `Operator '+' cannot be applied to 'int' and 'bool'`. */
   private reportOperatorMismatch(
     operator: string,
-    left: TypeName,
-    right: TypeName,
+    left: ValueType,
+    right: ValueType,
     line: number,
     column: number,
   ): void {
@@ -443,39 +701,53 @@ class SemanticAnalyzer {
   private checkAssignExpression(node: AssignExprNode): ExpressionType {
     const { target } = node;
     if (node.operator === "=") {
-      const entry = this.resolve(target.name, target.line, target.column);
+      const targetType = this.checkStoreTarget(target);
       const valueType = this.checkExpression(node.value);
-      if (entry === null) return "error";
-      this.checkStore(entry.type, valueType, target.name, node.line, node.column);
-      this.assigned.add(entry);
-      return entry.type;
+      if (targetType === "error") return "error";
+      this.checkStore(targetType, valueType, targetName(target), node.line, node.column);
+      this.markAssigned(target);
+      return targetType;
     }
-    const targetType = this.checkIdentifier(target); // reads x first
+    const targetType = this.checkReadTarget(target); // reads x first
     const valueType = this.checkExpression(node.value);
     if (targetType === "error" || valueType === "error") return targetType;
     const operator = COMPOUND_OPERATORS[node.operator];
     if (binaryResultType(operator, targetType, valueType, this.rules) === null) {
       this.reportOperatorMismatch(node.operator, targetType, valueType, node.line, node.column);
     }
-    this.markAssigned(target.name);
+    this.markAssigned(target);
     return targetType;
   }
 
-  /** `++x`, `x--`, ...: x must be a number variable (SEM004). */
+  /** `++x`, `x--`, `a[i]++`, ...: the target must be a number (SEM004). */
   private checkUpdate(node: UpdateExprNode): ExpressionType {
-    const type = this.checkIdentifier(node.target);
+    const type = this.checkReadTarget(node.target);
     if (type === "error") return "error";
     if (!canIncrement(type)) {
       const message = `Operator '${node.operator}' cannot be applied to '${this.show(type)}'`;
       this.error(SEM_TYPE_MISMATCH, message, node.line, node.column);
     }
-    this.markAssigned(node.target.name);
+    this.markAssigned(node.target);
     return type;
   }
 
-  /** Records that the visible variable `name` now has a value. */
-  private markAssigned(name: string): void {
-    const entry = this.table.lookup(name);
+  /** Type of a target that is READ first (`x += 1`, `x++`): a variable use or an element. */
+  private checkReadTarget(target: AssignTarget): TargetType {
+    return target.kind === "Index" ? this.checkIndex(target) : this.checkIdentifier(target);
+  }
+
+  /** Type of a target that is only WRITTEN (`x = e`): no "used before assignment" warning. */
+  private checkStoreTarget(target: AssignTarget): TargetType {
+    if (target.kind === "Index") return this.checkIndex(target);
+    const entry = this.resolve(target.name, target.line, target.column);
+    if (entry === null || this.isWholeArray(entry, target.line, target.column)) return "error";
+    return entry.type;
+  }
+
+  /** Records that a variable now has a value (array elements are not tracked). */
+  private markAssigned(target: AssignTarget): void {
+    if (target.kind === "Index") return;
+    const entry = this.table.lookup(target.name);
     if (entry !== null) this.assigned.add(entry);
   }
 
@@ -492,4 +764,18 @@ class SemanticAnalyzer {
       this.warning(SEMW_DIVISION_BY_ZERO, message, node.line, node.column);
     }
   }
+}
+
+/** The name of an assignment target in messages: `x` or `a[...]`. */
+function targetName(target: AssignTarget): string {
+  return target.kind === "Identifier" ? target.name : `${target.array.name}[...]`;
+}
+
+/** The value of an integer literal, or of `-` applied to one; null otherwise. */
+function constantInt(node: ExpressionNode): number | null {
+  if (node.kind === "IntLiteral") return node.value;
+  if (node.kind === "UnaryOp" && node.operator === "-" && node.operand.kind === "IntLiteral") {
+    return -node.operand.value;
+  }
+  return null;
 }

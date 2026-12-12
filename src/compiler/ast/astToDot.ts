@@ -26,11 +26,17 @@ function fillColor(node: AstNode): string {
     case "DoWhile":
     case "Break":
     case "Continue":
+    case "ArrayDecl":
+    case "FunctionDecl":
+    case "Param":
+    case "Return":
       return "#bfdbfe";
     case "BinaryOp":
     case "UnaryOp":
     case "AssignExpr":
     case "UpdateExpr":
+    case "Call":
+    case "Index":
       return "#fde68a";
     case "IntLiteral":
     case "FloatLiteral":

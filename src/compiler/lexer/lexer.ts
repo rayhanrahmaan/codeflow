@@ -10,7 +10,7 @@
  * finds every lexical error in the file.
  *
  * Language modes: the keyword table depends on the mode, and the C, C++ and
- * Java modes add `++ -- += -= *= /= %=`, `,` and character literals such as
+ * Java modes add `++ -- += -= *= /= %=`, `,`, `[`, `]` and character literals such as
  * 'a' or '\n'. In mini mode these characters keep their original meaning
  * (`+=` is PLUS then ASSIGN, `,` and `'` are invalid characters).
  *
@@ -202,6 +202,10 @@ class Lexer {
         return this.addToken("SEMICOLON");
       case ",":
         return this.extended ? this.addToken("COMMA") : this.scanInvalidCharacter(ch);
+      case "[":
+        return this.extended ? this.addToken("LBRACKET") : this.scanInvalidCharacter(ch);
+      case "]":
+        return this.extended ? this.addToken("RBRACKET") : this.scanInvalidCharacter(ch);
       case "'":
         return this.extended ? this.scanCharLiteral() : this.scanInvalidCharacter(ch);
 

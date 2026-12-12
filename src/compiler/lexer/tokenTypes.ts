@@ -27,6 +27,8 @@ export const TOKEN_TYPES = [
   "KW_DO",
   "KW_BREAK",
   "KW_CONTINUE",
+  "KW_VOID",
+  "KW_RETURN",
   // Literals and names
   "BOOL_LITERAL",
   "INT_LITERAL",
@@ -67,6 +69,8 @@ export const TOKEN_TYPES = [
   "RPAREN",
   "SEMICOLON",
   "COMMA",
+  "LBRACKET",
+  "RBRACKET",
   // Special
   "EOF",
   "ERROR",
@@ -117,6 +121,8 @@ const C_FAMILY_KEYWORDS: readonly (readonly [string, TokenType])[] = [
   ["for", "KW_FOR"],
   ["break", "KW_BREAK"],
   ["continue", "KW_CONTINUE"],
+  ["void", "KW_VOID"],
+  ["return", "KW_RETURN"],
   ["true", "BOOL_LITERAL"],
   ["false", "BOOL_LITERAL"],
 ];
@@ -154,6 +160,8 @@ export function tokenCategory(type: TokenType): TokenCategory {
     case "KW_DO":
     case "KW_BREAK":
     case "KW_CONTINUE":
+    case "KW_VOID":
+    case "KW_RETURN":
       return "keyword";
     case "IDENTIFIER":
       return "identifier";
@@ -168,6 +176,8 @@ export function tokenCategory(type: TokenType): TokenCategory {
     case "RPAREN":
     case "SEMICOLON":
     case "COMMA":
+    case "LBRACKET":
+    case "RBRACKET":
       return "delimiter";
     case "EOF":
       return "eof";
@@ -196,6 +206,8 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   KW_DO: "'do'",
   KW_BREAK: "'break'",
   KW_CONTINUE: "'continue'",
+  KW_VOID: "'void'",
+  KW_RETURN: "'return'",
   BOOL_LITERAL: "boolean literal",
   INT_LITERAL: "integer literal",
   FLOAT_LITERAL: "float literal",
@@ -229,6 +241,8 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   RPAREN: "')'",
   SEMICOLON: "';'",
   COMMA: "','",
+  LBRACKET: "'['",
+  RBRACKET: "']'",
   EOF: "end of input",
   ERROR: "invalid token",
 };

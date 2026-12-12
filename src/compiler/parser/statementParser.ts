@@ -4,6 +4,7 @@
  * The full grammar is in docs/grammar.md.
  */
 import type {
+  ArrayDeclNode,
   AssignNode,
   BlockNode,
   BreakNode,
@@ -14,9 +15,13 @@ import type {
   ExprStmtNode,
   ForInit,
   ForNode,
+  FunctionDeclNode,
   IfNode,
+  ParamNode,
   PrintNode,
   ProgramNode,
+  ReturnNode,
+  ReturnType,
   StatementNode,
   TypeName,
   VarDeclNode,
@@ -24,17 +29,22 @@ import type {
 } from "../ast/astTypes";
 import {
   SYN_INVALID_STATEMENT_START,
+  SYN_MALFORMED_ARRAY,
   SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
   SYN_MISSING_BRACE,
   SYN_MISSING_PAREN,
   SYN_MISSING_SEMICOLON,
+  SYN_NESTED_FUNCTION,
 } from "../diagnostics/errorCodes";
 import { parseExpression } from "./expressionParser";
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { describeToken, ParseError, type ParserState } from "./parserState";
 import { synchronize } from "./recovery";
 
-/** program → statement* EOF */
+/**
+ * program → statement* EOF                        (mini)
+ * program → ( functionDef | statement )* EOF      (C, C++, Java)
+ */
 export function parseProgram(state: ParserState): ProgramNode {
   return state.traced("program", () => {
     const statements = parseStatementList(state, false);
@@ -54,7 +64,8 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
   while (!state.isAtEnd() && !(insideBlock && state.check("RBRACE"))) {
     const statementStart = state.position();
     try {
-      statements.push(parseStatement(state));
+      const topLevel = !insideBlock && state.rules.extendedSyntax;
+      statements.push(topLevel ? parseTopLevelItem(state) : parseStatement(state));
     } catch (error) {
       if (!(error instanceof ParseError)) {
         throw error; // a real bug, not a syntax error: do not hide it
@@ -63,6 +74,98 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
     }
   }
   return statements;
+}
+
+/** A function definition (C, C++, Java) or a statement, at the top level of the program. */
+function parseTopLevelItem(state: ParserState): StatementNode {
+  return startsFunctionDefinition(state) ? parseFunctionDef(state) : parseStatement(state);
+}
+
+/** True if the next tokens are `( type | void ) IDENTIFIER "("`: a function definition. */
+function startsFunctionDefinition(state: ParserState): boolean {
+  const startsWithType = state.checkAny(TYPE_KEYWORDS) || state.check("KW_VOID");
+  return (
+    startsWithType &&
+    state.peekAhead(1).type === "IDENTIFIER" &&
+    state.peekAhead(2).type === "LPAREN"
+  );
+}
+
+/**
+ * functionDef → ( type | "void" ) IDENTIFIER "(" params? ")" block
+ * params      → "void" | param ( "," param )*
+ */
+export function parseFunctionDef(state: ParserState): FunctionDeclNode {
+  return state.traced("functionDef", () => {
+    const typeToken = state.peek();
+    const returnType: ReturnType = state.match("KW_VOID") ? "void" : parseType(state);
+    const nameToken = state.advance(); // IDENTIFIER, checked by startsFunctionDefinition
+    state.advance(); // "("
+    const params = parseParams(state);
+    state.expect("RPAREN", SYN_MISSING_PAREN, `after the parameters of '${nameToken.lexeme}'`);
+    if (!state.check("LBRACE")) {
+      throw state.errorAfterPrevious(
+        SYN_MISSING_BRACE,
+        `Expected '{' to start the body of '${nameToken.lexeme}' but found ${describeToken(state.peek())}`,
+      );
+    }
+    const body = parseBlock(state);
+    return {
+      kind: "FunctionDecl",
+      returnType,
+      name: nameToken.lexeme,
+      params,
+      body,
+      endLine: body.endLine,
+      line: typeToken.line,
+      column: typeToken.column,
+    };
+  });
+}
+
+/** params → "void" | param ( "," param )*   (empty if the next token is ")") */
+function parseParams(state: ParserState): ParamNode[] {
+  if (state.check("KW_VOID") && state.peekAhead(1).type === "RPAREN") {
+    state.advance();
+    return [];
+  }
+  const params: ParamNode[] = [];
+  if (state.check("RPAREN")) {
+    return params;
+  }
+  do {
+    params.push(parseParam(state));
+  } while (state.match("COMMA"));
+  return params;
+}
+
+/** param → type IDENTIFIER   (array parameters are not supported) */
+function parseParam(state: ParserState): ParamNode {
+  return state.traced("param", () => {
+    const typeToken = state.peek();
+    if (!state.checkAny(TYPE_KEYWORDS)) {
+      throw state.errorAtCurrent(
+        SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
+        `Expected a parameter type such as 'int' but found ${describeToken(typeToken)}`,
+      );
+    }
+    const paramType = parseType(state);
+    const nameToken = state.expect(
+      "IDENTIFIER",
+      SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
+      `after parameter type '${paramType}'`,
+    );
+    if (state.check("LBRACKET")) {
+      throw state.unsupported("Array parameters");
+    }
+    return {
+      kind: "Param",
+      paramType,
+      name: nameToken.lexeme,
+      line: typeToken.line,
+      column: typeToken.column,
+    };
+  });
 }
 
 /** Type keywords that start a declaration (char and double exist only outside mini). */
@@ -111,7 +214,16 @@ export function parseStatement(state: ParserState): StatementNode {
       case "KW_BOOL":
       case "KW_CHAR":
       case "KW_DOUBLE":
+        if (startsFunctionDefinition(state)) throw nestedFunctionError(state);
         return parseDeclaration(state);
+      case "KW_VOID":
+        if (startsFunctionDefinition(state)) throw nestedFunctionError(state);
+        throw state.errorAtCurrent(
+          SYN_INVALID_STATEMENT_START,
+          "Unexpected 'void': 'void' can only be the return type of a function",
+        );
+      case "KW_RETURN":
+        return parseReturnStatement(state);
       case "IDENTIFIER":
         return state.rules.extendedSyntax
           ? parseExpressionStatement(state)
@@ -153,10 +265,28 @@ export function parseStatement(state: ParserState): StatementNode {
   });
 }
 
+/** SYN009 for `int f(...) {` inside a function or block. */
+function nestedFunctionError(state: ParserState): ParseError {
+  return state.errorAtCurrent(
+    SYN_NESTED_FUNCTION,
+    `Function '${state.peekAhead(1).lexeme}' must be defined at the top level, not inside another function or block`,
+  );
+}
+
+/** returnStatement → "return" expression? ";"   (C, C++, Java) */
+export function parseReturnStatement(state: ParserState): ReturnNode {
+  return state.traced("returnStatement", () => {
+    const returnToken = state.advance();
+    const value = state.check("SEMICOLON") ? null : parseExpression(state);
+    state.expectSemicolon(SYN_MISSING_SEMICOLON, "after return statement");
+    return { kind: "Return", value, line: returnToken.line, column: returnToken.column };
+  });
+}
+
 /** The "what may start a statement" hint of SYN005, for the current mode. */
 function statementStartHint(state: ParserState): string {
   return state.rules.extendedSyntax
-    ? "a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue' or '{'"
+    ? "a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue', 'return' or '{'"
     : "a statement must start with a type, a variable name, 'if', 'while', 'print' or '{'";
 }
 
@@ -167,7 +297,7 @@ function statementStartHint(state: ParserState): string {
  *
  * One variable gives a VarDecl node, several give a DeclList node.
  */
-export function parseDeclaration(state: ParserState): VarDeclNode | DeclListNode {
+export function parseDeclaration(state: ParserState): Declarator | DeclListNode {
   if (!state.rules.extendedSyntax) {
     return parseSingleDeclaration(state);
   }
@@ -179,18 +309,21 @@ export function parseDeclaration(state: ParserState): VarDeclNode | DeclListNode
   });
 }
 
+/** One declared variable or array. */
+type Declarator = VarDeclNode | ArrayDeclNode;
+
 /** The variable names of a declaration, in order. */
-function declarationNames(declaration: VarDeclNode | DeclListNode): string[] {
-  return declaration.kind === "VarDecl"
-    ? [declaration.name]
-    : declaration.declarations.map((item) => item.name);
+function declarationNames(declaration: Declarator | DeclListNode): string[] {
+  return declaration.kind === "DeclList"
+    ? declaration.declarations.map((item) => item.name)
+    : [declaration.name];
 }
 
 /**
  * `type declarator ( "," declarator )*` without the final ';' (shared by
  * declarations and the init part of `for`). The current token is the type.
  */
-function parseDeclarators(state: ParserState): VarDeclNode | DeclListNode {
+function parseDeclarators(state: ParserState): Declarator | DeclListNode {
   const typeToken = state.peek();
   const varType = parseType(state);
   const declarations = [parseDeclarator(state, varType, typeToken)];
@@ -205,16 +338,20 @@ function parseDeclarators(state: ParserState): VarDeclNode | DeclListNode {
 
 /**
  * declarator → IDENTIFIER ( "=" expression )?
+ *            | IDENTIFIER "[" INT_LITERAL? "]" ( "=" "{" expression ( "," expression )* "}" )?
  * The first declarator is positioned at the type keyword (as in mini), the
  * others at their own name.
  */
-function parseDeclarator(state: ParserState, varType: TypeName, position: Token): VarDeclNode {
+function parseDeclarator(state: ParserState, varType: TypeName, position: Token): Declarator {
   return state.traced("declarator", () => {
     const nameToken = state.expect(
       "IDENTIFIER",
       SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
       `after type '${varType}'`,
     );
+    if (state.check("LBRACKET")) {
+      return parseArrayDeclarator(state, varType, nameToken, position);
+    }
     const initializer = state.match("ASSIGN") ? parseExpression(state) : null;
     return {
       kind: "VarDecl",
@@ -224,6 +361,57 @@ function parseDeclarator(state: ParserState, varType: TypeName, position: Token)
       line: position.line,
       column: position.column,
     };
+  });
+}
+
+/**
+ * The array part of a declarator, from '['. The size must be an integer
+ * literal (UNS001 otherwise); without a size, the initializer list gives it.
+ */
+function parseArrayDeclarator(
+  state: ParserState,
+  elementType: TypeName,
+  nameToken: Token,
+  position: Token,
+): ArrayDeclNode {
+  const name = nameToken.lexeme;
+  state.advance(); // "["
+  let size: number | null = null;
+  if (state.check("INT_LITERAL")) {
+    size = Number(state.advance().lexeme);
+  } else if (!state.check("RBRACKET")) {
+    throw state.unsupported("Variable-length arrays (the size must be an integer literal)");
+  }
+  state.expect("RBRACKET", SYN_MALFORMED_ARRAY, `to close the size of array '${name}'`);
+  if (state.check("LBRACKET")) {
+    throw state.unsupported("Multi-dimensional arrays");
+  }
+  const initializer = state.match("ASSIGN") ? parseInitializerList(state, name) : null;
+  if (size === null && initializer === null) {
+    const message = `Array '${name}' needs a size, e.g. ${name}[10], or an initializer list`;
+    throw state.errorAfterPrevious(SYN_MALFORMED_ARRAY, message);
+  }
+  return {
+    kind: "ArrayDecl",
+    elementType,
+    name,
+    size: size ?? initializer?.length ?? 0,
+    initializer,
+    line: position.line,
+    column: position.column,
+  };
+}
+
+/** initializerList → "{" expression ( "," expression )* "}" */
+function parseInitializerList(state: ParserState, name: string): ExpressionNode[] {
+  return state.traced("initializerList", () => {
+    state.expect("LBRACE", SYN_MALFORMED_ARRAY, `to start the initializer list of array '${name}'`);
+    const values = [parseExpression(state)];
+    while (state.match("COMMA")) {
+      values.push(parseExpression(state));
+    }
+    state.expect("RBRACE", SYN_MISSING_BRACE, `to close the initializer list of array '${name}'`);
+    return values;
   });
 }
 
@@ -290,7 +478,11 @@ export function parseExpressionStatement(state: ParserState): AssignNode | ExprS
 
 /** Wraps an expression used as a statement (see parseExpressionStatement). */
 function toStatement(expression: ExpressionNode, start: Token): AssignNode | ExprStmtNode {
-  if (expression.kind === "AssignExpr" && expression.operator === "=") {
+  if (
+    expression.kind === "AssignExpr" &&
+    expression.operator === "=" &&
+    expression.target.kind === "Identifier"
+  ) {
     const { target, value } = expression;
     return { kind: "Assign", name: target.name, value, line: target.line, column: target.column };
   }

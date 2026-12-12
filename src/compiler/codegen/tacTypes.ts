@@ -10,7 +10,7 @@
  * Every instruction records `sourceLine`, the line of the source statement or
  * expression it came from, so the UI can highlight that line.
  */
-import type { BinaryOperator, UnaryOperator } from "../ast/astTypes";
+import type { BinaryOperator, TypeName, UnaryOperator } from "../ast/astTypes";
 
 /** `target = source` */
 export interface TacAssign {
@@ -79,6 +79,81 @@ export interface TacPrint {
   sourceLine: number;
 }
 
+// -----------------------------------------------------------------------------
+// Functions and arrays (C, C++, Java)
+// -----------------------------------------------------------------------------
+
+/**
+ * `func name:` or `func name(a, b):`: start of a function body. When the
+ * function is called, argument i is stored in parameter `params[i]`.
+ */
+export interface TacFunctionBegin {
+  kind: "FunctionBegin";
+  name: string;
+  params: string[];
+  sourceLine: number;
+}
+
+/** `end func`: end of a function body; reaching it returns from a void function. */
+export interface TacFunctionEnd {
+  kind: "FunctionEnd";
+  name: string;
+  sourceLine: number;
+}
+
+/** `param x`: pass x as the next argument of the following `call`. */
+export interface TacParam {
+  kind: "Param";
+  value: string;
+  sourceLine: number;
+}
+
+/**
+ * `t = call f, n` (or `call f, n` when the result is not used): call f with
+ * the last n `param` values.
+ */
+export interface TacCall {
+  kind: "Call";
+  target: string | null;
+  callee: string;
+  argCount: number;
+  sourceLine: number;
+}
+
+/** `return x`, or `return` in a void function. */
+export interface TacReturn {
+  kind: "Return";
+  value: string | null;
+  sourceLine: number;
+}
+
+/** `array a[5]`: create array a with `size` elements, all 0 (or false). */
+export interface TacArrayDecl {
+  kind: "ArrayDecl";
+  array: string;
+  size: number;
+  elementType: TypeName;
+  sourceLine: number;
+}
+
+/** `t = a[i]`: array load. */
+export interface TacArrayLoad {
+  kind: "ArrayLoad";
+  target: string;
+  array: string;
+  index: string;
+  sourceLine: number;
+}
+
+/** `a[i] = x`: array store. */
+export interface TacArrayStore {
+  kind: "ArrayStore";
+  array: string;
+  index: string;
+  value: string;
+  sourceLine: number;
+}
+
 export type TacInstruction =
   | TacAssign
   | TacBinaryOp
@@ -87,4 +162,12 @@ export type TacInstruction =
   | TacGoto
   | TacIfFalseGoto
   | TacIfTrueGoto
-  | TacPrint;
+  | TacPrint
+  | TacFunctionBegin
+  | TacFunctionEnd
+  | TacParam
+  | TacCall
+  | TacReturn
+  | TacArrayDecl
+  | TacArrayLoad
+  | TacArrayStore;

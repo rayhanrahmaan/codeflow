@@ -11,8 +11,10 @@
  * Both counters start again from 1 for every compilation.
  *
  * C, C++ and Java (LanguageRules.extendedSyntax) add for, do-while,
- * break/continue, `++ --`, compound assignment, assignment expressions and
- * SHORT-CIRCUIT `&&`/`||` (the right side runs only when needed). Mini keeps
+ * break/continue, `++ --`, compound assignment, assignment expressions,
+ * SHORT-CIRCUIT `&&`/`||` (the right side runs only when needed), functions
+ * (`func f:` ... `end func`, `param`, `call`, `return`) and arrays
+ * (`array a[n]`, `t = a[i]`, `a[i] = x`). Mini keeps
  * its original code: `&&`/`||` are plain TAC operations there.
  *
  * Variable names: a variable keeps its source name, unless it shadows an
@@ -21,13 +23,17 @@
  */
 import {
   COMPOUND_OPERATORS,
+  type ArrayDeclNode,
   type AssignExprNode,
   type BinaryOpNode,
+  type CallNode,
   type DoWhileNode,
   type ExpressionNode,
   type ForNode,
+  type FunctionDeclNode,
   type IdentifierNode,
   type IfNode,
+  type IndexNode,
   type ProgramNode,
   type StatementNode,
   type UpdateExprNode,
@@ -177,7 +183,53 @@ class TacGenerator {
       case "Continue":
         this.emit({ kind: "Goto", label: this.currentLoop().continueLabel, sourceLine: node.line });
         return;
+      case "ArrayDecl":
+        return this.generateArrayDecl(node);
+      case "FunctionDecl":
+        return this.generateFunction(node);
+      case "Return": {
+        const value = node.value === null ? null : this.generateExpression(node.value);
+        this.emit({ kind: "Return", value, sourceLine: node.line });
+        return;
+      }
     }
+  }
+
+  /**
+   * int f(int a, int b) { S }     func f(a, b):
+   *                               code(S)
+   *                               end func
+   * The parameters and the body's top-level statements share one scope.
+   */
+  private generateFunction(node: FunctionDeclNode): void {
+    this.names.enterFunction();
+    const params = node.params.map((param) => this.names.declare(param.name));
+    this.emit({ kind: "FunctionBegin", name: node.name, params, sourceLine: node.line });
+    node.body.statements.forEach((statement) => this.generateStatement(statement));
+    this.emit({ kind: "FunctionEnd", name: node.name, sourceLine: node.body.endLine });
+    this.names.exitBlock();
+  }
+
+  /**
+   * int a[3] = {e0, e1};          code(e0); code(e1)
+   *                               array a[3]
+   *                               a[0] = te0
+   *                               a[1] = te1
+   */
+  private generateArrayDecl(node: ArrayDeclNode): void {
+    const values = (node.initializer ?? []).map((value) => this.generateExpression(value));
+    const array = this.names.declare(node.name);
+    const sourceLine = node.line;
+    this.emit({
+      kind: "ArrayDecl",
+      array,
+      size: node.size,
+      elementType: node.elementType,
+      sourceLine,
+    });
+    values.forEach((value, index) =>
+      this.emit({ kind: "ArrayStore", array, index: String(index), value, sourceLine }),
+    );
   }
 
   /**
@@ -185,8 +237,13 @@ class TacGenerator {
    * `x++;` and `++x;` both become just `x = x + 1` (no temporary).
    */
   private generateEffect(node: ExpressionNode): void {
-    if (node.kind === "UpdateExpr") {
-      this.emitIncrement(node);
+    if (node.kind === "UpdateExpr" && node.target.kind === "Identifier") {
+      this.emitIncrement(node, node.target);
+      return;
+    }
+    if (node.kind === "Call") {
+      const argCount = this.generateArguments(node);
+      this.emitCall(node, null, argCount);
       return;
     }
     this.generateExpression(node);
@@ -327,6 +384,14 @@ class TacGenerator {
         return this.generateAssignExpression(node);
       case "UpdateExpr":
         return this.generateUpdate(node);
+      case "Index":
+        return this.generateLoad(node);
+      case "Call": {
+        const argCount = this.generateArguments(node);
+        const target = this.newTemp();
+        this.emitCall(node, target, argCount);
+        return target;
+      }
       case "BoolLiteral":
         return node.value ? "true" : "false";
       case "Identifier":
@@ -393,8 +458,11 @@ class TacGenerator {
    * x += e    code(e); x = x + te        result: x   (same for -= *= /= %=)
    */
   private generateAssignExpression(node: AssignExprNode): string {
+    if (node.target.kind === "Index") {
+      return this.generateElementAssign(node, node.target);
+    }
     const value = this.generateExpression(node.value);
-    const target = this.names.nameOf(node.target.name);
+    const target = this.variable(node.target);
     const sourceLine = node.line;
     if (node.operator === "=") {
       this.emit({ kind: "Assign", target, source: value, sourceLine });
@@ -410,19 +478,23 @@ class TacGenerator {
    * x++   t = x; x = x + 1      result: t       (the old value)
    */
   private generateUpdate(node: UpdateExprNode): string {
+    const target = node.target;
+    if (target.kind === "Index") {
+      return this.generateElementUpdate(node, target);
+    }
     if (node.prefix) {
-      return this.emitIncrement(node);
+      return this.emitIncrement(node, target);
     }
     const old = this.newTemp();
-    const source = this.names.nameOf(node.target.name);
+    const source = this.variable(target);
     this.emit({ kind: "Assign", target: old, source, sourceLine: node.line });
-    this.emitIncrement(node);
+    this.emitIncrement(node, target);
     return old;
   }
 
   /** Emits `x = x + 1` (or `x = x - 1`) and returns x's TAC name. */
-  private emitIncrement(node: UpdateExprNode): string {
-    const name = this.variable(node.target);
+  private emitIncrement(node: UpdateExprNode, target: IdentifierNode): string {
+    const name = this.variable(target);
     const operator = node.operator === "++" ? "+" : "-";
     this.emit({
       kind: "BinaryOp",
@@ -433,6 +505,74 @@ class TacGenerator {
       sourceLine: node.line,
     });
     return name;
+  }
+
+  /** a[i]   code(i); t = a[ti]   result: t */
+  private generateLoad(node: IndexNode): string {
+    const array = this.variable(node.array);
+    const index = this.generateExpression(node.index);
+    const target = this.newTemp();
+    this.emit({ kind: "ArrayLoad", target, array, index, sourceLine: node.line });
+    return target;
+  }
+
+  /**
+   * a[i] = e     code(i); code(e); a[ti] = te                       result: te
+   * a[i] += e    code(i); t1 = a[ti]; code(e); t2 = t1 + te; a[ti] = t2   result: t2
+   * The index is evaluated once, before the value.
+   */
+  private generateElementAssign(node: AssignExprNode, target: IndexNode): string {
+    const array = this.variable(target.array);
+    const index = this.generateExpression(target.index);
+    const sourceLine = node.line;
+    if (node.operator === "=") {
+      const value = this.generateExpression(node.value);
+      this.emit({ kind: "ArrayStore", array, index, value, sourceLine });
+      return value;
+    }
+    const old = this.newTemp();
+    this.emit({ kind: "ArrayLoad", target: old, array, index, sourceLine });
+    const value = this.generateExpression(node.value);
+    const result = this.newTemp();
+    const operator = COMPOUND_OPERATORS[node.operator];
+    this.emit({ kind: "BinaryOp", target: result, left: old, operator, right: value, sourceLine });
+    this.emit({ kind: "ArrayStore", array, index, value: result, sourceLine });
+    return result;
+  }
+
+  /**
+   * a[i]++ / ++a[i]    code(i); t1 = a[ti]; t2 = t1 + 1; a[ti] = t2
+   * result: t1 (postfix, the old value) or t2 (prefix, the new value)
+   */
+  private generateElementUpdate(node: UpdateExprNode, target: IndexNode): string {
+    const array = this.variable(target.array);
+    const index = this.generateExpression(target.index);
+    const sourceLine = node.line;
+    const old = this.newTemp();
+    this.emit({ kind: "ArrayLoad", target: old, array, index, sourceLine });
+    const updated = this.newTemp();
+    const operator = node.operator === "++" ? "+" : "-";
+    this.emit({ kind: "BinaryOp", target: updated, left: old, operator, right: "1", sourceLine });
+    this.emit({ kind: "ArrayStore", array, index, value: updated, sourceLine });
+    return node.prefix ? updated : old;
+  }
+
+  /**
+   * f(e1, ..., en)     code(e1) ... code(en)
+   *                    param te1 ... param ten
+   *                    t = call f, n          (or `call f, n` when target is null)
+   * All arguments are evaluated BEFORE the first `param`, so a call inside an
+   * argument cannot mix its params with ours.
+   */
+  private generateArguments(node: CallNode): number {
+    const args = node.args.map((arg) => this.generateExpression(arg));
+    args.forEach((value) => this.emit({ kind: "Param", value, sourceLine: node.line }));
+    return args.length;
+  }
+
+  /** Emits the `call` of a call whose arguments were just passed. */
+  private emitCall(node: CallNode, target: string | null, argCount: number): void {
+    this.emit({ kind: "Call", target, callee: node.callee, argCount, sourceLine: node.line });
   }
 
   /** The TAC name of a variable use. */

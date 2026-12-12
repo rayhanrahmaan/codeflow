@@ -6,6 +6,14 @@ import {
   SEM_INVALID_ASSIGNMENT,
   SEM_INVALID_LOGICAL_OPERAND,
   SEM_JUMP_OUTSIDE_LOOP,
+  SEM_UNDEFINED_FUNCTION,
+  SEM_ARGUMENT_COUNT,
+  SEM_ARGUMENT_TYPE,
+  SEM_INVALID_RETURN,
+  SEM_MISSING_RETURN,
+  SEM_INVALID_ARRAY_USE,
+  SEM_NON_INTEGER_INDEX,
+  SEM_INDEX_OUT_OF_BOUNDS,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -37,6 +45,21 @@ export const SEMANTIC_EXPLANATIONS: Record<string, string> = {
   [SEMW_USED_BEFORE_ASSIGNMENT]:
     "No assignment to this variable appears earlier in the program, so its value may be undefined here.",
   [SEMW_DIVISION_BY_ZERO]: "Dividing by zero would fail when the program runs.",
+  [SEM_UNDEFINED_FUNCTION]:
+    "A function must be defined in the program before it can be called (above or below the call). Check the spelling of the name.",
+  [SEM_ARGUMENT_COUNT]: "A call must pass exactly one argument for each parameter of the function.",
+  [SEM_ARGUMENT_TYPE]:
+    "Each argument is assigned to its parameter, so it must follow the same rules as an assignment (e.g. int -> double is fine).",
+  [SEM_INVALID_RETURN]:
+    "A function returns a value of its declared return type; a void function returns nothing; return can only appear inside a function.",
+  [SEM_MISSING_RETURN]:
+    "Every path through a non-void function must end in a return statement, otherwise the caller would get no value.",
+  [SEM_INVALID_ARRAY_USE]:
+    "An array is used one element at a time, a[i]. It needs a positive size, at most that many initial values, and cannot be assigned, returned or passed as a whole.",
+  [SEM_NON_INTEGER_INDEX]:
+    "Array elements are numbered 0, 1, 2, ..., so the index must be a whole number (int or char).",
+  [SEM_INDEX_OUT_OF_BOUNDS]:
+    "An array of size n has elements 0 to n-1. This constant index is outside that range.",
   [SEM_JUMP_OUTSIDE_LOOP]:
     "'break' leaves the innermost loop and 'continue' starts its next iteration, so both must be inside a while, do-while or for loop.",
   [SEMW_NARROWING]:

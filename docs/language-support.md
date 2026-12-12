@@ -101,6 +101,10 @@ must be a variable or an array element.
   value parameters. Calls and recursion are supported.
 - Functions are declared at the top level (C, C++) or as `static` methods of `Main` (Java). A
   function may be called before its definition in the file.
+- A function has one scope for its parameters and the outer statements of its body, so a local
+  cannot redeclare a parameter. Code inside a function cannot see variables declared outside it.
+- The missing-return check is syntactic (like Java): `if` without `else` may fall through;
+  `while (true)` / `for (;;)` without `break` never ends.
 - Checks: calling an undefined function, wrong argument count, wrong argument type, `return`
   type mismatch, `return;` in a non-void function, a value returned from a `void` function, and a
   non-void function that can reach its end without `return`.
@@ -255,7 +259,20 @@ The VM in `src/compiler/vm/` runs the TAC of an error-free program.
 | SEMW04 | warning  | C, C++: a `float`/`double` value stored in an `int`/`char`/`bool` drops the fraction                 |
 | SEMW05 | warning  | Expression statement whose result is not used (`x + 1;`)                                             |
 
-New TAC instruction: `ifTrue t goto L` (do-while, short-circuit `||`).
+| SYN009 | syntax | A function defined inside another function or block |
+| SYN010 | syntax | Malformed array declaration or access: missing `]`, no size and no initializer, indexing a non-variable |
+| SEM009 | semantic | Call of an undefined function, or of a variable |
+| SEM010 | semantic | Wrong number of arguments |
+| SEM011 | semantic | Argument type does not fit the parameter |
+| SEM012 | semantic | Invalid `return`: outside a function, value in a `void` function, missing value, wrong type |
+| SEM013 | semantic | A non-void function can reach its end without `return` |
+| SEM014 | semantic | Invalid array use: whole array as a value, indexing a non-array, size ≤ 0, too many initial values |
+| SEM015 | semantic | Array index is not an integer |
+| SEM016 | semantic | Constant index out of bounds (`a[5]` with size 5, `a[-1]`) |
+
+New TAC instructions: `ifTrue t goto L` (do-while, short-circuit `||`); `func f(a, b):` …
+`end func`, `param x`, `t = call f, n` (or `call f, n`), `return x` / `return`, `array a[n]`,
+`t = a[i]`, `a[i] = x`. See [tac-spec.md](tac-spec.md).
 
 Later stages add their codes here (functions, arrays, I/O formats, entry point, runtime errors).
 
@@ -265,7 +282,7 @@ Later stages add their codes here (functions, arrays, I/O formats, entry point, 
 | ----- | --------------------------------------------------------------------------------------------------- | ------- |
 | 1     | `compile(source, language)`, this document                                                          | done    |
 | 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | done    |
-| 3     | Functions and arrays                                                                                | planned |
+| 3     | Functions and arrays                                                                                | done    |
 | 4     | TAC interpreter (VM), CLI `--run`                                                                   | planned |
 | 5     | C mode                                                                                              | planned |
 | 6     | C++ mode                                                                                            | planned |

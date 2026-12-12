@@ -27,6 +27,8 @@ export const STATEMENT_START_TOKENS: readonly TokenType[] = [
   "KW_DO",
   "KW_BREAK",
   "KW_CONTINUE",
+  "KW_VOID",
+  "KW_RETURN",
 ];
 
 /**

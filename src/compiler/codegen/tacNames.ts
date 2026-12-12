@@ -20,10 +20,12 @@ interface NameScope {
   id: number;
   /** Source name -> TAC name, for variables declared in this scope. */
   names: Map<string, string>;
+  /** True for a function scope: lookups stop here (no global variables). */
+  isFunction: boolean;
 }
 
 export class TacNameScopes {
-  private readonly stack: NameScope[] = [{ id: 0, names: new Map() }];
+  private readonly stack: NameScope[] = [{ id: 0, names: new Map(), isFunction: false }];
   private blockCount = 0;
   /** Every name a TAC variable already uses, plus every name declared in the source. */
   private readonly takenNames: Set<string>;
@@ -35,7 +37,17 @@ export class TacNameScopes {
   /** Called at the start of a Block, and of a `for` whose init declares variables. */
   enterBlock(): void {
     this.blockCount++;
-    this.stack.push({ id: this.blockCount, names: new Map() });
+    this.stack.push({ id: this.blockCount, names: new Map(), isFunction: false });
+  }
+
+  /**
+   * Called at the start of a function (C, C++, Java), like the symbol table's
+   * function scope: its names never shadow names outside the function.
+   * Close it with `exitBlock`.
+   */
+  enterFunction(): void {
+    this.blockCount++;
+    this.stack.push({ id: this.blockCount, names: new Map(), isFunction: true });
   }
 
   /** Called at the end of a Block. */
@@ -67,9 +79,13 @@ export class TacNameScopes {
   /** TAC name of a visible variable (innermost scope first), or null if none. */
   resolve(name: string): string | null {
     for (let index = this.stack.length - 1; index >= 0; index--) {
-      const tacName = this.stack[index].names.get(name);
+      const scope = this.stack[index];
+      const tacName = scope.names.get(name);
       if (tacName !== undefined) {
         return tacName;
+      }
+      if (scope.isFunction) {
+        return null;
       }
     }
     return null;
@@ -87,7 +103,12 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
   const visit = (node: StatementNode): void => {
     switch (node.kind) {
       case "VarDecl":
+      case "ArrayDecl":
         names.add(node.name);
+        return;
+      case "FunctionDecl":
+        node.params.forEach((param) => names.add(param.name));
+        node.body.statements.forEach(visit);
         return;
       case "Block":
         node.statements.forEach(visit);
@@ -112,6 +133,7 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
       case "ExprStmt":
       case "Break":
       case "Continue":
+      case "Return":
         return;
     }
   };

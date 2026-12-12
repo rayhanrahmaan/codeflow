@@ -7,6 +7,14 @@ import {
   SEM_INVALID_ASSIGNMENT,
   SEM_INVALID_LOGICAL_OPERAND,
   SEM_JUMP_OUTSIDE_LOOP,
+  SEM_UNDEFINED_FUNCTION,
+  SEM_ARGUMENT_COUNT,
+  SEM_ARGUMENT_TYPE,
+  SEM_INVALID_RETURN,
+  SEM_MISSING_RETURN,
+  SEM_INVALID_ARRAY_USE,
+  SEM_NON_INTEGER_INDEX,
+  SEM_INDEX_OUT_OF_BOUNDS,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -80,6 +88,46 @@ const EXTENDED_RULES: readonly RuleDefinition[] = [
     code: SEM_JUMP_OUTSIDE_LOOP,
     rule: "Loop control",
     description: "'break' and 'continue' appear only inside a loop.",
+  },
+  {
+    code: SEM_UNDEFINED_FUNCTION,
+    rule: "Defined functions",
+    description: "Every called function is defined.",
+  },
+  {
+    code: SEM_ARGUMENT_COUNT,
+    rule: "Argument count",
+    description: "Every call passes as many arguments as the function has parameters.",
+  },
+  {
+    code: SEM_ARGUMENT_TYPE,
+    rule: "Argument types",
+    description: "Every argument fits its parameter's type.",
+  },
+  {
+    code: SEM_INVALID_RETURN,
+    rule: "Return statements",
+    description: "Every return matches the function's return type.",
+  },
+  {
+    code: SEM_MISSING_RETURN,
+    rule: "Missing returns",
+    description: "Every non-void function returns a value on every path.",
+  },
+  {
+    code: SEM_INVALID_ARRAY_USE,
+    rule: "Array use",
+    description: "Arrays are indexed, sized and initialized correctly.",
+  },
+  {
+    code: SEM_NON_INTEGER_INDEX,
+    rule: "Integer indexes",
+    description: "Every array index is an integer.",
+  },
+  {
+    code: SEM_INDEX_OUT_OF_BOUNDS,
+    rule: "Constant index bounds",
+    description: "Every constant index is inside the array.",
   },
 ];
 

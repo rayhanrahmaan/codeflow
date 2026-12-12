@@ -272,7 +272,7 @@ describe("parser: C-family syntax errors and recovery", () => {
   it("names the C-family statements in SYN005 and recovers at the next statement", () => {
     const result = compile("int a;\n) a = 1;\nfor (;;) break;", "java");
     expect(result.syntaxErrors.map((error) => error.message)).toEqual([
-      "Unexpected ')': a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue' or '{'",
+      "Unexpected ')': a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue', 'return' or '{'",
     ]);
     expect(result.ast!.statements.map((statement) => statement.kind)).toEqual(["VarDecl", "For"]);
   });

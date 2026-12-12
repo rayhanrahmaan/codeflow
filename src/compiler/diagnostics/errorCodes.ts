@@ -25,6 +25,10 @@ export const SYN_CHAINED_RELATIONAL = "SYN006";
 export const SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT = "SYN007";
 /** C, C++, Java: the left side of `=`, `+=`, ... or the operand of `++`/`--` is not a variable. */
 export const SYN_INVALID_ASSIGNMENT_TARGET = "SYN008";
+/** C, C++, Java: a function definition inside another function or block. */
+export const SYN_NESTED_FUNCTION = "SYN009";
+/** C, C++, Java: a malformed array declaration or access (missing ']', missing size, ...). */
+export const SYN_MALFORMED_ARRAY = "SYN010";
 
 /**
  * Unsupported-feature error codes. Used when a program is valid in the real
@@ -44,6 +48,22 @@ export const SEM_NON_BOOL_CONDITION = "SEM006";
 export const SEM_INVALID_LOGICAL_OPERAND = "SEM007";
 /** C, C++, Java: `break` or `continue` outside a loop. */
 export const SEM_JUMP_OUTSIDE_LOOP = "SEM008";
+/** C, C++, Java: calling a function that is not defined (or a name that is not a function). */
+export const SEM_UNDEFINED_FUNCTION = "SEM009";
+/** C, C++, Java: a call passes more or fewer arguments than the function has parameters. */
+export const SEM_ARGUMENT_COUNT = "SEM010";
+/** C, C++, Java: an argument cannot be converted to its parameter's type. */
+export const SEM_ARGUMENT_TYPE = "SEM011";
+/** C, C++, Java: `return` outside a function, a value returned from a void function, a missing value, or a value of the wrong type. */
+export const SEM_INVALID_RETURN = "SEM012";
+/** C, C++, Java: a function that returns a value can reach the end of its body without `return`. */
+export const SEM_MISSING_RETURN = "SEM013";
+/** C, C++, Java: indexing a non-array, using a whole array as a value, a non-positive size, or too many initializers. */
+export const SEM_INVALID_ARRAY_USE = "SEM014";
+/** C, C++, Java: an array index must be an int (or char). */
+export const SEM_NON_INTEGER_INDEX = "SEM015";
+/** C, C++, Java: a literal index outside 0 .. size-1. */
+export const SEM_INDEX_OUT_OF_BOUNDS = "SEM016";
 
 /** Semantic (Phase 5) warning codes. Warnings never stop compilation. */
 export const SEMW_SHADOWING = "SEMW01";
@@ -70,6 +90,8 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SYN_CHAINED_RELATIONAL]: "Chained relational operators",
   [SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT]: "Malformed declaration or assignment",
   [SYN_INVALID_ASSIGNMENT_TARGET]: "Invalid assignment target",
+  [SYN_NESTED_FUNCTION]: "Function definition not at the top level",
+  [SYN_MALFORMED_ARRAY]: "Malformed array declaration or access",
   [UNS_UNSUPPORTED_FEATURE]: "Feature not supported in this compiler",
   [SEM_UNDECLARED]: "Undeclared variable",
   [SEM_REDECLARATION]: "Redeclaration in the same scope",
@@ -79,6 +101,14 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SEM_NON_BOOL_CONDITION]: "Non-boolean condition",
   [SEM_INVALID_LOGICAL_OPERAND]: "Invalid logical operand",
   [SEM_JUMP_OUTSIDE_LOOP]: "'break' or 'continue' outside a loop",
+  [SEM_UNDEFINED_FUNCTION]: "Call of an undefined function",
+  [SEM_ARGUMENT_COUNT]: "Wrong number of arguments",
+  [SEM_ARGUMENT_TYPE]: "Argument type mismatch",
+  [SEM_INVALID_RETURN]: "Invalid return",
+  [SEM_MISSING_RETURN]: "Missing return",
+  [SEM_INVALID_ARRAY_USE]: "Invalid array use",
+  [SEM_NON_INTEGER_INDEX]: "Array index is not an integer",
+  [SEM_INDEX_OUT_OF_BOUNDS]: "Constant index out of bounds",
   [SEMW_SHADOWING]: "Variable shadows an outer variable",
   [SEMW_USED_BEFORE_ASSIGNMENT]: "Variable used before assignment",
   [SEMW_DIVISION_BY_ZERO]: "Division by literal zero",

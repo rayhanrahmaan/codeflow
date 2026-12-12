@@ -13,6 +13,11 @@
  *
  * Scope numbering: the global scope is #0 at nesting level 0. Each `{ }` block
  * opens the next scope id (#1, #2, ...) at level = current depth.
+ *
+ * Functions (C, C++, Java): a function opens ONE scope that holds its
+ * parameters and the top-level statements of its body. A function scope is a
+ * lookup boundary: code inside a function cannot see variables declared
+ * outside it (global variables are not supported).
  */
 import type { TypeName } from "../ast/astTypes";
 
@@ -26,6 +31,16 @@ export interface SymbolEntry {
   columnDeclared: number;
   /** Id of the enclosing scope of the declaring scope (null for the global scope). */
   parentScopeId: number | null;
+  /** Number of elements, for an array (C, C++, Java). Absent for plain variables. */
+  arraySize?: number;
+  /** True for a function parameter (C, C++, Java). Absent otherwise. */
+  isParameter?: boolean;
+}
+
+/** Extra facts about a declaration that only arrays and parameters have. */
+export interface DeclareOptions {
+  arraySize?: number;
+  isParameter?: boolean;
 }
 
 /** One scope (global or block). */
@@ -38,6 +53,8 @@ interface Scope {
   closeLine: number | null;
   /** Variables of this scope, in declaration order (a Map keeps insertion order). */
   entries: Map<string, SymbolEntry>;
+  /** Set for the scope of a function (its parameters and body). */
+  functionName?: string;
 }
 
 /** Plain-data copy of one scope, for the UI and the CLI. */
@@ -48,6 +65,8 @@ export interface ScopeSnapshot {
   openLine: number;
   closeLine: number | null;
   entries: SymbolEntry[];
+  /** Set for the scope of a function (C, C++, Java). */
+  functionName?: string;
 }
 
 /** Plain-data copy of the whole table: every scope ever created, ordered by id. */
@@ -110,6 +129,16 @@ export class SymbolTable {
   }
 
   /**
+   * Opens the scope of function `name` (its parameters and body). Lookups
+   * from inside stop at this scope. Close it with `exitScope`.
+   */
+  enterFunctionScope(line: number, name: string): number {
+    const scope = this.openNewScope(line);
+    scope.functionName = name;
+    return scope.id;
+  }
+
+  /**
    * Closes the innermost block scope (called at '}'). Its variables become
    * invisible to `lookup`, but stay in the history for display and for
    * `findInClosedScopes`. The global scope can never be closed.
@@ -128,7 +157,13 @@ export class SymbolTable {
    * Rule: a name may be declared only once per scope (SEM002), but an inner
    * scope may reuse an outer name (shadowing).
    */
-  declare(name: string, type: TypeName, line: number, column: number): DeclareResult {
+  declare(
+    name: string,
+    type: TypeName,
+    line: number,
+    column: number,
+    options: DeclareOptions = {},
+  ): DeclareResult {
     const existing = this.lookupCurrentScope(name);
     if (existing !== null) {
       return { ok: false, existing };
@@ -143,6 +178,7 @@ export class SymbolTable {
       lineDeclared: line,
       columnDeclared: column,
       parentScopeId: scope.parentId,
+      ...options,
     };
     scope.entries.set(name, entry);
     return { ok: true, entry, shadowed };
@@ -152,12 +188,17 @@ export class SymbolTable {
    * Finds the variable a name refers to: search the open scopes from the
    * innermost to the global scope and return the FIRST match (so an inner
    * declaration hides an outer one). Returns null if the name is not visible.
+   * The search stops at the innermost function scope (no global variables).
    */
   lookup(name: string): SymbolEntry | null {
     for (let index = this.stack.length - 1; index >= 0; index--) {
-      const entry = this.stack[index].entries.get(name);
+      const scope = this.stack[index];
+      const entry = scope.entries.get(name);
       if (entry !== undefined) {
         return entry;
+      }
+      if (scope.functionName !== undefined) {
+        return null;
       }
     }
     return null;
@@ -196,6 +237,7 @@ export class SymbolTable {
         openLine: scope.openLine,
         closeLine: scope.closeLine,
         entries: [...scope.entries.values()].map((entry) => ({ ...entry })),
+        ...(scope.functionName === undefined ? {} : { functionName: scope.functionName }),
       })),
     };
   }

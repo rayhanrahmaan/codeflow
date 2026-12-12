@@ -18,6 +18,9 @@
  */
 export type TypeName = "int" | "float" | "bool" | "char" | "double";
 
+/** What a function returns: a value type, or `void` (nothing). */
+export type ReturnType = TypeName | "void";
+
 /** Binary operators, written exactly as in the source. */
 export type BinaryOperator =
   "+" | "-" | "*" | "/" | "%" | "<" | ">" | "<=" | ">=" | "==" | "!=" | "&&" | "||";
@@ -106,7 +109,49 @@ export interface PrintNode extends NodeBase {
  */
 export interface DeclListNode extends NodeBase {
   kind: "DeclList";
-  declarations: VarDeclNode[];
+  declarations: (VarDeclNode | ArrayDeclNode)[];
+}
+
+/**
+ * declarator → IDENTIFIER "[" INT_LITERAL? "]" ( "=" "{" expression ( "," expression )* "}" )?
+ * A one-dimensional array with a size known at compile time (C, C++, Java).
+ * `int a[] = {1, 2};` takes its size from the initializer.
+ */
+export interface ArrayDeclNode extends NodeBase {
+  kind: "ArrayDecl";
+  elementType: TypeName;
+  name: string;
+  size: number;
+  /** The initializer list, or null if there is none. */
+  initializer: ExpressionNode[] | null;
+}
+
+/** param → type IDENTIFIER. One parameter of a function, passed by value. */
+export interface ParamNode extends NodeBase {
+  kind: "Param";
+  paramType: TypeName;
+  name: string;
+}
+
+/**
+ * functionDef → ( type | "void" ) IDENTIFIER "(" params? ")" block
+ * params      → "void" | param ( "," param )*
+ * Only at the top level. Positioned at the return type; `endLine` is the
+ * line of the closing '}' of the body.
+ */
+export interface FunctionDeclNode extends NodeBase {
+  kind: "FunctionDecl";
+  returnType: ReturnType;
+  name: string;
+  params: ParamNode[];
+  body: BlockNode;
+  endLine: number;
+}
+
+/** returnStatement → "return" expression? ";" */
+export interface ReturnNode extends NodeBase {
+  kind: "Return";
+  value: ExpressionNode | null;
 }
 
 /**
@@ -119,7 +164,7 @@ export interface ExprStmtNode extends NodeBase {
 }
 
 /** The first part of a `for`: a declaration, an expression statement, or nothing. */
-export type ForInit = VarDeclNode | DeclListNode | AssignNode | ExprStmtNode;
+export type ForInit = VarDeclNode | ArrayDeclNode | DeclListNode | AssignNode | ExprStmtNode;
 
 /**
  * forStatement → "for" "(" forInit? ";" expression? ";" expression? ")" statement
@@ -165,7 +210,10 @@ export type StatementNode =
   | ForNode
   | DoWhileNode
   | BreakNode
-  | ContinueNode;
+  | ContinueNode
+  | ArrayDeclNode
+  | FunctionDeclNode
+  | ReturnNode;
 
 // -----------------------------------------------------------------------------
 // Expressions
@@ -227,8 +275,25 @@ export interface CharLiteralNode extends NodeBase {
 export interface AssignExprNode extends NodeBase {
   kind: "AssignExpr";
   operator: AssignOperator;
-  target: IdentifierNode;
+  target: AssignTarget;
   value: ExpressionNode;
+}
+
+/** What can be assigned or incremented: a variable or an array element. */
+export type AssignTarget = IdentifierNode | IndexNode;
+
+/** `array[index]`: one array element. Positioned at the array name. */
+export interface IndexNode extends NodeBase {
+  kind: "Index";
+  array: IdentifierNode;
+  index: ExpressionNode;
+}
+
+/** `name(arg, ...)`: a function call. Positioned at the function name. */
+export interface CallNode extends NodeBase {
+  kind: "Call";
+  callee: string;
+  args: ExpressionNode[];
 }
 
 /**
@@ -239,7 +304,7 @@ export interface UpdateExprNode extends NodeBase {
   kind: "UpdateExpr";
   operator: UpdateOperator;
   prefix: boolean;
-  target: IdentifierNode;
+  target: AssignTarget;
 }
 
 export type ExpressionNode =
@@ -251,7 +316,9 @@ export type ExpressionNode =
   | IdentifierNode
   | CharLiteralNode
   | AssignExprNode
-  | UpdateExprNode;
+  | UpdateExprNode
+  | IndexNode
+  | CallNode;
 
 /** Any AST node. */
-export type AstNode = ProgramNode | StatementNode | ExpressionNode;
+export type AstNode = ProgramNode | StatementNode | ExpressionNode | ParamNode;

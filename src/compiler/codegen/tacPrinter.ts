@@ -28,6 +28,26 @@ export function formatTacInstruction(instruction: TacInstruction): string {
       return `ifTrue ${instruction.condition} goto ${instruction.label}`;
     case "Print":
       return `print ${instruction.value}`;
+    case "FunctionBegin":
+      return instruction.params.length === 0
+        ? `func ${instruction.name}:`
+        : `func ${instruction.name}(${instruction.params.join(", ")}):`;
+    case "FunctionEnd":
+      return "end func";
+    case "Param":
+      return `param ${instruction.value}`;
+    case "Call": {
+      const call = `call ${instruction.callee}, ${instruction.argCount}`;
+      return instruction.target === null ? call : `${instruction.target} = ${call}`;
+    }
+    case "Return":
+      return instruction.value === null ? "return" : `return ${instruction.value}`;
+    case "ArrayDecl":
+      return `array ${instruction.array}[${instruction.size}]`;
+    case "ArrayLoad":
+      return `${instruction.target} = ${instruction.array}[${instruction.index}]`;
+    case "ArrayStore":
+      return `${instruction.array}[${instruction.index}] = ${instruction.value}`;
   }
 }
 

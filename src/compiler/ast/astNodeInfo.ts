@@ -5,7 +5,7 @@
  * The text printer, the DOT exporter and the UI tree serializer all use these
  * two functions, so every view shows the tree in exactly the same way.
  */
-import type { AstNode, ForNode } from "./astTypes";
+import type { AssignTarget, AstNode, ForNode } from "./astTypes";
 
 /** A child of a node, with the role it plays (null when the role is obvious). */
 export interface AstChild {
@@ -60,12 +60,36 @@ export function nodeLabel(node: AstNode): string {
     case "CharLiteral":
       return `CharLiteral ${node.raw}`;
     case "AssignExpr":
-      return `AssignExpr (${node.target.name} ${node.operator})`;
-    case "UpdateExpr":
+      return `AssignExpr (${targetLabel(node.target)} ${node.operator})`;
+    case "UpdateExpr": {
+      const target = targetLabel(node.target);
       return node.prefix
-        ? `UpdateExpr (${node.operator}${node.target.name})`
-        : `UpdateExpr (${node.target.name}${node.operator})`;
+        ? `UpdateExpr (${node.operator}${target})`
+        : `UpdateExpr (${target}${node.operator})`;
+    }
+    case "ArrayDecl":
+      return `ArrayDecl (${node.elementType} ${node.name}[${node.size}])`;
+    case "FunctionDecl":
+      return `FunctionDecl (${node.returnType} ${node.name})`;
+    case "Param":
+      return `Param (${node.paramType} ${node.name})`;
+    case "Return":
+      return "Return";
+    case "Call":
+      return `Call ${node.callee}`;
+    case "Index":
+      return `Index ${node.array.name}`;
   }
+}
+
+/** `x` for a variable, `a[]` for an array element (its index is shown as a child). */
+function targetLabel(target: AssignTarget): string {
+  return target.kind === "Identifier" ? target.name : `${target.array.name}[]`;
+}
+
+/** The "Target" child of an assignment or update, only for array elements. */
+function targetChildren(target: AssignTarget): AstChild[] {
+  return target.kind === "Index" ? [{ role: "Target", node: target }] : [];
 }
 
 /** The children of a node, in source order, each with its role. */
@@ -114,7 +138,22 @@ export function nodeChildren(node: AstNode): AstChild[] {
         { role: "Condition", node: node.condition },
       ];
     case "AssignExpr":
-      return [{ role: "Value", node: node.value }];
+      return [...targetChildren(node.target), { role: "Value", node: node.value }];
+    case "UpdateExpr":
+      return targetChildren(node.target);
+    case "ArrayDecl":
+      return (node.initializer ?? []).map((value, index) => ({ role: `[${index}]`, node: value }));
+    case "FunctionDecl":
+      return [
+        ...node.params.map((param) => ({ role: null, node: param })),
+        { role: "Body", node: node.body },
+      ];
+    case "Return":
+      return node.value === null ? [] : [{ role: "Value", node: node.value }];
+    case "Call":
+      return node.args.map((arg, index) => ({ role: `Arg ${index + 1}`, node: arg }));
+    case "Index":
+      return [{ role: "Index", node: node.index }];
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
@@ -122,7 +161,7 @@ export function nodeChildren(node: AstNode): AstChild[] {
     case "Identifier":
     case "Break":
     case "Continue":
-    case "UpdateExpr":
+    case "Param":
       return [];
   }
 }
@@ -155,6 +194,9 @@ export function showsLineTag(node: AstNode): boolean {
     case "DoWhile":
     case "Break":
     case "Continue":
+    case "ArrayDecl":
+    case "FunctionDecl":
+    case "Return":
       return true;
     default:
       return false;

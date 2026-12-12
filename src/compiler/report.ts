@@ -7,6 +7,7 @@
  */
 import { printAst } from "./ast/astPrinter";
 import { formatTacInstruction } from "./codegen/tacPrinter";
+import type { TacInstruction } from "./codegen/tacTypes";
 import { formatDiagnostic, type Diagnostic } from "./diagnostics/diagnostic";
 import { allErrors, PHASE_NAMES, type CompilationResult, type PhaseNumber } from "./pipeline";
 
@@ -91,13 +92,13 @@ function symbolTableSection(result: CompilationResult): string {
       scope.closeLine === null
         ? `from line ${scope.openLine}`
         : `lines ${scope.openLine}-${scope.closeLine}`;
-    const kind = scope.id === 0 ? "global" : "block";
+    const kind = scopeKind(scope.id, scope.functionName);
     return `Scope #${scope.id} (${kind}, level ${scope.level}, parent ${parent}, ${lines}): ${scope.entries.length} variable(s)`;
   });
   const rows = scopes.flatMap((scope) =>
     scope.entries.map((entry) => [
       entry.name,
-      entry.type,
+      entry.arraySize === undefined ? entry.type : `${entry.type}[${entry.arraySize}]`,
       String(entry.scopeId),
       String(entry.nestingLevel),
       entry.parentScopeId === null ? "-" : String(entry.parentScopeId),
@@ -111,7 +112,26 @@ function symbolTableSection(result: CompilationResult): string {
           ["Name", "Type", "Scope ID", "Nesting Level", "Parent Scope", "Line Declared"],
           rows,
         );
-  return [heading("Phase 4: Symbol Table"), ...scopeLines, "", table].join("\n");
+  const sections = [heading("Phase 4: Symbol Table"), ...scopeLines, "", table];
+  return [...sections, ...functionLines(result)].join("\n");
+}
+
+/** "global", "block", or "function main" for a scope in the report. */
+function scopeKind(id: number, functionName: string | undefined): string {
+  if (id === 0) return "global";
+  return functionName === undefined ? "block" : `function ${functionName}`;
+}
+
+/** The function table (C, C++, Java), or nothing when there are no functions. */
+function functionLines(result: CompilationResult): string[] {
+  if (result.functions.length === 0) return [];
+  const rows = result.functions.map((fn) => [
+    fn.name,
+    fn.returnType,
+    fn.params.map((param) => `${param.type} ${param.name}`).join(", ") || "(none)",
+    String(fn.lineDeclared),
+  ]);
+  return ["", "Functions:", formatTable(["Name", "Returns", "Parameters", "Line Declared"], rows)];
 }
 
 function semanticSection(result: CompilationResult): string {
@@ -132,6 +152,9 @@ function semanticSection(result: CompilationResult): string {
   ].join("\n");
 }
 
+/** TAC instructions printed at column 0: labels and function boundaries. */
+const UNINDENTED_TAC: readonly TacInstruction["kind"][] = ["Label", "FunctionBegin", "FunctionEnd"];
+
 function tacSection(result: CompilationResult): string {
   const title = heading("Phase 6: Three-Address Code");
   if (result.tac === null) {
@@ -143,7 +166,7 @@ function tacSection(result: CompilationResult): string {
   const lines = result.tac.map((instruction, index) => {
     const number = String(index + 1).padStart(3, "0");
     const text = formatTacInstruction(instruction);
-    const indented = instruction.kind === "Label" ? text : `    ${text}`;
+    const indented = UNINDENTED_TAC.includes(instruction.kind) ? text : `    ${text}`;
     return `${number}  ${indented.padEnd(28)} ; line ${instruction.sourceLine}`;
   });
   return `${title}\n${lines.join("\n")}`;

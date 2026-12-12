@@ -23,6 +23,7 @@ import type { ParseTraceEntry } from "./parser/parseTrace";
 import { parse } from "./parser/parser";
 import { buildChecklist, type SemanticCheck } from "./semantic/checklist";
 import { analyze } from "./semantic/semanticAnalyzer";
+import type { FunctionEntry } from "./symbolTable/functionTable";
 import type { SymbolTableSnapshot } from "./symbolTable/symbolTable";
 
 /** The six phases, numbered as in the lab manual. */
@@ -45,6 +46,8 @@ export interface CompilationResult {
   ast: ProgramNode | null;
   // Phase 4: every scope ever created, including closed ones
   symbolTable: SymbolTableSnapshot;
+  /** The function table (C, C++, Java); empty in mini. */
+  functions: FunctionEntry[];
   // Phase 5
   semanticErrors: Diagnostic[];
   semanticWarnings: Diagnostic[];
@@ -124,6 +127,7 @@ export function compile(source: string, language: Language = DEFAULT_LANGUAGE): 
     syntaxErrors,
     ast: parseResult.ast,
     symbolTable: semanticResult.symbolTable,
+    functions: semanticResult.functions,
     semanticErrors,
     semanticWarnings: semanticResult.warnings,
     checklist: buildChecklist(semanticErrors, language),

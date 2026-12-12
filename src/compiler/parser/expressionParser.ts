@@ -18,15 +18,17 @@
  */
 import type {
   AssignOperator,
+  AssignTarget,
   BinaryOperator,
+  CallNode,
   ExpressionNode,
-  IdentifierNode,
   UpdateOperator,
 } from "../ast/astTypes";
 import {
   SYN_CHAINED_RELATIONAL,
   SYN_EXPECTED_EXPRESSION,
   SYN_INVALID_ASSIGNMENT_TARGET,
+  SYN_MALFORMED_ARRAY,
   SYN_MISSING_PAREN,
 } from "../diagnostics/errorCodes";
 import { charLiteralValue } from "../lexer/characters";
@@ -86,11 +88,12 @@ export function parseAssignExpr(state: ParserState): ExpressionNode {
 }
 
 /**
- * Checks that `node` is a plain variable, the only thing that can be assigned
- * or incremented. Otherwise reports SYN008 at the current token and throws.
+ * Checks that `node` is a variable or an array element, the only things that
+ * can be assigned or incremented. Otherwise reports SYN008 at the current
+ * token and throws.
  */
-function requireVariable(state: ParserState, node: ExpressionNode, what: string): IdentifierNode {
-  if (node.kind === "Identifier") {
+function requireVariable(state: ParserState, node: ExpressionNode, what: string): AssignTarget {
+  if (node.kind === "Identifier" || node.kind === "Index") {
     return node;
   }
   throw state.errorAtCurrent(
@@ -238,11 +241,18 @@ export function parseUnary(state: ParserState): ExpressionNode {
   });
 }
 
-/** postfix → primary ( "++" | "--" )*   (C, C++, Java) */
+/**
+ * postfix → primary ( "[" expression "]" | "++" | "--" )*   (C, C++, Java)
+ * Only an array variable can be indexed, and only once (one dimension).
+ */
 export function parsePostfix(state: ParserState): ExpressionNode {
   return state.traced("postfix", () => {
     let node = parsePrimary(state);
-    while (state.checkAny(["INCREMENT", "DECREMENT"])) {
+    while (state.checkAny(["INCREMENT", "DECREMENT", "LBRACKET"])) {
+      if (state.check("LBRACKET")) {
+        node = parseIndex(state, node);
+        continue;
+      }
       const target = requireVariable(state, node, `the operand of '${state.peek().lexeme}'`);
       const operator = state.advance();
       node = makeUpdate(operator, target, false);
@@ -251,8 +261,40 @@ export function parsePostfix(state: ParserState): ExpressionNode {
   });
 }
 
+/** `array "[" expression "]"`, after `array` was parsed. The current token is '['. */
+function parseIndex(state: ParserState, array: ExpressionNode): ExpressionNode {
+  if (array.kind === "Index") {
+    throw state.unsupported("Multi-dimensional arrays");
+  }
+  if (array.kind !== "Identifier") {
+    throw state.errorAtCurrent(
+      SYN_MALFORMED_ARRAY,
+      "Only an array variable can be indexed with '[ ]'",
+    );
+  }
+  state.advance(); // "["
+  const index = parseExpression(state);
+  state.expect("RBRACKET", SYN_MALFORMED_ARRAY, `to close the index of '${array.name}'`);
+  return { kind: "Index", array, index, line: array.line, column: array.column };
+}
+
+/** call → IDENTIFIER "(" ( expression ( "," expression )* )? ")"   (current token is '(') */
+function parseCall(state: ParserState, name: Token): CallNode {
+  return state.traced("call", () => {
+    state.advance(); // "("
+    const args: ExpressionNode[] = [];
+    if (!state.check("RPAREN")) {
+      do {
+        args.push(parseExpression(state));
+      } while (state.match("COMMA"));
+    }
+    state.expect("RPAREN", SYN_MISSING_PAREN, `to close the call of '${name.lexeme}'`);
+    return { kind: "Call", callee: name.lexeme, args, line: name.line, column: name.column };
+  });
+}
+
 /** Builds an UpdateExpr node (`++x`, `x--`, ...), positioned at the operator. */
-function makeUpdate(operator: Token, target: IdentifierNode, prefix: boolean): ExpressionNode {
+function makeUpdate(operator: Token, target: AssignTarget, prefix: boolean): ExpressionNode {
   const symbol: UpdateOperator = operator.type === "INCREMENT" ? "++" : "--";
   return {
     kind: "UpdateExpr",
@@ -267,7 +309,7 @@ function makeUpdate(operator: Token, target: IdentifierNode, prefix: boolean): E
 /**
  * primary → INT_LITERAL | FLOAT_LITERAL | "true" | "false"
  *         | IDENTIFIER | "(" expression ")"
- *         | CHAR_LITERAL                       (C, C++, Java)
+ *         | CHAR_LITERAL | call                (C, C++, Java)
  *
  * Parentheses only group: the inner expression is returned directly, so no
  * node is created for them.
@@ -301,6 +343,9 @@ export function parsePrimary(state: ParserState): ExpressionNode {
         };
       case "IDENTIFIER":
         state.advance();
+        if (state.rules.extendedSyntax && state.check("LPAREN")) {
+          return parseCall(state, token);
+        }
         return { kind: "Identifier", name: token.lexeme, ...position };
       case "LPAREN": {
         state.advance();
