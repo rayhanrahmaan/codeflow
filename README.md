@@ -16,7 +16,7 @@
 **Compiler Construction Lab, Metropolitan University, Bangladesh**. It compiles and runs a
 practical subset of **C**, **C++** and **Java**, and the lab's own **mini-language**.
 
-**Live demo:** deployed on Vercel.
+**Live demo:** <https://codeflow-lab.vercel.app>
 
 You pick a language, type a program on the left and press **Run**. Every compiler phase is shown
 on the right, and every token, tree node, symbol, diagnostic and TAC instruction is linked back to
