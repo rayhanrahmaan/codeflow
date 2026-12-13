@@ -5,6 +5,10 @@ Code: [`src/compiler/codegen/tacTypes.ts`](../src/compiler/codegen/tacTypes.ts),
 [`tacPrinter.ts`](../src/compiler/codegen/tacPrinter.ts)
 Tests: [`tests/unit/codegen.test.ts`](../tests/unit/codegen.test.ts)
 
+> **Scope.** This document covers the **mini** instructions. Functions (`func`, `param`,
+> `call`, `return`), arrays, `read` and formatted `print` for C, C++ and Java, and the VM that
+> runs the TAC, are in [language-support.md](language-support.md) sections 8 and 9.
+
 Three-address code is a simple intermediate representation. Each instruction has **at most one
 operator** and **at most three addresses** (names). Complex expressions are broken into steps,
 and each intermediate result is stored in a compiler-generated **temporary** (`t1`, `t2`, …).

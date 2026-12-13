@@ -4,6 +4,10 @@ Code: [`src/compiler/lexer/lexer.ts`](../src/compiler/lexer/lexer.ts),
 [`src/compiler/lexer/tokenTypes.ts`](../src/compiler/lexer/tokenTypes.ts)
 Tests: [`tests/unit/lexer.test.ts`](../tests/unit/lexer.test.ts)
 
+> **Scope.** This document describes the **mini** mode. The C, C++ and Java modes use the same
+> DFA with more keywords and tokens (`char` and string literals, `++`, `+=`, `[ ]`, `#include`,
+> `<<`, `::`, `.`); see [language-support.md](language-support.md).
+
 The lexer reads the source **one character at a time** and groups the characters into tokens.
 It does not use regular expressions or a lexer generator (Flex/Lex). Each state of the
 deterministic finite automaton (DFA) below is a branch or a helper method in `lexer.ts`.

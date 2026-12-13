@@ -27,6 +27,12 @@ Each answer points to the file or document that backs it up.
    turns red. Fix it and the TAC card turns green again.
 10. **CLI** (optional): `npm run compile -- examples/errors_demo.mini` prints one error of each
     kind and exits with code 1.
+11. **Other languages.** Click **C++** in the language switch: "Hello, World!" loads in
+    `main.cpp`. Pick "Factorial" and press **Run**: the Output panel prints `1! = 1` to `6! = 720`.
+    Open the TAC tab and show `func fact(n):`, `param`, `t3 = call fact, 1` and `return t4`.
+12. **Input.** Click **Java**, pick "Two-number input", change the stdin box to `5 7` and press
+    **Run**: `5 + 7 = 12`. Then pick "Not supported": every feature outside the subset is one
+    clear `UNS001` error.
 
 ## 2. General questions
 
@@ -182,13 +188,53 @@ type error has no correct instruction.
 
 ## 9. Engineering questions
 
-**Q: How do you know it works?** 300 automated tests, including golden tests: 19 programs
-whose full output is stored in `.expected.txt` files. Coverage of the compiler is about 99%;
-CI fails below 90%.
+**Q: How do you know it works?** 777 automated tests, including golden tests: 19 mini
+programs and 27 C, C++ and Java programs whose full report (and program output) is stored in
+`.expected.txt` files. Coverage of the compiler is about 99%; CI fails below 90%.
 
 **Q: Why TypeScript and a browser app?** One language for compiler and UI, instant feedback
 while typing, and free hosting on GitHub Pages. Strict mode and discriminated unions catch
 missing cases at compile time.
 
 **Q: What would you add next?** Code generation to a stack machine or assembly, constant
-folding and dead-code elimination on the TAC, and an interpreter that runs the TAC.
+folding and dead-code elimination on the TAC, and more of each language (strings,
+`switch`, two-dimensional arrays).
+
+## 10. Language modes and running programs ([language-support.md](language-support.md))
+
+**Q: Does CodeFlow compile real C, C++ and Java?**
+A practical **subset** of each: variables, arithmetic, conditions, loops, functions,
+recursion, one-dimensional arrays, and console input and output. It is not a replacement for
+`gcc`, `g++` or `javac`. A feature outside the subset gives error `UNS001` "... is not supported
+in this compiler (C mode)", never a wrong result.
+
+**Q: Did you write four compilers?**
+No. One lexer, parser, semantic analyzer, TAC generator and VM serve all four modes. The
+differences are flags in one `LanguageRules` record per mode (`src/compiler/language.ts`), such
+as `io: "printf" | "stream" | "println"` or `requiresMain`. Each language's special syntax has a
+small parser file (`ioParser.ts`, `streamParser.ts`, `javaParser.ts`) that builds the **same**
+AST nodes: `cout << a << endl;` and `System.out.println(a);` both become an `Output` node.
+
+**Q: Did adding C, C++ and Java change the mini-language?**
+No. Mini keeps its keyword table and grammar, and every mini golden file is unchanged. In mini,
+`for` is still an ordinary identifier.
+
+**Q: How does Run work? Do you call gcc or a server?**
+No server and no external compiler. The VM in `src/compiler/vm/` executes the TAC list one
+instruction at a time, with a call stack for functions. Input comes from the stdin box. It stops
+with a runtime error on division by zero, an index out of bounds, missing or invalid input, or
+after 1,000,000 instructions, so an infinite loop cannot freeze the page.
+
+**Q: Show the TAC of a function call.**
+`n * fact(n - 1)` → `t2 = n - 1`, `param t2`, `t3 = call fact, 1`, `t4 = n * t3`,
+`return t4`. A function is a `func fact(n):` … `end func` block.
+
+**Q: Why does `int x = 2.5;` give a warning in C but an error in Java?**
+The rules follow each language. C and C++ allow narrowing and drop the fraction (warning
+`SEMW04`); Java forbids it without a cast (`SEM005`). Likewise `if (n)` is fine in C and an
+error in Java, which needs a `boolean` condition.
+
+**Q: How does the editor highlight C++ or Java?**
+With our own lexer in that mode: `tokenize(text, language)`. Words like `class` or `using` are
+identifiers to the lexer and keywords to the parser; a display-only list in the compiler
+(`CONTEXTUAL_KEYWORDS`) lets the editor color them as keywords.

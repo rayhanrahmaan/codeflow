@@ -6,29 +6,34 @@ consistent with the code. Target length: about 15–25 pages including figures.
 
 ## Front matter
 
-- Title page: project title, course (Compiler Construction Lab), Metropolitan University,
+- Title page: project title (CodeFlow), course (Compiler Construction Lab), Metropolitan University,
   team members with IDs, instructor, submission date.
-- Abstract (150–200 words): what was built, the six phases, hand-written techniques, the web
-  visualizer, test results.
+- Abstract (150–200 words): what was built, the six phases, the four language modes, the TAC
+  interpreter, hand-written techniques, the web visualizer, test results.
 - Table of contents, list of figures and tables.
 
 ## 1. Introduction
 
 - Purpose of a compiler front-end; why visualizing the phases helps learning.
 - Objectives of the project (from the lab manual).
-- Constraints: fixed language, no lexer/parser generators, hand-written phases.
+- Constraints: fixed mini-language, practical subsets of C, C++ and Java, no lexer/parser
+  generators, hand-written phases, no backend.
 - Contributions in one bullet list.
 
-## 2. The source language
+## 2. The source languages
 
-- Data types, statements, operators, comments (README "The language").
-- The full EBNF grammar ([grammar.md](grammar.md) section 1).
-- Precedence and associativity table ([grammar.md](grammar.md) section 3).
+- Mini: data types, statements, operators, comments; the full EBNF grammar
+  ([grammar.md](grammar.md) section 1); precedence and associativity
+  ([grammar.md](grammar.md) section 3).
+- C, C++ and Java subsets: shared core, per-language I/O and entry point, type-rule
+  differences, what is not supported and why ([language-support.md](language-support.md)
+  sections 3–7).
 
 ## 3. System architecture
 
 - Pipeline diagram and the `CompilationResult` ([architecture.md](architecture.md) sections 1–2).
 - Three layers: compiler, front ends (web UI, CLI), tests.
+- One compiler for four modes: `LanguageRules` ([architecture.md](architecture.md) section 2.1).
 - Technology choices and reasons ([architecture.md](architecture.md) section 5).
 
 ## 4. Design and implementation of each phase
@@ -43,12 +48,15 @@ example, and a screenshot of its panel.
 | 4.3 | Abstract syntax tree | node kinds, tree for the manual sample, DOT export (`ast.dot` rendered with Graphviz) |
 | 4.4 | Symbol table | scope stack, entry fields, scope history, SEM001 vs SEM003 ([type-rules.md](type-rules.md) section 4) |
 | 4.5 | Semantic analysis | expression typing table, assignment compatibility, `"error"` type ([type-rules.md](type-rules.md)) |
-| 4.6 | Intermediate code (TAC) | instruction set, translation schemes, temporaries and labels, shadowed names ([tac-spec.md](tac-spec.md)) |
+| 4.6 | Intermediate code (TAC) | instruction set, translation schemes, temporaries and labels, shadowed names ([tac-spec.md](tac-spec.md)); functions, arrays and I/O ([language-support.md](language-support.md) section 9) |
+| 4.7 | Running the TAC | the virtual machine, input, output formats, runtime errors and limits ([architecture.md](architecture.md) section 2.2, [language-support.md](language-support.md) section 8) |
 
 ## 5. Error handling
 
 - One `Diagnostic` format for all phases: `[Line L:C] <Phase> <Severity> CODE: message`.
-- Table of all error and warning codes (LEX001–005, SYN001–007, SEM001–007, SEMW01–03).
+- Table of all error and warning codes: mini (LEX001–005, SYN001–007, SEM001–007,
+  SEMW01–03) and language modes (UNS001, LEX006–007, SYN008–013, SEM008–020, SEMW04–05;
+  [language-support.md](language-support.md) section 9).
 - How cascades are prevented in each phase (ERROR tokens, panic mode, `"error"` type).
 - Example: `examples/errors_demo.mini` with its four diagnostics.
 
@@ -57,21 +65,24 @@ example, and a screenshot of its panel.
 - Screenshot of the full dashboard (dark and light theme).
 - Editor highlighting driven by our own lexer; cross-highlighting between panels and source.
 - Pipeline bar and walkthrough; one screenshot per phase panel.
+- Language switch, Run, stdin box and Output panel (one screenshot per language).
 - Usability: keyboard shortcuts, accessibility (contrast, focus rings, reduced motion).
 
 ## 7. Testing and results
 
 - Test strategy table ([architecture.md](architecture.md) section 4).
-- Golden tests: list the 19 programs in `tests/programs/` and what each checks.
+- Golden tests: the 19 mini programs in `tests/programs/` and the 27 C, C++ and Java programs
+  in `tests/programs/{c,cpp,java}/` ([language-support.md](language-support.md) section 10).
 - Results: number of tests passing, coverage summary (`npm run coverage`).
 - Manual test cases from the lab manual (Section 4.6 and 5.5) with expected vs. actual output.
 
 ## 8. Discussion
 
-- Limitations: fixed language, no code generation to machine code, no optimization.
+- Limitations: subsets only (no strings, pointers, objects, `switch`), no code generation to
+  machine code, no optimization; the VM's documented differences from real C and Java.
 - Problems met and how they were solved (for example the missing-`;` cascade, column counting
   with emoji, shadowed names in TAC).
-- Future work: optimization passes on TAC, a TAC interpreter, target code generation.
+- Future work: optimization passes on TAC, target code generation, more of each language.
 
 ## 9. Conclusion
 

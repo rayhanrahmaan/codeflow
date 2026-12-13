@@ -3,6 +3,10 @@
 Code: [`src/compiler/parser/`](../src/compiler/parser/)
 Tests: [`tests/unit/parser.test.ts`](../tests/unit/parser.test.ts)
 
+> **Scope.** This grammar is the **mini** mode, fixed by the lab manual. The C, C++ and Java
+> modes extend it (functions, arrays, `for`, `do`, I/O statements, `class Main`); see
+> [language-support.md](language-support.md).
+
 The parser is a **hand-written recursive-descent parser**. Each grammar rule below has one
 TypeScript function with the same name (`statement` → `parseStatement`, `logicalOr` →
 `parseLogicalOr`, …). No parser generator (Bison/Yacc/ANTLR) is used.

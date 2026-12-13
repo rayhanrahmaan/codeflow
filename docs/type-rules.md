@@ -5,6 +5,10 @@ as pure functions), [`semanticAnalyzer.ts`](../src/compiler/semantic/semanticAna
 tree walk), [`checklist.ts`](../src/compiler/semantic/checklist.ts) (the UI checklist).
 Tests: [`tests/unit/semantic.test.ts`](../tests/unit/semantic.test.ts)
 
+> **Scope.** These are the **mini** rules. The C, C++ and Java rules (more types, functions,
+> arrays, SEM008-SEM020, SEMW04-SEMW05) are in [language-support.md](language-support.md)
+> sections 3.6 and 9.
+
 The language has three types: `int`, `float`, `bool`. `int` and `float` are **numeric**.
 
 ## 1. Expression types

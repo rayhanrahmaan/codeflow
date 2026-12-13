@@ -1,6 +1,6 @@
 # Language Support
 
-This compiler accepts four **language modes**: `mini`, `c`, `cpp` and `java`.
+CodeFlow accepts four **language modes**: `mini`, `c`, `cpp` and `java`.
 
 The C, C++ and Java modes are a **practical subset** of each language. They are not the full
 language, and they are not a replacement for `gcc`, `g++` or `javac`. The subset is big enough to
@@ -18,8 +18,6 @@ message that names the feature and the language, for example:
 [Line 3:5] Syntax Error UNS001: Pointers are not supported in this compiler (C mode)
 ```
 
-> **Build status.** Language modes are added in stages; section 10 shows which parts exist now.
-
 ## 1. Choosing a mode
 
 | Mode | `compile()` argument | Editor tab     | CLI file extensions   |
@@ -34,7 +32,10 @@ compile(source); // mini, exactly as before language modes existed
 compile(source, "cpp"); // C++ subset
 ```
 
-The CLI picks the mode from the file extension (`npm run compile -- examples/main.c`). An unknown
+In the web app, the **Mini | C | C++ | Java** switch in the header picks the mode. The editor tab,
+the highlighting (our own lexer in that mode) and the sample list follow the switch.
+
+The CLI picks the mode from the file extension (`npm run compile -- main.c`). An unknown
 extension is compiled as mini.
 
 ## 2. Mini mode
@@ -367,16 +368,28 @@ in C++'s default format": `cout << "a=" << a << endl;` gives `print "a=%v\n", a`
 `int n = sc.nextInt();` gives `read t1` and `n = t1`. `a.length` is the array's size as a
 constant. Java's class has no code of its own; its methods become `func` blocks. See [tac-spec.md](tac-spec.md).
 
-## 10. Build status
+## 10. Example programs
 
-| Stage | Content                                                                                             | Status  |
-| ----- | --------------------------------------------------------------------------------------------------- | ------- |
-| 1     | `compile(source, language)`, this document                                                          | done    |
-| 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | done    |
-| 3     | Functions and arrays                                                                                | done    |
-| 4     | TAC interpreter (VM), CLI `--run`                                                                   | done    |
-| 5     | C mode                                                                                              | done    |
-| 6     | C++ mode                                                                                            | done    |
-| 7     | Java mode                                                                                           | done    |
-| 8     | UI: language switch, Run, stdin, Output panel                                                       | done    |
-| 9     | Docs                                                                                                | planned |
+Every C, C++ and Java program below is a golden test in `tests/programs/<mode>/`: its
+`.expected.txt` holds the full compiler report and, for a valid program, its output. Programs
+that read input have a `.stdin.txt`. The web app offers the same files as samples of each mode,
+and fills the stdin box from `.stdin.txt`.
+
+| Sample                 | C                            | C++                                  | Java                            |
+| ---------------------- | ---------------------------- | ------------------------------------ | ------------------------------- |
+| Hello, World!          | `valid_hello.c`              | `valid_hello.cpp`                    | `valid_hello.java`              |
+| Factorial (recursion)  | `valid_factorial.c`          | `valid_factorial.cpp`                | `valid_factorial.java`          |
+| Array sum              | `valid_array_sum.c`          | `valid_array_sum.cpp`                | `valid_array_sum.java`          |
+| Nested loops           | `valid_nested_loops.c`       | `valid_nested_loops.cpp`             | `valid_nested_loops.java`       |
+| Two-number input       | `valid_input_sum.c`          | `valid_input_sum.cpp`                | `valid_input_sum.java`          |
+| Extra program          | `valid_primes.c`             | `valid_averages.cpp` (`std::` names) | `valid_grades.java`             |
+| Syntax error           | `syn_missing_semicolon.c`    | `syn_missing_semicolon.cpp`          | `syn_missing_semicolon.java`    |
+| Semantic errors        | `sem_format_errors.c`        | `sem_stream_errors.cpp`              | `sem_type_errors.java`          |
+| Not supported (UNS001) | `uns_unsupported_features.c` | `uns_unsupported_features.cpp`       | `uns_unsupported_features.java` |
+
+```
+npm run compile -- tests/programs/cpp/valid_input_sum.cpp --run --stdin "12 30"
+```
+
+After an intended change to the output, `npm run golden` rewrites the `.expected.txt` files;
+review the diff before committing.
