@@ -151,6 +151,38 @@ export const KEYWORDS_BY_LANGUAGE: Record<Language, ReadonlyMap<string, TokenTyp
   java: new Map<string, TokenType>([...C_FAMILY_KEYWORDS, ["boolean", "KW_BOOL"]]),
 };
 
+/**
+ * Contextual keywords: words that the PARSER recognises by spelling but the
+ * lexer leaves as IDENTIFIER tokens (so `class` stays a legal variable name
+ * in C, and the token table matches the language's own lexer). Used only
+ * for display, e.g. editor highlighting. `import` is written as a template
+ * literal: see IMPORT_WORD in parser/javaParser.ts.
+ */
+export const CONTEXTUAL_KEYWORDS: Record<Language, ReadonlySet<string>> = {
+  mini: new Set<string>(),
+  c: new Set<string>(),
+  cpp: new Set<string>(["using", "namespace"]),
+  java: new Set<string>([
+    `import`,
+    "public",
+    "private",
+    "protected",
+    "static",
+    "final",
+    "class",
+    "extends",
+    "new",
+  ]),
+};
+
+/**
+ * True if `token` is an IDENTIFIER that the parser treats as a keyword in
+ * `language` (see CONTEXTUAL_KEYWORDS).
+ */
+export function isContextualKeyword(token: Token, language: Language): boolean {
+  return token.type === "IDENTIFIER" && CONTEXTUAL_KEYWORDS[language].has(token.lexeme);
+}
+
 /** Broad groups of tokens, used to color badges in the UI. */
 export type TokenCategory =
   "keyword" | "identifier" | "literal" | "operator" | "delimiter" | "eof" | "error";

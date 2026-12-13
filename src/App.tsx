@@ -3,30 +3,57 @@
  * compiler phase lives in src/compiler/, and the components only display
  * the CompilationResult.
  *
- *   Header         sample selector, Compile, auto-compile, Reset, team badge
+ *   Header         language switch, sample selector, Compile, auto-compile, Reset, team badge
  *   PipelineBar    six phase cards with status, error count, timing, walkthrough
- *   SplitPane      CodeEditor (left) | PhaseTabs (right), resizable
+ *   SplitPane      CodeEditor + RunPanel (left) | PhaseTabs (right), resizable
+ *                  RunPanel: stdin box, Run, Output (the VM runs the TAC)
  *   ConsoleDrawer  bottom: every diagnostic, click to jump to the line
  */
 import { useCallback, useEffect, useState } from "react";
-import { compile, type CompilationResult } from "./compiler";
+import {
+  compile,
+  DEFAULT_LANGUAGE,
+  type CompilationResult,
+  type Language,
+  type RunResult,
+} from "./compiler";
 import { AUTO_COMPILE_DELAY_MS } from "./config";
-import { DEFAULT_SAMPLE, findSample, SAMPLES, type SampleProgram } from "./samples";
+import {
+  DEFAULT_SAMPLE,
+  findSample,
+  firstSample,
+  LANGUAGE_SAMPLES,
+  type SampleProgram,
+} from "./samples";
 import CodeEditor from "./components/editor/CodeEditor";
 import Header from "./components/Header";
 import ConsoleDrawer from "./components/layout/ConsoleDrawer";
 import SplitPane from "./components/layout/SplitPane";
 import PhaseTabs from "./components/PhaseTabs";
+import RunPanel from "./components/RunPanel";
 import PipelineBar from "./components/pipeline/PipelineBar";
 import { useToast } from "./components/ui/toastContext";
 import { useGlobalShortcuts } from "./components/useGlobalShortcuts";
 import { applyTheme, preferredTheme, type Theme } from "./components/theme";
 import { PHASE_TABS, type JumpTarget, type TabId } from "./components/uiTypes";
 
+/** What the last run was given, to tell when the Output is stale. */
+interface RunInput {
+  source: string;
+  stdin: string;
+}
+
 export default function App() {
+  const [language, setLanguage] = useState<Language>(DEFAULT_LANGUAGE);
   const [sample, setSample] = useState<SampleProgram>(DEFAULT_SAMPLE);
   const [source, setSource] = useState(DEFAULT_SAMPLE.source);
-  const [result, setResult] = useState<CompilationResult>(() => compile(DEFAULT_SAMPLE.source));
+  const [result, setResult] = useState<CompilationResult>(() =>
+    compile(DEFAULT_SAMPLE.source, DEFAULT_LANGUAGE),
+  );
+  /** The program's input (stdin box), the last run and what that run was given. */
+  const [stdin, setStdin] = useState(DEFAULT_SAMPLE.stdin);
+  const [run, setRun] = useState<RunResult | null>(null);
+  const [runInput, setRunInput] = useState<RunInput | null>(null);
   const [autoCompile, setAutoCompile] = useState(true);
   const [activeTab, setActiveTab] = useState<TabId>("lexer");
   const [highlightedLine, setHighlightedLine] = useState<number | null>(null);
@@ -44,14 +71,14 @@ export default function App() {
   // Auto-compile: recompile 300 ms after the user stops typing.
   useEffect(() => {
     if (!autoCompile || source === result.source) return;
-    const timer = setTimeout(() => setResult(compile(source)), AUTO_COMPILE_DELAY_MS);
+    const timer = setTimeout(() => setResult(compile(source, language)), AUTO_COMPILE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [source, autoCompile, result.source]);
+  }, [source, language, autoCompile, result.source]);
 
   /** Compiles `text` now, replays the pipeline animations and reports the outcome. */
   const compileNow = useCallback(
-    (text: string, announce: boolean) => {
-      const next = compile(text);
+    (text: string, mode: Language, announce: boolean) => {
+      const next = compile(text, mode);
       setResult(next);
       setFlashId((id) => id + 1);
       if (!announce) return;
@@ -66,20 +93,37 @@ export default function App() {
     [showToast],
   );
 
+  /** Compiles and runs the editor's program on the VM with the stdin box as input. */
+  const runNow = () => {
+    const next = compile(source, language, { run: true, stdin });
+    setResult(next);
+    setRun(next.run ?? null);
+    setRunInput({ source, stdin });
+    setFlashId((id) => id + 1);
+  };
+
   const loadSample = (next: SampleProgram) => {
+    setLanguage(next.language);
     setSample(next);
     setSource(next.source);
+    setStdin(next.stdin);
+    setRun(null);
+    setRunInput(null);
     setHighlightedLine(null);
-    compileNow(next.source, false);
+    compileNow(next.source, next.language, false);
+  };
+
+  const selectLanguage = (next: Language) => {
+    if (next !== language) loadSample(firstSample(next));
   };
 
   const selectSample = (id: string) => {
-    const next = findSample(id);
+    const next = findSample(id, language);
     if (next !== undefined) loadSample(next);
   };
 
   const randomSample = () => {
-    const others = SAMPLES.filter((candidate) => candidate.id !== sample.id);
+    const others = LANGUAGE_SAMPLES[language].filter((candidate) => candidate.id !== sample.id);
     const next = others[Math.floor(Math.random() * others.length)];
     if (next !== undefined) loadSample(next);
   };
@@ -89,7 +133,8 @@ export default function App() {
   }, []);
 
   useGlobalShortcuts({
-    onCompile: () => compileNow(source, true),
+    onCompile: () => compileNow(source, language, true),
+    onRun: runNow,
     onSelectPhase: (phase) => setActiveTab(PHASE_TABS[phase]),
   });
 
@@ -106,9 +151,11 @@ export default function App() {
       {showGrid && <div aria-hidden data-testid="app-grid" className="app-grid" />}
       <div className="app-content flex min-h-screen flex-col text-ink lg:h-screen">
         <Header
+          language={language}
+          onSelectLanguage={selectLanguage}
           selectedSample={sample}
           onSelectSample={selectSample}
-          onCompile={() => compileNow(source, true)}
+          onCompile={() => compileNow(source, language, true)}
           autoCompile={autoCompile}
           onToggleAutoCompile={setAutoCompile}
           onReset={() => loadSample(sample)}
@@ -129,16 +176,26 @@ export default function App() {
         <main className="flex min-h-0 flex-1 flex-col">
           <SplitPane
             left={
-              <CodeEditor
-                value={source}
-                onChange={setSource}
-                onClear={() => setSource("")}
-                dark={theme === "dark"}
-                diagnostics={allDiagnostics}
-                tokens={result.tokens}
-                highlightedLine={highlightedLine}
-                jumpTarget={jumpTarget}
-              />
+              <>
+                <CodeEditor
+                  value={source}
+                  onChange={setSource}
+                  onClear={() => setSource("")}
+                  language={language}
+                  dark={theme === "dark"}
+                  diagnostics={allDiagnostics}
+                  tokens={result.tokens}
+                  highlightedLine={highlightedLine}
+                  jumpTarget={jumpTarget}
+                />
+                <RunPanel
+                  stdin={stdin}
+                  onChangeStdin={setStdin}
+                  onRun={runNow}
+                  run={run}
+                  isStale={runInput?.source !== source || runInput.stdin !== stdin}
+                />
+              </>
             }
             right={
               <PhaseTabs

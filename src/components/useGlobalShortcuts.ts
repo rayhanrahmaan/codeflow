@@ -1,6 +1,6 @@
 /**
- * Global keyboard shortcuts: Ctrl+Enter (or Cmd+Enter) compiles, Alt+1..6
- * opens a phase tab. Listens in the capture phase so it also works while
+ * Global keyboard shortcuts: Ctrl+Enter (or Cmd+Enter) compiles,
+ * Ctrl+Shift+Enter compiles and runs, Alt+1..6 opens a phase tab. Listens in the capture phase so it also works while
  * the editor has focus.
  */
 import { useEffect, useRef } from "react";
@@ -9,6 +9,7 @@ import type { PhaseNumber } from "../compiler";
 /** Handlers for {@link useGlobalShortcuts}. */
 export interface ShortcutHandlers {
   onCompile: () => void;
+  onRun: () => void;
   onSelectPhase: (phase: PhaseNumber) => void;
 }
 
@@ -34,7 +35,8 @@ export function useGlobalShortcuts(handlers: ShortcutHandlers): void {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
         event.stopPropagation();
-        handlersRef.current.onCompile();
+        if (event.shiftKey) handlersRef.current.onRun();
+        else handlersRef.current.onCompile();
         return;
       }
       // event.code, not event.key: Alt+digit types other characters on some layouts.

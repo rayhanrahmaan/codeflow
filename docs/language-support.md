@@ -378,5 +378,5 @@ constant. Java's class has no code of its own; its methods become `func` blocks.
 | 5     | C mode                                                                                              | done    |
 | 6     | C++ mode                                                                                            | done    |
 | 7     | Java mode                                                                                           | done    |
-| 8     | UI: language switch, Run, stdin, Output panel                                                       | planned |
+| 8     | UI: language switch, Run, stdin, Output panel                                                       | done    |
 | 9     | Docs                                                                                                | planned |

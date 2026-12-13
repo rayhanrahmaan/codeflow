@@ -11,7 +11,7 @@ import CodeMirror, {
 } from "@uiw/react-codemirror";
 import { lintGutter, setDiagnostics } from "@codemirror/lint";
 import { Copy, Eraser, FileCode } from "lucide-react";
-import type { Diagnostic, Token } from "../../compiler";
+import { LANGUAGE_INFO, type Diagnostic, type Language, type Token } from "../../compiler";
 import { copyText } from "../phases/panelUtils";
 import IconButton from "../ui/IconButton";
 import { useToast } from "../ui/toastContext";
@@ -23,13 +23,15 @@ import {
   setDiagnosticLines,
 } from "./editorTheme";
 import { positionOf, toLintDiagnostics } from "./editorPositions";
-import { highlightedLineField, miniLanguageHighlighting, setHighlightedLine } from "./miniLanguage";
+import { highlightedLineField, languageHighlighting, setHighlightedLine } from "./miniLanguage";
 
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
   /** Empties the editor (toolbar Clear button). */
   onClear: () => void;
+  /** Language mode: picks the lexer for highlighting and the file name. */
+  language: Language;
   /** Dark or light editor theme (follows the app theme). */
   dark: boolean;
   /** Diagnostics to underline (from the last compilation). */
@@ -44,7 +46,8 @@ interface CodeEditorProps {
 
 /** Editor card: toolbar (file name, copy, clear, cursor position) + CodeMirror. */
 export default function CodeEditor(props: CodeEditorProps) {
-  const { value, onChange, diagnostics, tokens, highlightedLine, jumpTarget, dark } = props;
+  const { value, onChange, diagnostics, tokens, highlightedLine, jumpTarget, dark, language } =
+    props;
   const editorRef = useRef<ReactCodeMirrorRef>(null);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const showToast = useToast();
@@ -52,13 +55,13 @@ export default function CodeEditor(props: CodeEditorProps) {
   const extensions = useMemo(
     () => [
       editorTheme(dark),
-      miniLanguageHighlighting,
+      languageHighlighting(language),
       highlightedLineField,
       diagnosticLinesField,
       lintGutter({ hoverTime: 100 }),
       EditorView.lineWrapping,
     ],
-    [dark],
+    [dark, language],
   );
 
   // Show the compiler's diagnostics as underlines, gutter dots and line tints.
@@ -106,7 +109,7 @@ export default function CodeEditor(props: CodeEditorProps) {
     >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-2 pl-4">
         <FileCode size={16} aria-hidden className="text-sky-400" />
-        <span className="font-mono text-[13px] text-ink">program.mini</span>
+        <span className="font-mono text-[13px] text-ink">{LANGUAGE_INFO[language].fileName}</span>
         {errorCount > 0 && (
           <span className="rounded-full bg-err/15 px-2 text-xs leading-5 font-medium text-err">
             {errorCount} error(s)

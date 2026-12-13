@@ -1,11 +1,19 @@
 /**
- * Sticky top bar: logo and title, sample selector, Compile (Ctrl+Enter),
+ * Sticky top bar: logo and title, language switch (Mini | C | C++ | Java),
+ * the selected language's sample selector, Compile (Ctrl+Enter),
  * auto-compile switch, Reset, dark/light switch, random example, and the
  * author badge.
  */
 import { Cpu, Grid3x3, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
 import { COURSE, PROJECT_TITLE, TEAM_NAME } from "../config";
-import { SAMPLE_GROUPS, SAMPLES, type ExpectedOutcome, type SampleProgram } from "../samples";
+import type { Language } from "../compiler";
+import {
+  ALL_SAMPLE_GROUPS,
+  LANGUAGE_SAMPLES,
+  type ExpectedOutcome,
+  type SampleProgram,
+} from "../samples";
+import LanguageSwitch from "./LanguageSwitch";
 import Button from "./ui/Button";
 import IconButton from "./ui/IconButton";
 import Select, { type SelectGroup } from "./ui/Select";
@@ -13,6 +21,8 @@ import Toggle from "./ui/Toggle";
 import type { Theme } from "./theme";
 
 interface HeaderProps {
+  language: Language;
+  onSelectLanguage: (language: Language) => void;
   selectedSample: SampleProgram;
   onSelectSample: (id: string) => void;
   onCompile: () => void;
@@ -35,21 +45,36 @@ const OUTCOME_COLORS: Record<ExpectedOutcome, string> = {
   lexical: "var(--color-lexer)",
   syntax: "var(--color-parser)",
   semantic: "var(--color-semantic)",
+  unsupported: "var(--color-warn)",
 };
 
-const SAMPLE_SELECT_GROUPS: readonly SelectGroup[] = SAMPLE_GROUPS.map((group) => ({
-  label: group.label,
-  color: OUTCOME_COLORS[group.outcome],
-  options: SAMPLES.filter((sample) => sample.expectedOutcome === group.outcome).map((sample) => ({
-    value: sample.id,
-    label: sample.title,
-    description: sample.description,
-  })),
-}));
+/** The selector groups of one language mode (groups without samples are left out). */
+function sampleSelectGroups(language: Language): SelectGroup[] {
+  const samples = LANGUAGE_SAMPLES[language];
+  return ALL_SAMPLE_GROUPS.map((group) => ({
+    label: group.label,
+    color: OUTCOME_COLORS[group.outcome],
+    options: samples
+      .filter((sample) => sample.expectedOutcome === group.outcome)
+      .map((sample) => ({
+        value: sample.id,
+        label: sample.title,
+        description: sample.description,
+      })),
+  })).filter((group) => group.options.length > 0);
+}
+
+/** Selector groups for every mode, built once. */
+const SAMPLE_SELECT_GROUPS: Record<Language, SelectGroup[]> = {
+  mini: sampleSelectGroups("mini"),
+  c: sampleSelectGroups("c"),
+  cpp: sampleSelectGroups("cpp"),
+  java: sampleSelectGroups("java"),
+};
 
 /** The dashboard header. */
 export default function Header(props: HeaderProps) {
-  const { selectedSample, autoCompile, isStale } = props;
+  const { selectedSample, autoCompile, isStale, language } = props;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-app/70 backdrop-blur-[2px]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
@@ -64,10 +89,11 @@ export default function Header(props: HeaderProps) {
         </div>
 
         <div className="flex flex-1 flex-wrap items-center gap-2 lg:justify-center">
+          <LanguageSwitch value={language} onChange={props.onSelectLanguage} />
           <Select
             ariaLabel="Sample program"
             value={selectedSample.id}
-            groups={SAMPLE_SELECT_GROUPS}
+            groups={SAMPLE_SELECT_GROUPS[language]}
             onChange={props.onSelectSample}
             className="w-64"
           />
