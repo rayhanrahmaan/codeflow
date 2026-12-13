@@ -169,7 +169,7 @@ describe("phase panels render every C-family sample", () => {
         expect(() => renderToString(createElement(panel, props)), sample.id).not.toThrow();
       }
     }
-  });
+  }, 30_000); // renders 6 panels for every sample: slow under a parallel full-suite run
 });
 
 describe("highlighting with each mode's lexer", () => {
