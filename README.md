@@ -84,9 +84,10 @@ in [docs/language-support.md](docs/language-support.md). The mini grammar is in
 - **Language switch**: Mini | C | C++ | Java pills in the header. Each mode has its own samples:
   hello, factorial, array sum, nested loops, two-number input, compile errors and
   unsupported features.
-- **Run**: compiles the program and runs its TAC on the built-in virtual machine. The **stdin**
-  box feeds `scanf`, `cin` and `Scanner`; the **Output** panel shows what the program printed,
-  any runtime error with its line, and how many instructions ran.
+- **Run panel** (under the editor): the **Run** button compiles the program and runs its TAC on
+  the built-in virtual machine. The **stdin** box feeds `scanf`, `cin` and `Scanner`; the
+  **Output** panel shows what the program printed, any runtime error with its line, and how
+  many instructions ran.
 - **Editor** with highlighting produced by *our own lexer* for the selected language,
   red/amber error lines, wavy underlines and gutter tooltips.
 - **Pipeline bar**: six phase cards with status, error count and time. A **Walkthrough** button
