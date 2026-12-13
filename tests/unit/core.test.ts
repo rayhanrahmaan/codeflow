@@ -3,9 +3,8 @@
  * operators, for / do-while / break / continue, ++ -- and compound
  * assignment, char and double, several variables per declaration.
  *
- * C and C++ need a main function (stages 5 and 6), so their snippets are
- * compiled inside main (see `compileIn`): their lines move down by 2. Java
- * snippets are still plain statement lists until its entry-point rules exist. The mini-safety tests check that none
+ * C, C++ and Java need a main function (stages 5 to 7), so their snippets
+ * are compiled inside main (see `compileIn`): their lines move down by 2. The mini-safety tests check that none
  * of this leaks into mini mode.
  */
 import { describe, expect, it } from "vitest";
@@ -31,25 +30,32 @@ function types(source: string, language: Language): TokenType[] {
     .map((token) => token.type);
 }
 
-/** The two lines put before a snippet's main in the modes that need one. */
-const MAIN_PREFIX: Partial<Record<Language, string>> = {
-  c: "#include <stdbool.h>\nint main(void) {",
-  cpp: "using namespace std;\nint main() {",
+/** The two lines put before a snippet in main, and what closes it, in the modes that need main. */
+const MAIN_WRAP: Partial<Record<Language, { prefix: string; suffix: string }>> = {
+  c: { prefix: "#include <stdbool.h>\nint main(void) {", suffix: "}" },
+  cpp: { prefix: "using namespace std;\nint main() {", suffix: "}" },
+  java: { prefix: "public class Main {\npublic static void main(String[] args) {", suffix: "}\n}" },
 };
 
 /**
- * Compiles a snippet. In C and C++ it is wrapped as the body of main, so its
- * lines move down by 2; other modes compile it as it is.
+ * Compiles a snippet. In C, C++ and Java it is wrapped as the body of main,
+ * so its lines move down by 2; mini compiles it as it is.
  */
 function compileIn(source: string, language: Language): CompilationResult {
-  const prefix = MAIN_PREFIX[language];
-  return compile(prefix === undefined ? source : `${prefix}\n${source}\n}`, language);
+  const wrap = MAIN_WRAP[language];
+  return compile(
+    wrap === undefined ? source : `${wrap.prefix}\n${source}\n${wrap.suffix}`,
+    language,
+  );
 }
 
-/** The statements to look at: main's body in C and C++, the whole program elsewhere. */
+/** The statements to look at: main's body in C, C++ and Java, the whole program in mini. */
 function body(result: CompilationResult): BlockNode {
   const ast = result.ast!;
-  const main = ast.statements.find((statement) => statement.kind === "FunctionDecl");
+  const methods = ast.statements.flatMap((statement) =>
+    statement.kind === "ClassDecl" ? statement.methods : [statement],
+  );
+  const main = methods.find((statement) => statement.kind === "FunctionDecl");
   if (main?.kind === "FunctionDecl") return main.body;
   return { kind: "Block", statements: ast.statements, endLine: 0, line: 1, column: 1 };
 }
@@ -64,12 +70,12 @@ function warningCodes(source: string, language: Language = "c"): string[] {
   return compileIn(source, language).semanticWarnings.map((warning) => warning.code);
 }
 
-/** TAC of a snippet that must compile without errors (in C and C++ without `func main:` and `end func`). */
+/** TAC of a snippet that must compile without errors (outside mini without `func main:` and `end func`). */
 function tac(source: string, language: Language = "c"): string {
   const result = compileIn(source, language);
   expect(allErrors(result).map(formatDiagnostic)).toEqual([]);
   const lines = printTac(result.tac ?? []).split("\n");
-  return (MAIN_PREFIX[language] === undefined ? lines : lines.slice(1, -1)).join("\n");
+  return (MAIN_WRAP[language] === undefined ? lines : lines.slice(1, -1)).join("\n");
 }
 
 describe("lexer: C-family tokens", () => {
@@ -223,7 +229,7 @@ describe("parser: C-family statements", () => {
   it("allows every part of a for header to be empty", () => {
     const result = compileIn("for (;;) break;", "java");
     expect(allErrors(result)).toEqual([]);
-    expect(printAst(result.ast!)).toBe("Program\n└── For [line 1]\n    └── Body: Break [line 1]");
+    expect(printAst(body(result))).toBe("Block\n└── For [line 3]\n    └── Body: Break [line 3]");
   });
 
   it("parses do-while, continue, prefix and postfix updates", () => {
@@ -304,7 +310,7 @@ describe("parser: C-family syntax errors and recovery", () => {
     expect(result.syntaxErrors.map((error) => error.message)).toEqual([
       "Unexpected ')': a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue', 'return' or '{'",
     ]);
-    expect(result.ast!.statements.map((statement) => statement.kind)).toEqual(["VarDecl", "For"]);
+    expect(body(result).statements.map((statement) => statement.kind)).toEqual(["VarDecl", "For"]);
   });
 
   it("accepts expression statements that start with a literal or '('", () => {
@@ -316,8 +322,8 @@ describe("semantic: C-family rules", () => {
   it("SEM008: break and continue outside a loop", () => {
     const result = compileIn("break;\ncontinue;\nwhile (true) { break; }", "java");
     expect(result.semanticErrors.map(formatDiagnostic)).toEqual([
-      "[Line 1:1] Semantic Error SEM008: 'break' is only allowed inside a loop (while, do-while or for)",
-      "[Line 2:1] Semantic Error SEM008: 'continue' is only allowed inside a loop (while, do-while or for)",
+      "[Line 3:1] Semantic Error SEM008: 'break' is only allowed inside a loop (while, do-while or for)",
+      "[Line 4:1] Semantic Error SEM008: 'continue' is only allowed inside a loop (while, do-while or for)",
     ]);
     expect(result.checklist.find((check) => check.code === "SEM008")?.count).toBe(2);
   });

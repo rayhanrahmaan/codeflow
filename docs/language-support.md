@@ -19,8 +19,6 @@ message that names the feature and the language, for example:
 ```
 
 > **Build status.** Language modes are added in stages; section 10 shows which parts exist now.
-> Until its own stage is built, Java accepts the shared core as plain statements at the top level
-> and has no input/output statements yet.
 
 ## 1. Choosing a mode
 
@@ -113,7 +111,8 @@ must be a variable or an array element.
 
 - One-dimensional, fixed-size arrays of `int`, `float`, `double`, `char` and `bool`.
 - The size must be a positive integer literal: `int a[5];` (C, C++), `int[] a = new int[5];`
-  (Java). Initializer lists are supported: `int a[3] = {1, 2, 3};`, `int[] a = {1, 2, 3};`.
+  (Java). Initializer lists are supported: `int a[3] = {1, 2, 3};`, `int[] a = {1, 2, 3};`,
+  `int[] a = new int[] {1, 2, 3};`. Java also accepts `int a[] = ...` and has `a.length`.
 - The index must be an `int` (or `char`). A constant index outside the bounds is a compile-time
   error; any other index is checked when the program runs.
 - Arrays cannot be assigned as a whole, returned, or passed to functions.
@@ -237,35 +236,50 @@ public class Main {
 }
 ```
 
-- **Program shape:** exactly one `public class Main { … }`. It holds `static` methods only, plus
-  `public static void main(String[] args)`. Access modifiers (`public`, `private`) on methods are
-  accepted and ignored.
-- **Imports:** only `import java.util.Scanner;`.
-- **Output:** `System.out.println(e)`, `System.out.println()`, `System.out.print(e)`. The argument
-  may join string literals and values with `+` (`"x = " + x`); this is the only use of `+` on
-  strings.
-- **Input (the only supported pattern):**
+- **Program shape:** `import` lines, then exactly one class named `Main` (`public class Main`
+  or `class Main`). Code outside the class is SYN013; a second class is UNS001; another class
+  name is SYN013 (the file is `Main.java`).
+- **Methods:** `static` methods only (an instance method, a field or a nested class is UNS001).
+  `public`, `private`, `protected` and `final` are accepted and ignored. A method may be called
+  as `f(x)` or `Main.f(x)`.
+- **Entry point (SEM019):** `public static void main(String[] args)`. `String[] args` is the only
+  `String` the subset allows; `args` cannot be used.
+- **Imports:** only `import java.util.Scanner;` or `import java.util.*;` (other imports are
+  UNS001). A Scanner without either is SEM017.
+- **Output:** `System.out.println(e)`, `System.out.println()`, `System.out.print(e)`, one
+  argument (SYN011 otherwise). An argument with a string literal is a `+` chain evaluated as
+  Java does, from left to right: `"x = " + a + b` prints a then b, `a + b + "!"` prints their
+  sum. `-` after a string is SYN011 (write `"x = " + (a - b)`). A string in parentheses, or
+  anywhere but a print argument, is UNS001. A `void` value is SEM018.
+- **Input:**
   ```java
-  Scanner sc = new Scanner(System.in);   // once, any variable name
+  Scanner sc = new Scanner(System.in);   // any name; more than one is fine
   int a = sc.nextInt();
   double d = sc.nextDouble();
   float f = sc.nextFloat();
   boolean b = sc.nextBoolean();
   ```
-  The call may also appear on the right of a plain assignment (`a = sc.nextInt();`).
-- `boolean`, `true`, `false`; `final` is allowed on local variables (a later assignment is an
-  error).
+  A Scanner read is an expression: `a[i] = sc.nextInt();`, `sum += sc.nextInt();` and
+  `sc.nextInt();` (skips a value) work. A Scanner must be declared earlier in the same method
+  (SEM001). Other methods (`nextLine`, `next`, `hasNextInt`, `close`) are UNS001.
+- **Arrays:** `int[] a = new int[5];`, `double[] d = {1.5, 2.5};`, `a.length`. A declaration
+  without `= new ...` or `= { ... }` is SYN010; `new double[3]` for an `int[]` is SYN010.
+- `boolean`, `true`, `false`. `final` local variables need an initializer (UNS001 otherwise);
+  any later assignment, `+=`, `++` or `--` to them is SEM020. `final` arrays are plain arrays.
+- **Types:** Java's strict rules (section 3.6). A class name the subset does not know
+  (`Object o`, `String s`) is UNS001. Casts are UNS001. Error messages write `boolean`; the
+  AST, symbol table and TAC views show the shared internal name `bool`.
 
 ## 7. Not supported
 
 Using any of these reports **UNS001** with a "not supported in this compiler" message.
 
-| Area      | Not supported                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| All modes | pointers and references (`int *p`, `int &r`), `struct`, `union`, `enum`, `typedef`, multi-dimensional arrays, variable-length arrays, global variables, `switch`, `goto`, the ternary `?:`, the comma operator, casts, `sizeof`, bitwise operators (`& \| ^ ~ << >>` outside `cout`/`cin`), `long`, `short`, `unsigned`, `const`, `static` locals, string variables, function pointers, overloading, default arguments, variadic functions              |
-| C         | headers other than `<stdio.h>`/`<stdbool.h>`, `#define` and other directives, prototypes, `malloc`/`free` and other library functions (`strlen`, `pow`, `rand`, `puts`, `getchar`, `exit`, ...), conversions `%x %e %g %u %p %ld`, `%s` and widths in `scanf`, text in a `scanf` format, `printf`/`scanf` inside expressions, `char` arrays initialized from strings                                                                                    |
-| C++       | classes, `struct`, templates, `vector`, `string`, `new`/`delete`, `nullptr`, `this`, references, namespaces other than `using namespace std;`, `using` declarations (`using std::cout;`), `std::` names other than `cout`/`cin`/`endl`, `cerr`, `getline`, stream manipulators (`setw`, `setprecision`, `fixed`), `printf`/`scanf`, library functions (`sqrt`, `pow`, `abs`, `max`, `min`, `swap`, `sort`, `rand`, `exit`), exceptions, lambdas, `auto` |
-| Java      | other classes, inheritance (`extends`, `implements`), objects, instance methods and fields, `String` variables and methods (`length()`, `charAt()`), `ArrayList` and other collections, `Math` methods, `Scanner` methods other than those above, exceptions, generics, `var`                                                                                                                                                                           |
+| Area      | Not supported                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All modes | pointers and references (`int *p`, `int &r`), `struct`, `union`, `enum`, `typedef`, multi-dimensional arrays, variable-length arrays, global variables, `switch`, `goto`, the ternary `?:`, the comma operator, casts, `sizeof`, bitwise operators (`& \| ^ ~ << >>` outside `cout`/`cin`), `long`, `short`, `unsigned`, `const`, `static` locals, string variables, function pointers, overloading, default arguments, variadic functions                                                                                                                           |
+| C         | headers other than `<stdio.h>`/`<stdbool.h>`, `#define` and other directives, prototypes, `malloc`/`free` and other library functions (`strlen`, `pow`, `rand`, `puts`, `getchar`, `exit`, ...), conversions `%x %e %g %u %p %ld`, `%s` and widths in `scanf`, text in a `scanf` format, `printf`/`scanf` inside expressions, `char` arrays initialized from strings                                                                                                                                                                                                 |
+| C++       | classes, `struct`, templates, `vector`, `string`, `new`/`delete`, `nullptr`, `this`, references, namespaces other than `using namespace std;`, `using` declarations (`using std::cout;`), `std::` names other than `cout`/`cin`/`endl`, `cerr`, `getline`, stream manipulators (`setw`, `setprecision`, `fixed`), `printf`/`scanf`, library functions (`sqrt`, `pow`, `abs`, `max`, `min`, `swap`, `sort`, `rand`, `exit`), exceptions, lambdas, `auto`                                                                                                              |
+| Java      | other classes, nested classes, inheritance (`extends`, `implements`), interfaces, enums, records, objects (`new` other than `new int[n]` and `new Scanner(System.in)`, `null`, `this`), instance methods, fields, `String` variables and parameters, wrapper classes (`Integer`), `ArrayList` and other collections, `Math`, `Random`, `System.out.printf`, `System.err`, `Scanner` methods other than `nextInt`/`nextDouble`/`nextFloat`/`nextBoolean`, other imports, `final` without an initializer, `long`/`short`/`byte`, `var`, exceptions, generics, `switch` |
 
 ## 8. Runtime (TAC interpreter)
 
@@ -283,8 +297,8 @@ npm run compile -- main.c --run --stdin "3 4"     # or --stdin-file input.txt, -
 
 CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 
-- **Start:** code outside functions runs first (function bodies are skipped; in C and C++
-  there is none). Then `main` is called if the program has one. The program ends when `main` returns.
+- **Start:** code outside functions runs first (function bodies are skipped; in C, C++ and
+  Java there is none). Then `main` is called if the program has one. The program ends when `main` returns.
 - **Output:** `printf` writes exactly its format (no newline of its own). `%f` uses JavaScript's
   `toFixed`, which matches C except for exact binary ties (`0.125` with `%.2f` prints `0.13`;
   most C libraries print `0.12`). Infinity and NaN print as `inf`, `-inf`, `nan`.
@@ -308,7 +322,11 @@ CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 - `float` and `double` print with six decimals in `printf("%f")`, like C. `cout` prints them
   like C++'s default format (C's `%g`: at most 6 significant digits, no trailing zeros):
   `2.5`, `2`, `0.333333`, `1e+07`. `cout` prints a `bool` as `1`/`0` and a `char` as the
-  character. Mini's `print` shows `3.0` for a whole float.
+  character. `System.out` prints like Java's `String.valueOf`: a `double` as `Double.toString`
+  (`3.0`, `2.5`, `0.3333333333333333`, `1.0E7`, `1.0E-4`, `Infinity`, `NaN`), a `boolean` as
+  `true`/`false`, a `char` as the character. A `float` is computed and printed like a `double`
+  (real Java rounds it to 32 bits: `Float.toString`). Mini's `print` shows `3.0` for a whole
+  float.
 
 ## 9. Error codes added by language modes
 
@@ -322,6 +340,7 @@ CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 | SYN010 | syntax   | Malformed array declaration or access: missing `]`, no size and no initializer, indexing a non-variable                                  |
 | SYN011 | syntax   | Malformed I/O: C `printf`/`scanf` (no format, count differs, missing `&`); C++ `cout`/`cin` without `<<`/`>>` or with a bad `cin` target |
 | SYN012 | syntax   | Malformed `#include`, or a `#include` / `using namespace std;` line inside a function                                                    |
+| SYN013 | syntax   | Java: malformed import, class or method header; code outside `class Main`; a class not named `Main`                                      |
 | SEM008 | semantic | `break` or `continue` outside a loop                                                                                                     |
 | SEM009 | semantic | Call of an undefined function, or of a variable                                                                                          |
 | SEM010 | semantic | Wrong number of arguments                                                                                                                |
@@ -331,9 +350,10 @@ CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 | SEM014 | semantic | Invalid array use: whole array as a value, indexing a non-array, size ≤ 0, too many initial values                                       |
 | SEM015 | semantic | Array index is not an integer                                                                                                            |
 | SEM016 | semantic | Constant index out of bounds (`a[5]` with size 5, `a[-1]`)                                                                               |
-| SEM017 | semantic | Missing `#include` (C: `<stdio.h>`, `<stdbool.h>`; C++: `<iostream>`) or C++ `using namespace std;`                                      |
-| SEM018 | semantic | C: a printf/scanf conversion does not match its argument's type; C++: `cout` of a `void` value                                           |
-| SEM019 | semantic | C, C++: no `int main()`, or main returns another type or has parameters                                                                  |
+| SEM017 | semantic | Missing `#include` (C: `<stdio.h>`, `<stdbool.h>`; C++: `<iostream>`), C++ `using namespace std;`, or Java `import java.util.Scanner;`   |
+| SEM018 | semantic | C: a printf/scanf conversion does not match its argument's type; C++ `cout` / Java `System.out` of a `void` value                        |
+| SEM019 | semantic | C, C++: no `int main()`, or main returns another type or has parameters; Java: no `public static void main(String[] args)`               |
+| SEM020 | semantic | Java: a `final` variable is assigned, compound-assigned, incremented or decremented                                                      |
 | SEMW04 | warning  | C, C++: a `float`/`double` value stored in an `int`/`char`/`bool` drops the fraction                                                     |
 | SEMW05 | warning  | Expression statement whose result is not used (`x + 1;`)                                                                                 |
 
@@ -342,7 +362,10 @@ New TAC instructions: `ifTrue t goto L` (do-while, short-circuit `||`); `func f(
 `t = a[i]`, `a[i] = x`, `read x` (scanf; an element is read into a temporary, then stored), and
 `print "x=%d\n", x` (printf: one format string plus the operands of its conversions; unlike
 mini's `print x` it adds no newline). `cout` uses the same instruction with `%v`, "the value
-in C++'s default format": `cout << "a=" << a << endl;` gives `print "a=%v\n", a`. See [tac-spec.md](tac-spec.md).
+in C++'s default format": `cout << "a=" << a << endl;` gives `print "a=%v\n", a`. Java's
+`System.out.println("a=" + a)` gives the same instruction (`%v` is then Java's format), and
+`int n = sc.nextInt();` gives `read t1` and `n = t1`. `a.length` is the array's size as a
+constant. Java's class has no code of its own; its methods become `func` blocks. See [tac-spec.md](tac-spec.md).
 
 ## 10. Build status
 
@@ -354,6 +377,6 @@ in C++'s default format": `cout << "a=" << a << endl;` gives `print "a=%v\n", a`
 | 4     | TAC interpreter (VM), CLI `--run`                                                                   | done    |
 | 5     | C mode                                                                                              | done    |
 | 6     | C++ mode                                                                                            | done    |
-| 7     | Java mode                                                                                           | planned |
+| 7     | Java mode                                                                                           | done    |
 | 8     | UI: language switch, Run, stdin, Output panel                                                       | planned |
 | 9     | Docs                                                                                                | planned |

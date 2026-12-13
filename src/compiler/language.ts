@@ -86,17 +86,20 @@ export interface LanguageRules {
   boolName: "bool" | "boolean";
   /**
    * What the top level of a program holds:
-   *   statements  any statement, plus function definitions (mini, and modes
-   *               whose program form is not built yet)
+   *   statements  any statement (mini)
    *   functions   only `#include` lines (and C++'s `using namespace std;`)
    *               and function definitions (C, C++): no global variables, no
    *               statements outside functions
+   *   class       only `import` lines and one `public class Main { ... }`
+   *               holding static methods (Java)
    */
-  topLevel: "statements" | "functions";
-  /** True if the program must define `int main` (C, C++). */
+  topLevel: "statements" | "functions" | "class";
+  /** True if the program must define a main function (C, C++, Java). */
   requiresMain: boolean;
   /** How main is written in messages, e.g. "int main(void)". */
   mainSignature: string;
+  /** The return type main must have: int in C and C++, void in Java. */
+  mainReturnType: "int" | "void";
   /** True if `main` may end without `return` and then returns 0 (C, C++). */
   implicitMainReturn: boolean;
   /**
@@ -104,9 +107,10 @@ export interface LanguageRules {
    *   print   mini's `print e;` statement (no input)
    *   printf  C's printf and scanf (needs <stdio.h>)
    *   stream  C++'s `cout << ...` and `cin >> ...` (needs <iostream>)
-   *   none    no input/output yet (modes whose I/O is not built yet)
+   *   println Java's `System.out.println(...)` / `print(...)` and the
+   *           Scanner methods (Scanner needs `import java.util.Scanner;`)
    */
-  io: "print" | "printf" | "stream" | "none";
+  io: "print" | "printf" | "stream" | "println";
   /** Headers that `#include` accepts, without < >. Empty: no preprocessor lines at all. */
   allowedHeaders: readonly string[];
   /** Header that the I/O statements need (stdio.h, iostream), or null. */
@@ -136,6 +140,7 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     topLevel: "statements",
     requiresMain: false,
     mainSignature: "",
+    mainReturnType: "int",
     implicitMainReturn: false,
     io: "print",
     allowedHeaders: [],
@@ -153,6 +158,7 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     topLevel: "functions",
     requiresMain: true,
     mainSignature: "int main(void)",
+    mainReturnType: "int",
     implicitMainReturn: true,
     io: "printf",
     allowedHeaders: ["stdio.h", "stdbool.h"],
@@ -170,6 +176,7 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     topLevel: "functions",
     requiresMain: true,
     mainSignature: "int main()",
+    mainReturnType: "int",
     implicitMainReturn: true,
     io: "stream",
     allowedHeaders: ["iostream"],
@@ -184,11 +191,12 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: true,
     floatLiteralType: "double",
     boolName: "boolean",
-    topLevel: "statements",
-    requiresMain: false,
-    mainSignature: "",
+    topLevel: "class",
+    requiresMain: true,
+    mainSignature: "public static void main(String[] args)",
+    mainReturnType: "void",
     implicitMainReturn: false,
-    io: "none",
+    io: "println",
     allowedHeaders: [],
     ioHeader: null,
     boolHeader: null,

@@ -279,7 +279,10 @@ class Machine {
         this.stdout += formatValue(this.read(instruction.value)) + "\n";
         return;
       case "Read":
-        this.store(instruction.target, this.input.read(instruction.valueType, instruction.target));
+        this.store(
+          instruction.target,
+          this.input.read(instruction.valueType, instruction.source ?? instruction.target),
+        );
         return;
       case "ArrayDecl": {
         const elements = Array.from({ length: instruction.size }, () =>

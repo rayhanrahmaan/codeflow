@@ -1,0 +1,120 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme           Line:Col
+--  --------------  ---------------  --------
+1   IDENTIFIER      public           1:1
+2   IDENTIFIER      class            1:8
+3   IDENTIFIER      Main             1:14
+4   LBRACE          {                1:19
+5   IDENTIFIER      public           2:5
+6   IDENTIFIER      static           2:12
+7   KW_VOID         void             2:19
+8   IDENTIFIER      main             2:24
+9   LPAREN          (                2:28
+10  IDENTIFIER      String           2:29
+11  LBRACKET        [                2:35
+12  RBRACKET        ]                2:36
+13  IDENTIFIER      args             2:38
+14  RPAREN          )                2:42
+15  LBRACE          {                2:44
+16  IDENTIFIER      System           3:9
+17  DOT             .                3:15
+18  IDENTIFIER      out              3:16
+19  DOT             .                3:19
+20  IDENTIFIER      println          3:20
+21  LPAREN          (                3:27
+22  STRING_LITERAL  "Hello, World!"  3:28
+23  RPAREN          )                3:43
+24  SEMICOLON       ;                3:44
+25  RBRACE          }                4:5
+26  RBRACE          }                5:1
+27  EOF             <EOF>            6:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+└── ClassDecl (Main) [line 1]
+    └── FunctionDecl (public static void main(String[] args)) [line 2]
+        └── Body: Block
+            └── Output (System.out.println) [line 3]
+                ├── StringLiteral "Hello, World!"
+                └── StringLiteral "\n"
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 2-4): 0 variable(s)
+
+(no variables declared)
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      2
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 2
+002      print "Hello, World!\n"  ; line 3
+003  end func                     ; line 4
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Hello, World!
+
+Finished normally after 3 instruction(s).

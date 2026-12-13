@@ -108,6 +108,60 @@ const CPP_UNSUPPORTED: readonly (readonly [string, string, "is" | "are"])[] = [
   ["exit", "The function 'exit' (return from main instead)", "is"],
 ];
 
+/**
+ * Words of Java outside the subset. `System`, `Scanner`, `final`, `new`
+ * (in `new int[n]` and `new Scanner(System.in)`) and the class header words
+ * are handled by the Java parser before this table is consulted.
+ */
+const JAVA_UNSUPPORTED: readonly (readonly [string, string, "is" | "are"])[] = [
+  ["String", "String variables", "are"],
+  ["StringBuilder", "The class StringBuilder", "is"],
+  ["Math", "The Math class (Math.max, Math.sqrt, ...)", "is"],
+  ["Integer", "Wrapper classes such as Integer", "are"],
+  ["Double", "Wrapper classes such as Double", "are"],
+  ["Boolean", "Wrapper classes such as Boolean", "are"],
+  ["Character", "Wrapper classes such as Character", "are"],
+  ["ArrayList", "Collections such as ArrayList", "are"],
+  ["List", "Collections such as List", "are"],
+  ["HashMap", "Collections such as HashMap", "are"],
+  ["Arrays", "The class Arrays", "is"],
+  ["Random", "Random numbers (Random)", "are"],
+  [
+    "new",
+    "Creating objects with 'new' (only new int[n] in an array declaration and new Scanner(System.in))",
+    "is",
+  ],
+  ["null", "The value 'null'", "is"],
+  ["this", "The 'this' reference", "is"],
+  ["super", "The 'super' reference", "is"],
+  ["class", "Classes other than Main", "are"],
+  ["interface", "Interfaces", "are"],
+  ["enum", "Enums", "are"],
+  ["record", "Records", "are"],
+  ["extends", "Inheritance", "is"],
+  ["implements", "Interfaces", "are"],
+  ["instanceof", "The 'instanceof' operator", "is"],
+  ["static", "The 'static' modifier inside a method", "is"],
+  ["public", "Access modifiers inside a method", "are"],
+  ["private", "Access modifiers inside a method", "are"],
+  ["protected", "Access modifiers inside a method", "are"],
+  ["var", "The type 'var'", "is"],
+  ["long", "The type 'long'", "is"],
+  ["short", "The type 'short'", "is"],
+  ["byte", "The type 'byte'", "is"],
+  ["switch", "The 'switch' statement", "is"],
+  ["case", "The 'switch' statement", "is"],
+  ["try", "Exceptions", "are"],
+  ["catch", "Exceptions", "are"],
+  ["finally", "Exceptions", "are"],
+  ["throw", "Exceptions", "are"],
+  ["throws", "Exceptions", "are"],
+  ["package", "Packages", "are"],
+  [`import`, "An import inside the class", "is"], // template literal: see IMPORT_WORD in javaParser.ts
+  ["goto", "goto", "is"],
+  ["const", "The keyword 'const' (use final)", "is"],
+];
+
 function table(
   entries: readonly (readonly [string, string, "is" | "are"])[],
 ): ReadonlyMap<string, UnsupportedFeature> {
@@ -119,5 +173,5 @@ export const UNSUPPORTED_WORDS: Record<Language, ReadonlyMap<string, Unsupported
   mini: new Map(),
   c: table(C_UNSUPPORTED),
   cpp: table(CPP_UNSUPPORTED),
-  java: new Map(),
+  java: table(JAVA_UNSUPPORTED),
 };

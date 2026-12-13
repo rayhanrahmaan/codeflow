@@ -1,0 +1,229 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme     Line:Col
+---  --------------  ---------  --------
+1    IDENTIFIER      public     1:1
+2    IDENTIFIER      class      1:8
+3    IDENTIFIER      Main       1:14
+4    LBRACE          {          1:19
+5    IDENTIFIER      static     2:5
+6    KW_VOID         void       2:12
+7    IDENTIFIER      greet      2:17
+8    LPAREN          (          2:22
+9    RPAREN          )          2:23
+10   LBRACE          {          2:25
+11   IDENTIFIER      System     3:9
+12   DOT             .          3:15
+13   IDENTIFIER      out        3:16
+14   DOT             .          3:19
+15   IDENTIFIER      println    3:20
+16   LPAREN          (          3:27
+17   STRING_LITERAL  "hi"       3:28
+18   RPAREN          )          3:32
+19   SEMICOLON       ;          3:33
+20   RBRACE          }          4:5
+21   IDENTIFIER      static     6:5
+22   KW_INT          int        6:12
+23   IDENTIFIER      square     6:16
+24   LPAREN          (          6:22
+25   KW_INT          int        6:23
+26   IDENTIFIER      x          6:27
+27   RPAREN          )          6:28
+28   LBRACE          {          6:30
+29   KW_RETURN       return     7:9
+30   IDENTIFIER      x          7:16
+31   STAR            *          7:18
+32   IDENTIFIER      x          7:20
+33   SEMICOLON       ;          7:21
+34   RBRACE          }          8:5
+35   IDENTIFIER      public     10:5
+36   IDENTIFIER      static     10:12
+37   KW_VOID         void       10:19
+38   IDENTIFIER      main       10:24
+39   LPAREN          (          10:28
+40   IDENTIFIER      String     10:29
+41   LBRACKET        [          10:35
+42   RBRACKET        ]          10:36
+43   IDENTIFIER      args       10:38
+44   RPAREN          )          10:42
+45   LBRACE          {          10:44
+46   IDENTIFIER      final      11:9
+47   KW_INT          int        11:15
+48   IDENTIFIER      limit      11:19
+49   ASSIGN          =          11:25
+50   INT_LITERAL     10         11:27
+51   SEMICOLON       ;          11:29
+52   KW_INT          int        12:9
+53   IDENTIFIER      count      12:13
+54   ASSIGN          =          12:19
+55   FLOAT_LITERAL   2.5        12:21
+56   SEMICOLON       ;          12:24
+57   IDENTIFIER      Scanner    13:9
+58   IDENTIFIER      sc         13:17
+59   ASSIGN          =          13:20
+60   IDENTIFIER      new        13:22
+61   IDENTIFIER      Scanner    13:26
+62   LPAREN          (          13:33
+63   IDENTIFIER      System     13:34
+64   DOT             .          13:40
+65   IDENTIFIER      in         13:41
+66   RPAREN          )          13:43
+67   SEMICOLON       ;          13:44
+68   IDENTIFIER      limit      14:9
+69   ASSIGN          =          14:15
+70   INT_LITERAL     20         14:17
+71   SEMICOLON       ;          14:19
+72   KW_IF           if         15:9
+73   LPAREN          (          15:12
+74   IDENTIFIER      count      15:13
+75   RPAREN          )          15:18
+76   LBRACE          {          15:20
+77   IDENTIFIER      System     16:13
+78   DOT             .          16:19
+79   IDENTIFIER      out        16:20
+80   DOT             .          16:23
+81   IDENTIFIER      println    16:24
+82   LPAREN          (          16:31
+83   STRING_LITERAL  "Value: "  16:32
+84   PLUS            +          16:42
+85   IDENTIFIER      greet      16:44
+86   LPAREN          (          16:49
+87   RPAREN          )          16:50
+88   RPAREN          )          16:51
+89   SEMICOLON       ;          16:52
+90   RBRACE          }          17:9
+91   IDENTIFIER      total      18:9
+92   ASSIGN          =          18:15
+93   IDENTIFIER      square     18:17
+94   LPAREN          (          18:23
+95   IDENTIFIER      count      18:24
+96   COMMA           ,          18:29
+97   INT_LITERAL     2          18:31
+98   RPAREN          )          18:32
+99   SEMICOLON       ;          18:33
+100  RBRACE          }          19:5
+101  RBRACE          }          20:1
+102  EOF             <EOF>      21:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+└── ClassDecl (Main) [line 1]
+    ├── FunctionDecl (static void greet) [line 2]
+    │   └── Body: Block
+    │       └── Output (System.out.println) [line 3]
+    │           ├── StringLiteral "hi"
+    │           └── StringLiteral "\n"
+    ├── FunctionDecl (static int square) [line 6]
+    │   ├── Param (int x)
+    │   └── Body: Block
+    │       └── Return [line 7]
+    │           └── Value: BinaryOp (*)
+    │               ├── Identifier x
+    │               └── Identifier x
+    └── FunctionDecl (public static void main(String[] args)) [line 10]
+        └── Body: Block
+            ├── VarDecl (final int limit) [line 11]
+            │   └── Initializer: IntLiteral 10
+            ├── VarDecl (int count) [line 12]
+            │   └── Initializer: FloatLiteral 2.5
+            ├── ScannerDecl (sc) [line 13]
+            ├── Assign (limit) [line 14]
+            │   └── Value: IntLiteral 20
+            ├── If [line 15]
+            │   ├── Condition: Identifier count
+            │   └── Then: Block
+            │       └── Output (System.out.println) [line 16]
+            │           ├── StringLiteral "Value: "
+            │           ├── Value
+            │           │   └── Call greet
+            │           └── StringLiteral "\n"
+            └── Assign (total) [line 18]
+                └── Value: Call square
+                    ├── Arg 1: Identifier count
+                    └── Arg 2: IntLiteral 2
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function greet, level 1, parent #0, lines 2-4): 0 variable(s)
+Scope #2 (function square, level 1, parent #0, lines 6-8): 1 variable(s)
+Scope #3 (function main, level 1, parent #0, lines 10-19): 2 variable(s)
+Scope #4 (block, level 2, parent #3, lines 15-17): 0 variable(s)
+
+Name   Type       Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ---------  --------  -------------  ------------  -------------
+x      int        2         1              0             6
+limit  final int  3         1              0             11
+count  int        3         1              0             12
+
+Functions:
+Name    Returns  Parameters  Line Declared
+------  -------  ----------  -------------
+greet   void     (none)      2
+square  int      int x       6
+main    void     (none)      10
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [FAIL] 1 error(s)
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [FAIL] 1 error(s)
+SEM006 Boolean conditions               [FAIL] 1 error(s)
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [FAIL] 1 error(s)
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [FAIL] 1 error(s)
+SEM018 Input/output types               [FAIL] 1 error(s)
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [FAIL] 1 error(s)
+
+Errors:
+[Line 12:9] Semantic Error SEM005: Cannot assign 'double' to variable 'count' of type 'int'
+[Line 13:9] Semantic Error SEM017: 'Scanner' needs import java.util.Scanner; at the top of the file
+[Line 14:9] Semantic Error SEM020: Cannot assign a value to final variable 'limit'
+[Line 15:13] Semantic Error SEM006: Condition of 'if' must be 'boolean' but found 'int'
+[Line 16:44] Semantic Error SEM018: System.out.println cannot print a value of type 'void' (item 1)
+[Line 18:9] Semantic Error SEM001: Variable 'total' is used but never declared
+[Line 18:17] Semantic Error SEM010: Function 'square' expects 1 argument(s) but the call passes 2
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 7 errors (7 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 7 error(s), 0 warning(s).

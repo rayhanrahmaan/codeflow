@@ -12,6 +12,10 @@
  * its type, like cout: int as digits, char as the character, bool as 1 or
  * 0, and float/double like C's %g (6 significant digits, trailing zeros
  * removed): 2.5 -> 2.5, 3.0 -> 3, 1/3.0 -> 0.333333, 1e7 -> 1e+07.
+ * Java's System.out prints like String.valueOf: a bool as true/false, a
+ * char as the character, and a double like Double.toString (the shortest
+ * digits that identify the value, always with a '.'): 3.0, 2.5,
+ * 0.3333333333333333, 1.0E7, 1.0E-4, Infinity, NaN.
  *
  * Width pads on the left with spaces; flag "-" pads on the right; flag "0"
  * pads numbers with zeros after the sign.
@@ -30,7 +34,7 @@ export function formatConverted(
   conversion: FormatConversion | null,
   style: OutputStyle = "c",
 ): string {
-  if (conversion === null) return style === "cpp" ? formatCout(value) : formatValue(value);
+  if (conversion === null) return defaultFormat(value, style);
   const body = conversionBody(value, conversion);
   return pad(body, conversion);
 }
@@ -50,6 +54,51 @@ function conversionBody(value: ScalarValue, conversion: FormatConversion): strin
     case "s":
       return formatValue(value);
   }
+}
+
+/** The text of a value printed without a conversion, in the style of `style`. */
+function defaultFormat(value: ScalarValue, style: OutputStyle): string {
+  switch (style) {
+    case "cpp":
+      return formatCout(value);
+    case "java":
+      return formatJava(value);
+    case "c":
+      return formatValue(value);
+  }
+}
+
+/** How `System.out.print(value)` prints a value (Java). */
+export function formatJava(value: ScalarValue): string {
+  switch (value.kind) {
+    case "int":
+      return String(value.value);
+    case "char":
+      return String.fromCharCode(value.value);
+    case "bool":
+      return String(value.value);
+    case "float":
+      return formatJavaDouble(value.value);
+  }
+}
+
+/**
+ * Java's Double.toString: plain decimal for 0.001 <= |v| < 10^7, otherwise
+ * computerized scientific notation (1.0E7). Both use the shortest digits
+ * that identify the value (as JavaScript does), and always show a '.'.
+ */
+export function formatJavaDouble(value: number): string {
+  if (Number.isNaN(value)) return "NaN";
+  if (!Number.isFinite(value)) return value > 0 ? "Infinity" : "-Infinity";
+  if (value === 0) return Object.is(value, -0) ? "-0.0" : "0.0";
+  const size = Math.abs(value);
+  if (size >= 1e-3 && size < 1e7) {
+    const text = String(value);
+    return text.includes(".") ? text : `${text}.0`;
+  }
+  const [mantissa, exponent] = value.toExponential().split("e");
+  const digits = mantissa.includes(".") ? mantissa : `${mantissa}.0`;
+  return `${digits}E${exponent.replace("+", "")}`;
 }
 
 /** How `cout << value` prints a value (no manipulators). */

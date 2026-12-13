@@ -44,6 +44,16 @@ function inCppMain(statements: string): string {
   return `using namespace std;\nint main() {\n${statements}\n}`;
 }
 
+/** Statements as the body of Java's main (lines move down by 2). */
+function inJavaMain(statements: string): string {
+  return `public class Main {\npublic static void main(String[] args) {\n${statements}\n}\n}`;
+}
+
+/** Static methods in class Main, followed by an empty main (methods start on line 2). */
+function javaClass(methods: string): string {
+  return `public class Main {\n${methods}\npublic static void main(String[] args) { }\n}`;
+}
+
 /** Compiles a snippet (see `program`). */
 function compileIn(source: string, language: Language = "c"): CompilationResult {
   return compile(program(source, language), language);
@@ -174,7 +184,7 @@ describe("parser: arrays", () => {
   });
 
   it("mixes arrays and variables in one declaration", () => {
-    const result = compile("double x = 1.5, v[4], y;", "java");
+    const result = compile(inCppMain("double x = 1.5, v[4], y;"), "cpp");
     expect(allErrors(result)).toEqual([]);
     expect(printAst(result.ast!)).toContain("├── ArrayDecl (double v[4])");
   });
@@ -268,8 +278,9 @@ describe("semantic: functions", () => {
   });
 
   it("SEM011: argument types, with widening allowed and narrowing warned in C", () => {
-    const source =
-      "double h(double d, boolean b) { return d; }\nint main() { h(1, true); h(true, 2.5); return 0; }";
+    const source = javaClass(
+      "static double h(double d, boolean b) { return d; }\nstatic void g() { h(1, true); h(true, 2.5); }",
+    );
     expect(errors(source, "java").length).toBe(2);
     expect(errors(source, "java")[0]).toBe(
       "SEM011: Argument 1 of 'h' must be 'double' (parameter 'd') but found 'boolean'",
@@ -286,11 +297,12 @@ describe("semantic: functions", () => {
   it("SEM012: invalid returns", () => {
     expect(
       errors(
-        "return 1;\nvoid v() { return 2; }\nint i() { return; }\nint j() { return true; }",
+        javaClass(
+          "static void v() { return 2; }\nstatic int i() { return; }\nstatic int j() { return true; }",
+        ),
         "java",
       ),
     ).toEqual([
-      "SEM012: 'return' is only allowed inside a function",
       "SEM012: Function 'v' returns void, so 'return' cannot have a value",
       "SEM012: Function 'i' must return a value of type 'int'",
       "SEM012: Function 'j' must return 'int' but this returns 'boolean'",
@@ -376,10 +388,10 @@ describe("semantic: arrays", () => {
   });
 
   it("SEM015: the index must be an integer", () => {
-    expect(errors("int a[3]; double d = 1.0; a[d] = 1; int c = a['a'];", "java")).toEqual([
-      "SEM015: Array index must be an integer but found 'double'",
-    ]);
-    expect(codes("int a[3]; a[true] = 1;", "java")).toEqual(["SEM015"]);
+    expect(
+      errors(inJavaMain("int[] a = new int[3]; double d = 1.0; a[d] = 1; int c = a['a'];"), "java"),
+    ).toEqual(["SEM015: Array index must be an integer but found 'double'"]);
+    expect(codes(inJavaMain("int[] a = new int[3]; a[true] = 1;"), "java")).toEqual(["SEM015"]);
     expect(codes(inMain("int a[3]; a[true] = 1;"), "c")).toEqual([]);
   });
 
@@ -391,12 +403,12 @@ describe("semantic: arrays", () => {
   });
 
   it("checks element types like assignments", () => {
-    expect(errors("boolean f[2] = {true, 3};", "java")).toEqual([
+    expect(errors(inJavaMain("boolean[] f = {true, 3};"), "java")).toEqual([
       "SEM005: Cannot assign 'int' to variable 'f[1]' of type 'boolean'",
     ]);
-    expect(errors("int a[2]; a[0] = true; a[1] += 1.5; a[1]++;", "java")).toEqual([
-      "SEM005: Cannot assign 'boolean' to variable 'a[...]' of type 'int'",
-    ]);
+    expect(
+      errors(inJavaMain("int[] a = new int[2]; a[0] = true; a[1] += 1.5; a[1]++;"), "java"),
+    ).toEqual(["SEM005: Cannot assign 'boolean' to variable 'a[...]' of type 'int'"]);
     expect(codes(inMain("bool g[2]; g[0]++;"), "c")).toEqual(["SEM004"]);
     expect(codes(inMain("int q[2]; int u = q[0] + undefinedName[0];"), "c")).toEqual(["SEM001"]);
   });
@@ -455,7 +467,13 @@ describe("TAC: functions and arrays", () => {
 
   it("fibonacci with two recursive calls", () => {
     expect(
-      tac("int fib(int n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2); }", "java"),
+      tac(
+        javaClass("static int fib(int n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2); }"),
+        "java",
+      )
+        .split("\n")
+        .slice(0, -2)
+        .join("\n"),
     ).toBe(
       [
         "func fib(n):",

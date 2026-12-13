@@ -124,7 +124,8 @@ function symbolTableSection(result: CompilationResult): string {
   const rows = scopes.flatMap((scope) =>
     scope.entries.map((entry) => [
       entry.name,
-      entry.arraySize === undefined ? entry.type : `${entry.type}[${entry.arraySize}]`,
+      (entry.isFinal === true ? "final " : "") +
+        (entry.arraySize === undefined ? entry.type : `${entry.type}[${entry.arraySize}]`),
       String(entry.scopeId),
       String(entry.nestingLevel),
       entry.parentScopeId === null ? "-" : String(entry.parentScopeId),

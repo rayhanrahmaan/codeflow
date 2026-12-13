@@ -96,6 +96,8 @@ export interface VarDeclNode extends NodeBase {
   varType: TypeName;
   name: string;
   initializer: ExpressionNode | null;
+  /** Java: true for `final int x = 1;` (no later assignment allowed). Absent otherwise. */
+  isFinal?: boolean;
 }
 
 /** assignment → IDENTIFIER "=" expression ";". Positioned at the identifier. */
@@ -160,8 +162,9 @@ export interface ParamNode extends NodeBase {
 /**
  * functionDef → ( type | "void" ) IDENTIFIER "(" params? ")" block
  * params      → "void" | param ( "," param )*
- * Only at the top level. Positioned at the return type; `endLine` is the
- * line of the closing '}' of the body.
+ * Only at the top level (C, C++) or directly inside class Main (Java).
+ * Positioned at the return type (Java: at the first modifier); `endLine` is
+ * the line of the closing '}' of the body.
  */
 export interface FunctionDeclNode extends NodeBase {
   kind: "FunctionDecl";
@@ -170,6 +173,10 @@ export interface FunctionDeclNode extends NodeBase {
   params: ParamNode[];
   body: BlockNode;
   endLine: number;
+  /** Java: the modifiers as written, e.g. ["public", "static"]. Absent in C and C++. */
+  modifiers?: string[];
+  /** Java: the name of main's `String[] args` parameter, if it has one. Absent otherwise. */
+  stringArgs?: string;
 }
 
 /** returnStatement → "return" expression? ";" */
@@ -236,6 +243,35 @@ export interface UsingNode extends NodeBase {
   namespace: string;
 }
 
+/** `import java.util.Scanner;` or `import java.util.*;` (Java), before the class. */
+export interface ImportNode extends NodeBase {
+  kind: "Import";
+  /** The imported name, e.g. "java.util.Scanner". */
+  name: string;
+}
+
+/**
+ * classDecl → "public"? "class" "Main" "{" method* "}"   (Java)
+ * The one class of a Java program; its methods are static. `endLine` is the
+ * line of the closing '}'.
+ */
+export interface ClassDeclNode extends NodeBase {
+  kind: "ClassDecl";
+  name: string;
+  methods: FunctionDeclNode[];
+  endLine: number;
+}
+
+/**
+ * scannerDecl → "Scanner" IDENTIFIER "=" "new" "Scanner" "(" "System" "." "in" ")" ";"
+ * Creates a Scanner that reads the program's input (Java). It has no value
+ * of its own in the TAC; its methods read values (see ScannerReadNode).
+ */
+export interface ScannerDeclNode extends NodeBase {
+  kind: "ScannerDecl";
+  name: string;
+}
+
 /**
  * Text that is printed as it is: a piece of a printf format string (C).
  * `value` has its escapes replaced (`\n` is a real newline).
@@ -266,6 +302,7 @@ export interface EndlUse {
  * An output statement.
  *   C:    printf "(" STRING ( "," argument )* ")" ";"
  *   C++:  cout ( "<<" item )+ ";"        (endl is the text "\n")
+ *   Java: System.out.println "(" argument? ")" ";"   (println adds the text "\n")
  * The parser splits the format string into text pieces and converted values,
  * e.g. printf("x=%d\n", x) gives [text "x=", value x (%d), text "\n"].
  */
@@ -321,7 +358,10 @@ export type StatementNode =
   | IncludeNode
   | UsingNode
   | OutputNode
-  | InputNode;
+  | InputNode
+  | ImportNode
+  | ClassDeclNode
+  | ScannerDeclNode;
 
 // -----------------------------------------------------------------------------
 // Expressions
@@ -414,6 +454,33 @@ export interface UpdateExprNode extends NodeBase {
   target: AssignTarget;
 }
 
+/** The Scanner methods of the subset, with the type each one reads. */
+export const SCANNER_METHODS = {
+  nextInt: "int",
+  nextDouble: "double",
+  nextFloat: "float",
+  nextBoolean: "bool",
+} as const satisfies Record<string, TypeName>;
+
+/** One Scanner method of the subset, e.g. "nextInt". */
+export type ScannerMethod = keyof typeof SCANNER_METHODS;
+
+/**
+ * `scanner.nextInt()` (Java): reads the next value of the method's type from
+ * the input. Positioned at the scanner name.
+ */
+export interface ScannerReadNode extends NodeBase {
+  kind: "ScannerRead";
+  scanner: string;
+  method: ScannerMethod;
+}
+
+/** `array.length` (Java): the number of elements of an array. Positioned at the array name. */
+export interface ArrayLengthNode extends NodeBase {
+  kind: "ArrayLength";
+  array: IdentifierNode;
+}
+
 export type ExpressionNode =
   | BinaryOpNode
   | UnaryOpNode
@@ -425,7 +492,9 @@ export type ExpressionNode =
   | AssignExprNode
   | UpdateExprNode
   | IndexNode
-  | CallNode;
+  | CallNode
+  | ScannerReadNode
+  | ArrayLengthNode;
 
 /** Any AST node. */
 export type AstNode =

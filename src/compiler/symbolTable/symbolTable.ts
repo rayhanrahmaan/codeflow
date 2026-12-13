@@ -35,12 +35,15 @@ export interface SymbolEntry {
   arraySize?: number;
   /** True for a function parameter (C, C++, Java). Absent otherwise. */
   isParameter?: boolean;
+  /** True for a Java `final` variable (it cannot be assigned again). Absent otherwise. */
+  isFinal?: boolean;
 }
 
-/** Extra facts about a declaration that only arrays and parameters have. */
+/** Extra facts about a declaration that only arrays, parameters and final variables have. */
 export interface DeclareOptions {
   arraySize?: number;
   isParameter?: boolean;
+  isFinal?: boolean;
 }
 
 /** One scope (global or block). */

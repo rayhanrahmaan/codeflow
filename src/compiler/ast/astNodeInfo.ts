@@ -24,7 +24,7 @@ export function nodeLabel(node: AstNode): string {
     case "Block":
       return "Block";
     case "VarDecl":
-      return `VarDecl (${node.varType} ${node.name})`;
+      return `VarDecl (${node.isFinal === true ? "final " : ""}${node.varType} ${node.name})`;
     case "Assign":
       return `Assign (${node.name})`;
     case "If":
@@ -69,8 +69,11 @@ export function nodeLabel(node: AstNode): string {
     }
     case "ArrayDecl":
       return `ArrayDecl (${node.elementType} ${node.name}[${node.size}])`;
-    case "FunctionDecl":
-      return `FunctionDecl (${node.returnType} ${node.name})`;
+    case "FunctionDecl": {
+      const modifiers = (node.modifiers ?? []).map((modifier) => `${modifier} `).join("");
+      const args = node.stringArgs === undefined ? "" : `(String[] ${node.stringArgs})`;
+      return `FunctionDecl (${modifiers}${node.returnType} ${node.name}${args})`;
+    }
     case "Param":
       return `Param (${node.paramType} ${node.name})`;
     case "Return":
@@ -95,6 +98,16 @@ export function nodeLabel(node: AstNode): string {
       return node.conversion === null
         ? "InputTarget"
         : `InputTarget (${conversionText(node.conversion)})`;
+    case "Import":
+      return `Import ${node.name}`;
+    case "ClassDecl":
+      return `ClassDecl (${node.name})`;
+    case "ScannerDecl":
+      return `ScannerDecl (${node.name})`;
+    case "ScannerRead":
+      return `ScannerRead (${node.scanner}.${node.method}())`;
+    case "ArrayLength":
+      return `ArrayLength (${node.array.name}.length)`;
   }
 }
 
@@ -178,9 +191,15 @@ export function nodeChildren(node: AstNode): AstChild[] {
       return [{ role: null, node: node.value }];
     case "InputTarget":
       return [{ role: null, node: node.target }];
+    case "ClassDecl":
+      return node.methods.map((method) => ({ role: null, node: method }));
     case "Include":
     case "Using":
     case "StringLiteral":
+    case "Import":
+    case "ScannerDecl":
+    case "ScannerRead":
+    case "ArrayLength":
       return [];
     case "IntLiteral":
     case "FloatLiteral":
@@ -229,6 +248,9 @@ export function showsLineTag(node: AstNode): boolean {
     case "Using":
     case "Output":
     case "Input":
+    case "Import":
+    case "ClassDecl":
+    case "ScannerDecl":
       return true;
     default:
       return false;

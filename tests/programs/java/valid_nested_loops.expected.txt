@@ -1,0 +1,321 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme   Line:Col
+---  --------------  -------  --------
+1    IDENTIFIER      public   1:1
+2    IDENTIFIER      class    1:8
+3    IDENTIFIER      Main     1:14
+4    LBRACE          {        1:19
+5    IDENTIFIER      public   2:5
+6    IDENTIFIER      static   2:12
+7    KW_VOID         void     2:19
+8    IDENTIFIER      main     2:24
+9    LPAREN          (        2:28
+10   IDENTIFIER      String   2:29
+11   LBRACKET        [        2:35
+12   RBRACKET        ]        2:36
+13   IDENTIFIER      args     2:38
+14   RPAREN          )        2:42
+15   LBRACE          {        2:44
+16   KW_FOR          for      4:9
+17   LPAREN          (        4:13
+18   KW_INT          int      4:14
+19   IDENTIFIER      row      4:18
+20   ASSIGN          =        4:22
+21   INT_LITERAL     1        4:24
+22   SEMICOLON       ;        4:25
+23   IDENTIFIER      row      4:27
+24   LE              <=       4:31
+25   INT_LITERAL     4        4:34
+26   SEMICOLON       ;        4:35
+27   IDENTIFIER      row      4:37
+28   INCREMENT       ++       4:40
+29   RPAREN          )        4:42
+30   LBRACE          {        4:44
+31   KW_FOR          for      5:13
+32   LPAREN          (        5:17
+33   KW_INT          int      5:18
+34   IDENTIFIER      col      5:22
+35   ASSIGN          =        5:26
+36   INT_LITERAL     1        5:28
+37   SEMICOLON       ;        5:29
+38   IDENTIFIER      col      5:31
+39   LE              <=       5:35
+40   INT_LITERAL     4        5:38
+41   SEMICOLON       ;        5:39
+42   IDENTIFIER      col      5:41
+43   INCREMENT       ++       5:44
+44   RPAREN          )        5:46
+45   LBRACE          {        5:48
+46   IDENTIFIER      System   6:17
+47   DOT             .        6:23
+48   IDENTIFIER      out      6:24
+49   DOT             .        6:27
+50   IDENTIFIER      print    6:28
+51   LPAREN          (        6:33
+52   IDENTIFIER      row      6:34
+53   STAR            *        6:38
+54   IDENTIFIER      col      6:40
+55   PLUS            +        6:44
+56   STRING_LITERAL  "\t"     6:46
+57   RPAREN          )        6:50
+58   SEMICOLON       ;        6:51
+59   RBRACE          }        7:13
+60   IDENTIFIER      System   8:13
+61   DOT             .        8:19
+62   IDENTIFIER      out      8:20
+63   DOT             .        8:23
+64   IDENTIFIER      println  8:24
+65   LPAREN          (        8:31
+66   RPAREN          )        8:32
+67   SEMICOLON       ;        8:33
+68   RBRACE          }        9:9
+69   IDENTIFIER      final    12:9
+70   KW_INT          int      12:15
+71   IDENTIFIER      n        12:19
+72   ASSIGN          =        12:21
+73   INT_LITERAL     4        12:23
+74   SEMICOLON       ;        12:24
+75   KW_INT          int      13:9
+76   IDENTIFIER      i        13:13
+77   ASSIGN          =        13:15
+78   INT_LITERAL     1        13:17
+79   SEMICOLON       ;        13:18
+80   KW_WHILE        while    14:9
+81   LPAREN          (        14:15
+82   IDENTIFIER      i        14:16
+83   LE              <=       14:18
+84   IDENTIFIER      n        14:21
+85   RPAREN          )        14:22
+86   LBRACE          {        14:24
+87   KW_INT          int      15:13
+88   IDENTIFIER      j        15:17
+89   ASSIGN          =        15:19
+90   INT_LITERAL     0        15:21
+91   SEMICOLON       ;        15:22
+92   KW_DO           do       16:13
+93   LBRACE          {        16:16
+94   IDENTIFIER      System   17:17
+95   DOT             .        17:23
+96   IDENTIFIER      out      17:24
+97   DOT             .        17:27
+98   IDENTIFIER      print    17:28
+99   LPAREN          (        17:33
+100  CHAR_LITERAL    '*'      17:34
+101  RPAREN          )        17:37
+102  SEMICOLON       ;        17:38
+103  IDENTIFIER      j        18:17
+104  INCREMENT       ++       18:18
+105  SEMICOLON       ;        18:20
+106  RBRACE          }        19:13
+107  KW_WHILE        while    19:15
+108  LPAREN          (        19:21
+109  IDENTIFIER      j        19:22
+110  LT              <        19:24
+111  IDENTIFIER      i        19:26
+112  RPAREN          )        19:27
+113  SEMICOLON       ;        19:28
+114  IDENTIFIER      System   20:13
+115  DOT             .        20:19
+116  IDENTIFIER      out      20:20
+117  DOT             .        20:23
+118  IDENTIFIER      println  20:24
+119  LPAREN          (        20:31
+120  RPAREN          )        20:32
+121  SEMICOLON       ;        20:33
+122  IDENTIFIER      i        21:13
+123  INCREMENT       ++       21:14
+124  SEMICOLON       ;        21:16
+125  RBRACE          }        22:9
+126  RBRACE          }        23:5
+127  RBRACE          }        24:1
+128  EOF             <EOF>    25:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+└── ClassDecl (Main) [line 1]
+    └── FunctionDecl (public static void main(String[] args)) [line 2]
+        └── Body: Block
+            ├── For [line 4]
+            │   ├── Init: VarDecl (int row) [line 4]
+            │   │   └── Initializer: IntLiteral 1
+            │   ├── Condition: BinaryOp (<=)
+            │   │   ├── Identifier row
+            │   │   └── IntLiteral 4
+            │   ├── Update: UpdateExpr (row++)
+            │   └── Body: Block
+            │       ├── For [line 5]
+            │       │   ├── Init: VarDecl (int col) [line 5]
+            │       │   │   └── Initializer: IntLiteral 1
+            │       │   ├── Condition: BinaryOp (<=)
+            │       │   │   ├── Identifier col
+            │       │   │   └── IntLiteral 4
+            │       │   ├── Update: UpdateExpr (col++)
+            │       │   └── Body: Block
+            │       │       └── Output (System.out.print) [line 6]
+            │       │           ├── Value
+            │       │           │   └── BinaryOp (*)
+            │       │           │       ├── Identifier row
+            │       │           │       └── Identifier col
+            │       │           └── StringLiteral "\t"
+            │       └── Output (System.out.println) [line 8]
+            │           └── StringLiteral "\n"
+            ├── VarDecl (final int n) [line 12]
+            │   └── Initializer: IntLiteral 4
+            ├── VarDecl (int i) [line 13]
+            │   └── Initializer: IntLiteral 1
+            └── While [line 14]
+                ├── Condition: BinaryOp (<=)
+                │   ├── Identifier i
+                │   └── Identifier n
+                └── Body: Block
+                    ├── VarDecl (int j) [line 15]
+                    │   └── Initializer: IntLiteral 0
+                    ├── DoWhile [line 16]
+                    │   ├── Body: Block
+                    │   │   ├── Output (System.out.print) [line 17]
+                    │   │   │   └── Value
+                    │   │   │       └── CharLiteral '*'
+                    │   │   └── ExprStmt [line 18]
+                    │   │       └── UpdateExpr (j++)
+                    │   └── Condition: BinaryOp (<)
+                    │       ├── Identifier j
+                    │       └── Identifier i
+                    ├── Output (System.out.println) [line 20]
+                    │   └── StringLiteral "\n"
+                    └── ExprStmt [line 21]
+                        └── UpdateExpr (i++)
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 2-23): 2 variable(s)
+Scope #2 (block, level 2, parent #1, lines 4-9): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 4-9): 0 variable(s)
+Scope #4 (block, level 4, parent #3, lines 5-7): 1 variable(s)
+Scope #5 (block, level 5, parent #4, lines 5-7): 0 variable(s)
+Scope #6 (block, level 2, parent #1, lines 14-22): 1 variable(s)
+Scope #7 (block, level 3, parent #6, lines 16-19): 0 variable(s)
+
+Name  Type       Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ---------  --------  -------------  ------------  -------------
+n     final int  1         1              0             12
+i     int        1         1              0             13
+row   int        2         2              1             4
+col   int        4         4              3             5
+j     int        6         2              1             15
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      2
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 2
+002      row = 1                  ; line 4
+003  L1:                          ; line 4
+004      t1 = row <= 4            ; line 4
+005      ifFalse t1 goto L3       ; line 4
+006      col = 1                  ; line 5
+007  L4:                          ; line 5
+008      t2 = col <= 4            ; line 5
+009      ifFalse t2 goto L6       ; line 5
+010      t3 = row * col           ; line 6
+011      print "%v\t", t3         ; line 6
+012  L5:                          ; line 5
+013      col = col + 1            ; line 5
+014      goto L4                  ; line 5
+015  L6:                          ; line 5
+016      print "\n"               ; line 8
+017  L2:                          ; line 4
+018      row = row + 1            ; line 4
+019      goto L1                  ; line 4
+020  L3:                          ; line 4
+021      n = 4                    ; line 12
+022      i = 1                    ; line 13
+023  L7:                          ; line 14
+024      t4 = i <= n              ; line 14
+025      ifFalse t4 goto L8       ; line 14
+026      j = 0                    ; line 15
+027  L9:                          ; line 16
+028      print "%v", '*'          ; line 17
+029      j = j + 1                ; line 18
+030  L10:                         ; line 16
+031      t5 = j < i               ; line 19
+032      ifTrue t5 goto L9        ; line 16
+033  L11:                         ; line 16
+034      print "\n"               ; line 20
+035      i = i + 1                ; line 21
+036      goto L7                  ; line 14
+037  L8:                          ; line 14
+038  end func                     ; line 23
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+1	2	3	4	
+2	4	6	8	
+3	6	9	12	
+4	8	12	16	
+*
+**
+***
+****
+
+Finished normally after 281 instruction(s).

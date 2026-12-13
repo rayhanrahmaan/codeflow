@@ -1,0 +1,489 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme             Line:Col
+---  --------------  -----------------  --------
+1    IDENTIFIER      import             1:1
+2    IDENTIFIER      java               1:8
+3    DOT             .                  1:12
+4    IDENTIFIER      util               1:13
+5    DOT             .                  1:17
+6    IDENTIFIER      Scanner            1:18
+7    SEMICOLON       ;                  1:25
+8    IDENTIFIER      public             3:1
+9    IDENTIFIER      class              3:8
+10   IDENTIFIER      Main               3:14
+11   LBRACE          {                  3:19
+12   IDENTIFIER      static             4:5
+13   KW_BOOL         boolean            4:12
+14   IDENTIFIER      passed             4:20
+15   LPAREN          (                  4:26
+16   KW_DOUBLE       double             4:27
+17   IDENTIFIER      score              4:34
+18   RPAREN          )                  4:39
+19   LBRACE          {                  4:41
+20   KW_RETURN       return             5:9
+21   IDENTIFIER      score              5:16
+22   GE              >=                 5:22
+23   FLOAT_LITERAL   50.0               5:25
+24   SEMICOLON       ;                  5:29
+25   RBRACE          }                  6:5
+26   IDENTIFIER      static             8:5
+27   KW_DOUBLE       double             8:12
+28   IDENTIFIER      average            8:19
+29   LPAREN          (                  8:26
+30   KW_DOUBLE       double             8:27
+31   IDENTIFIER      total              8:34
+32   COMMA           ,                  8:39
+33   KW_INT          int                8:41
+34   IDENTIFIER      count              8:45
+35   RPAREN          )                  8:50
+36   LBRACE          {                  8:52
+37   KW_RETURN       return             9:9
+38   IDENTIFIER      total              9:16
+39   SLASH           /                  9:22
+40   IDENTIFIER      count              9:24
+41   SEMICOLON       ;                  9:29
+42   RBRACE          }                  10:5
+43   IDENTIFIER      public             12:5
+44   IDENTIFIER      static             12:12
+45   KW_VOID         void               12:19
+46   IDENTIFIER      main               12:24
+47   LPAREN          (                  12:28
+48   IDENTIFIER      String             12:29
+49   LBRACKET        [                  12:35
+50   RBRACKET        ]                  12:36
+51   IDENTIFIER      args               12:38
+52   RPAREN          )                  12:42
+53   LBRACE          {                  12:44
+54   IDENTIFIER      Scanner            13:9
+55   IDENTIFIER      input              13:17
+56   ASSIGN          =                  13:23
+57   IDENTIFIER      new                13:25
+58   IDENTIFIER      Scanner            13:29
+59   LPAREN          (                  13:36
+60   IDENTIFIER      System             13:37
+61   DOT             .                  13:43
+62   IDENTIFIER      in                 13:44
+63   RPAREN          )                  13:46
+64   SEMICOLON       ;                  13:47
+65   KW_DOUBLE       double             14:9
+66   LBRACKET        [                  14:15
+67   RBRACKET        ]                  14:16
+68   IDENTIFIER      scores             14:18
+69   ASSIGN          =                  14:25
+70   IDENTIFIER      new                14:27
+71   KW_DOUBLE       double             14:31
+72   LBRACKET        [                  14:37
+73   INT_LITERAL     4                  14:38
+74   RBRACKET        ]                  14:39
+75   SEMICOLON       ;                  14:40
+76   KW_DOUBLE       double             15:9
+77   IDENTIFIER      total              15:16
+78   ASSIGN          =                  15:22
+79   INT_LITERAL     0                  15:24
+80   SEMICOLON       ;                  15:25
+81   KW_FOR          for                16:9
+82   LPAREN          (                  16:13
+83   KW_INT          int                16:14
+84   IDENTIFIER      i                  16:18
+85   ASSIGN          =                  16:20
+86   INT_LITERAL     0                  16:22
+87   SEMICOLON       ;                  16:23
+88   IDENTIFIER      i                  16:25
+89   LT              <                  16:27
+90   IDENTIFIER      scores             16:29
+91   DOT             .                  16:35
+92   IDENTIFIER      length             16:36
+93   SEMICOLON       ;                  16:42
+94   IDENTIFIER      i                  16:44
+95   INCREMENT       ++                 16:45
+96   RPAREN          )                  16:47
+97   LBRACE          {                  16:49
+98   IDENTIFIER      scores             17:13
+99   LBRACKET        [                  17:19
+100  IDENTIFIER      i                  17:20
+101  RBRACKET        ]                  17:21
+102  ASSIGN          =                  17:23
+103  IDENTIFIER      input              17:25
+104  DOT             .                  17:30
+105  IDENTIFIER      nextDouble         17:31
+106  LPAREN          (                  17:41
+107  RPAREN          )                  17:42
+108  SEMICOLON       ;                  17:43
+109  IDENTIFIER      total              18:13
+110  PLUS_ASSIGN     +=                 18:19
+111  IDENTIFIER      scores             18:22
+112  LBRACKET        [                  18:28
+113  IDENTIFIER      i                  18:29
+114  RBRACKET        ]                  18:30
+115  SEMICOLON       ;                  18:31
+116  RBRACE          }                  19:9
+117  KW_BOOL         boolean            20:9
+118  IDENTIFIER      curve              20:17
+119  ASSIGN          =                  20:23
+120  IDENTIFIER      input              20:25
+121  DOT             .                  20:30
+122  IDENTIFIER      nextBoolean        20:31
+123  LPAREN          (                  20:42
+124  RPAREN          )                  20:43
+125  SEMICOLON       ;                  20:44
+126  KW_INT          int                21:9
+127  IDENTIFIER      passes             21:13
+128  ASSIGN          =                  21:20
+129  INT_LITERAL     0                  21:22
+130  SEMICOLON       ;                  21:23
+131  KW_FOR          for                22:9
+132  LPAREN          (                  22:13
+133  KW_INT          int                22:14
+134  IDENTIFIER      i                  22:18
+135  ASSIGN          =                  22:20
+136  INT_LITERAL     0                  22:22
+137  SEMICOLON       ;                  22:23
+138  IDENTIFIER      i                  22:25
+139  LT              <                  22:27
+140  IDENTIFIER      scores             22:29
+141  DOT             .                  22:35
+142  IDENTIFIER      length             22:36
+143  SEMICOLON       ;                  22:42
+144  IDENTIFIER      i                  22:44
+145  INCREMENT       ++                 22:45
+146  RPAREN          )                  22:47
+147  LBRACE          {                  22:49
+148  KW_IF           if                 23:13
+149  LPAREN          (                  23:16
+150  IDENTIFIER      passed             23:17
+151  LPAREN          (                  23:23
+152  IDENTIFIER      scores             23:24
+153  LBRACKET        [                  23:30
+154  IDENTIFIER      i                  23:31
+155  RBRACKET        ]                  23:32
+156  RPAREN          )                  23:33
+157  RPAREN          )                  23:34
+158  LBRACE          {                  23:36
+159  IDENTIFIER      passes             24:17
+160  INCREMENT       ++                 24:23
+161  SEMICOLON       ;                  24:25
+162  RBRACE          }                  25:13
+163  RBRACE          }                  26:9
+164  IDENTIFIER      System             27:9
+165  DOT             .                  27:15
+166  IDENTIFIER      out                27:16
+167  DOT             .                  27:19
+168  IDENTIFIER      println            27:20
+169  LPAREN          (                  27:27
+170  STRING_LITERAL  "Average: "        27:28
+171  PLUS            +                  27:40
+172  IDENTIFIER      average            27:42
+173  LPAREN          (                  27:49
+174  IDENTIFIER      total              27:50
+175  COMMA           ,                  27:55
+176  IDENTIFIER      scores             27:57
+177  DOT             .                  27:63
+178  IDENTIFIER      length             27:64
+179  RPAREN          )                  27:70
+180  RPAREN          )                  27:71
+181  SEMICOLON       ;                  27:72
+182  IDENTIFIER      System             28:9
+183  DOT             .                  28:15
+184  IDENTIFIER      out                28:16
+185  DOT             .                  28:19
+186  IDENTIFIER      println            28:20
+187  LPAREN          (                  28:27
+188  STRING_LITERAL  "Passed: "         28:28
+189  PLUS            +                  28:39
+190  IDENTIFIER      passes             28:41
+191  PLUS            +                  28:48
+192  STRING_LITERAL  " of "             28:50
+193  PLUS            +                  28:57
+194  IDENTIFIER      scores             28:59
+195  DOT             .                  28:65
+196  IDENTIFIER      length             28:66
+197  RPAREN          )                  28:72
+198  SEMICOLON       ;                  28:73
+199  IDENTIFIER      System             29:9
+200  DOT             .                  29:15
+201  IDENTIFIER      out                29:16
+202  DOT             .                  29:19
+203  IDENTIFIER      println            29:20
+204  LPAREN          (                  29:27
+205  STRING_LITERAL  "Curve applied: "  29:28
+206  PLUS            +                  29:46
+207  IDENTIFIER      curve              29:48
+208  RPAREN          )                  29:53
+209  SEMICOLON       ;                  29:54
+210  IDENTIFIER      System             30:9
+211  DOT             .                  30:15
+212  IDENTIFIER      out                30:16
+213  DOT             .                  30:19
+214  IDENTIFIER      println            30:20
+215  LPAREN          (                  30:27
+216  STRING_LITERAL  "One third: "      30:28
+217  PLUS            +                  30:42
+218  FLOAT_LITERAL   1.0                30:44
+219  SLASH           /                  30:48
+220  INT_LITERAL     3                  30:50
+221  RPAREN          )                  30:51
+222  SEMICOLON       ;                  30:52
+223  IDENTIFIER      System             31:9
+224  DOT             .                  31:15
+225  IDENTIFIER      out                31:16
+226  DOT             .                  31:19
+227  IDENTIFIER      println            31:20
+228  LPAREN          (                  31:27
+229  STRING_LITERAL  "Big: "            31:28
+230  PLUS            +                  31:36
+231  FLOAT_LITERAL   2500000.0          31:38
+232  STAR            *                  31:48
+233  INT_LITERAL     4                  31:50
+234  RPAREN          )                  31:51
+235  SEMICOLON       ;                  31:52
+236  RBRACE          }                  32:5
+237  RBRACE          }                  33:1
+238  EOF             <EOF>              34:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Import java.util.Scanner [line 1]
+└── ClassDecl (Main) [line 3]
+    ├── FunctionDecl (static bool passed) [line 4]
+    │   ├── Param (double score)
+    │   └── Body: Block
+    │       └── Return [line 5]
+    │           └── Value: BinaryOp (>=)
+    │               ├── Identifier score
+    │               └── FloatLiteral 50.0
+    ├── FunctionDecl (static double average) [line 8]
+    │   ├── Param (double total)
+    │   ├── Param (int count)
+    │   └── Body: Block
+    │       └── Return [line 9]
+    │           └── Value: BinaryOp (/)
+    │               ├── Identifier total
+    │               └── Identifier count
+    └── FunctionDecl (public static void main(String[] args)) [line 12]
+        └── Body: Block
+            ├── ScannerDecl (input) [line 13]
+            ├── ArrayDecl (double scores[4]) [line 14]
+            ├── VarDecl (double total) [line 15]
+            │   └── Initializer: IntLiteral 0
+            ├── For [line 16]
+            │   ├── Init: VarDecl (int i) [line 16]
+            │   │   └── Initializer: IntLiteral 0
+            │   ├── Condition: BinaryOp (<)
+            │   │   ├── Identifier i
+            │   │   └── ArrayLength (scores.length)
+            │   ├── Update: UpdateExpr (i++)
+            │   └── Body: Block
+            │       ├── ExprStmt [line 17]
+            │       │   └── AssignExpr (scores[] =)
+            │       │       ├── Target: Index scores
+            │       │       │   └── Index: Identifier i
+            │       │       └── Value: ScannerRead (input.nextDouble())
+            │       └── ExprStmt [line 18]
+            │           └── AssignExpr (total +=)
+            │               └── Value: Index scores
+            │                   └── Index: Identifier i
+            ├── VarDecl (bool curve) [line 20]
+            │   └── Initializer: ScannerRead (input.nextBoolean())
+            ├── VarDecl (int passes) [line 21]
+            │   └── Initializer: IntLiteral 0
+            ├── For [line 22]
+            │   ├── Init: VarDecl (int i) [line 22]
+            │   │   └── Initializer: IntLiteral 0
+            │   ├── Condition: BinaryOp (<)
+            │   │   ├── Identifier i
+            │   │   └── ArrayLength (scores.length)
+            │   ├── Update: UpdateExpr (i++)
+            │   └── Body: Block
+            │       └── If [line 23]
+            │           ├── Condition: Call passed
+            │           │   └── Arg 1: Index scores
+            │           │       └── Index: Identifier i
+            │           └── Then: Block
+            │               └── ExprStmt [line 24]
+            │                   └── UpdateExpr (passes++)
+            ├── Output (System.out.println) [line 27]
+            │   ├── StringLiteral "Average: "
+            │   ├── Value
+            │   │   └── Call average
+            │   │       ├── Arg 1: Identifier total
+            │   │       └── Arg 2: ArrayLength (scores.length)
+            │   └── StringLiteral "\n"
+            ├── Output (System.out.println) [line 28]
+            │   ├── StringLiteral "Passed: "
+            │   ├── Value
+            │   │   └── Identifier passes
+            │   ├── StringLiteral " of "
+            │   ├── Value
+            │   │   └── ArrayLength (scores.length)
+            │   └── StringLiteral "\n"
+            ├── Output (System.out.println) [line 29]
+            │   ├── StringLiteral "Curve applied: "
+            │   ├── Value
+            │   │   └── Identifier curve
+            │   └── StringLiteral "\n"
+            ├── Output (System.out.println) [line 30]
+            │   ├── StringLiteral "One third: "
+            │   ├── Value
+            │   │   └── BinaryOp (/)
+            │   │       ├── FloatLiteral 1.0
+            │   │       └── IntLiteral 3
+            │   └── StringLiteral "\n"
+            └── Output (System.out.println) [line 31]
+                ├── StringLiteral "Big: "
+                ├── Value
+                │   └── BinaryOp (*)
+                │       ├── FloatLiteral 2500000.0
+                │       └── IntLiteral 4
+                └── StringLiteral "\n"
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function passed, level 1, parent #0, lines 4-6): 1 variable(s)
+Scope #2 (function average, level 1, parent #0, lines 8-10): 2 variable(s)
+Scope #3 (function main, level 1, parent #0, lines 12-32): 4 variable(s)
+Scope #4 (block, level 2, parent #3, lines 16-19): 1 variable(s)
+Scope #5 (block, level 3, parent #4, lines 16-19): 0 variable(s)
+Scope #6 (block, level 2, parent #3, lines 22-26): 1 variable(s)
+Scope #7 (block, level 3, parent #6, lines 22-26): 0 variable(s)
+Scope #8 (block, level 4, parent #7, lines 23-25): 0 variable(s)
+
+Name    Type       Scope ID  Nesting Level  Parent Scope  Line Declared
+------  ---------  --------  -------------  ------------  -------------
+score   double     1         1              0             4
+total   double     2         1              0             8
+count   int        2         1              0             8
+scores  double[4]  3         1              0             14
+total   double     3         1              0             15
+curve   bool       3         1              0             20
+passes  int        3         1              0             21
+i       int        4         2              3             16
+i       int        6         2              3             22
+
+Functions:
+Name     Returns  Parameters               Line Declared
+-------  -------  -----------------------  -------------
+passed   bool     double score             4
+average  double   double total, int count  8
+main     void     (none)                   12
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func passed(score):          ; line 4
+002      t1 = score >= 50.0       ; line 5
+003      return t1                ; line 5
+004  end func                     ; line 6
+005  func average(total, count):  ; line 8
+006      t2 = total / count       ; line 9
+007      return t2                ; line 9
+008  end func                     ; line 10
+009  func main:                   ; line 12
+010      array scores[4]          ; line 14
+011      total = 0                ; line 15
+012      i = 0                    ; line 16
+013  L1:                          ; line 16
+014      t3 = i < 4               ; line 16
+015      ifFalse t3 goto L3       ; line 16
+016      read t4                  ; line 17
+017      scores[i] = t4           ; line 17
+018      t5 = scores[i]           ; line 18
+019      total = total + t5       ; line 18
+020  L2:                          ; line 16
+021      i = i + 1                ; line 16
+022      goto L1                  ; line 16
+023  L3:                          ; line 16
+024      read t6                  ; line 20
+025      curve = t6               ; line 20
+026      passes = 0               ; line 21
+027      i = 0                    ; line 22
+028  L4:                          ; line 22
+029      t7 = i < 4               ; line 22
+030      ifFalse t7 goto L6       ; line 22
+031      t8 = scores[i]           ; line 23
+032      param t8                 ; line 23
+033      t9 = call passed, 1      ; line 23
+034      ifFalse t9 goto L7       ; line 23
+035      passes = passes + 1      ; line 24
+036  L7:                          ; line 23
+037  L5:                          ; line 22
+038      i = i + 1                ; line 22
+039      goto L4                  ; line 22
+040  L6:                          ; line 22
+041      param total              ; line 27
+042      param 4                  ; line 27
+043      t10 = call average, 2    ; line 27
+044      print "Average: %v\n", t10 ; line 27
+045      print "Passed: %v of %v\n", passes, 4 ; line 28
+046      print "Curve applied: %v\n", curve ; line 29
+047      t11 = 1.0 / 3            ; line 30
+048      print "One third: %v\n", t11 ; line 30
+049      t12 = 2500000.0 * 4      ; line 31
+050      print "Big: %v\n", t12   ; line 31
+051  end func                     ; line 32
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Average: 68.4375
+Passed: 3 of 4
+Curve applied: true
+One third: 0.3333333333333333
+Big: 1.0E7
+
+Finished normally after 126 instruction(s).

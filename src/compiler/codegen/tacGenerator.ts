@@ -14,8 +14,9 @@
  * break/continue, `++ --`, compound assignment, assignment expressions,
  * SHORT-CIRCUIT `&&`/`||` (the right side runs only when needed), functions
  * (`func f:` ... `end func`, `param`, `call`, `return`) and arrays
- * (`array a[n]`, `t = a[i]`, `a[i] = x`) and C's printf / scanf
- * (`print "fmt", x`, `read x`). Mini keeps
+ * (`array a[n]`, `t = a[i]`, `a[i] = x`), and input/output: printf / scanf,
+ * cout / cin and System.out / Scanner (`print "fmt", x`, `read x`). Java's
+ * class adds no code of its own: its methods become functions. Mini keeps
  * its original code: `&&`/`||` are plain TAC operations there.
  *
  * Variable names: a variable keeps its source name, unless it shadows an
@@ -24,7 +25,10 @@
  */
 import {
   COMPOUND_OPERATORS,
+  SCANNER_METHODS,
   type ArrayDeclNode,
+  type ArrayLengthNode,
+  type ScannerReadNode,
   type AssignExprNode,
   type BinaryOpNode,
   type CallNode,
@@ -103,6 +107,8 @@ class TacGenerator {
   private readonly style: OutputStyle;
   /** The function being generated ("" outside functions). */
   private currentFunction = "";
+  /** Sizes of the arrays of the current function, by TAC name (for Java's a.length). */
+  private arraySizes = new Map<string, number>();
 
   /** Declares a source variable and records the type of its TAC name. */
   private declare(name: string, type: TypeName): string {
@@ -227,7 +233,13 @@ class TacGenerator {
       }
       case "Include":
       case "Using":
+      case "Import":
         return; // only tell the compiler which library names exist
+      case "ScannerDecl":
+        return; // a Scanner has no value; its methods emit `read`
+      case "ClassDecl":
+        node.methods.forEach((method) => this.generateFunction(method));
+        return;
       case "Output":
         return this.generateOutput(node);
       case "Input":
@@ -269,7 +281,8 @@ class TacGenerator {
       const array = this.variable(target.array);
       const index = this.generateExpression(target.index);
       const value = this.newTemp();
-      this.emit({ kind: "Read", target: value, valueType: this.typeOf(array), sourceLine });
+      const source = `${target.array.name}[...]`;
+      this.emit({ kind: "Read", target: value, valueType: this.typeOf(array), sourceLine, source });
       this.emit({ kind: "ArrayStore", array, index, value, sourceLine });
     }
   }
@@ -289,6 +302,7 @@ class TacGenerator {
     this.names.enterFunction();
     this.currentFunction = node.name;
     this.variableTypes[node.name] = {};
+    this.arraySizes = new Map();
     const params = node.params.map((param) => this.declare(param.name, param.paramType));
     const { name, returnType } = node;
     this.emit({ kind: "FunctionBegin", name, params, returnType, sourceLine: node.line });
@@ -307,6 +321,7 @@ class TacGenerator {
   private generateArrayDecl(node: ArrayDeclNode): void {
     const values = (node.initializer ?? []).map((value) => this.generateExpression(value));
     const array = this.declare(node.name, node.elementType);
+    this.arraySizes.set(array, node.size);
     const sourceLine = node.line;
     this.emit({
       kind: "ArrayDecl",
@@ -484,6 +499,10 @@ class TacGenerator {
         return node.value ? "true" : "false";
       case "Identifier":
         return this.names.nameOf(node.name);
+      case "ScannerRead":
+        return this.generateScannerRead(node);
+      case "ArrayLength":
+        return this.arrayLength(node);
       case "UnaryOp": {
         const operand = this.generateExpression(node.operand);
         const target = this.newTemp();
@@ -661,6 +680,23 @@ class TacGenerator {
   /** Emits the `call` of a call whose arguments were just passed. */
   private emitCall(node: CallNode, target: string | null, argCount: number): void {
     this.emit({ kind: "Call", target, callee: node.callee, argCount, sourceLine: node.line });
+  }
+
+  /**
+   * sc.nextInt()      read t
+   * The temporary holds the value read; its type is the method's type.
+   */
+  private generateScannerRead(node: ScannerReadNode): string {
+    const target = this.newTemp();
+    const valueType = SCANNER_METHODS[node.method];
+    const source = `${node.scanner}.${node.method}()`;
+    this.emit({ kind: "Read", target, valueType, sourceLine: node.line, source });
+    return target;
+  }
+
+  /** a.length is a constant: the size from the array's declaration. */
+  private arrayLength(node: ArrayLengthNode): string {
+    return String(this.arraySizes.get(this.variable(node.array)) ?? 0);
   }
 
   /** The TAC name of a variable use. */

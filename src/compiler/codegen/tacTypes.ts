@@ -171,6 +171,12 @@ export interface TacRead {
   target: string;
   valueType: TypeName;
   sourceLine: number;
+  /**
+   * What the program reads into, as the source writes it, for runtime error
+   * messages when `target` is a temporary: `a[...]` or `sc.nextInt()`.
+   * Absent when the target is the variable itself. Not printed.
+   */
+  source?: string;
 }
 
 /** One part of a formatted `print`: fixed text, or an operand and its conversion. */

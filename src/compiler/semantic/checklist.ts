@@ -18,6 +18,7 @@ import {
   SEM_MISSING_INCLUDE,
   SEM_FORMAT_MISMATCH,
   SEM_INVALID_MAIN,
+  SEM_FINAL_ASSIGNMENT,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -153,11 +154,35 @@ const PROGRAM_RULES: readonly RuleDefinition[] = [
   },
 ];
 
+/** Extra rules of the Java mode (import, I/O values, main, final). */
+const JAVA_PROGRAM_RULES: readonly RuleDefinition[] = [
+  {
+    code: SEM_MISSING_INCLUDE,
+    rule: "Required imports",
+    description: "Scanner is imported with import java.util.Scanner;.",
+  },
+  {
+    code: SEM_FORMAT_MISMATCH,
+    rule: "Input/output types",
+    description: "Every printed value has a type (not void).",
+  },
+  {
+    code: SEM_INVALID_MAIN,
+    rule: "Entry point",
+    description: "Class Main defines public static void main(String[] args).",
+  },
+  {
+    code: SEM_FINAL_ASSIGNMENT,
+    rule: "Final variables",
+    description: "No final variable is assigned after its declaration.",
+  },
+];
+
 /** The checklist rows for one mode. */
 function rulesFor(language: Language): readonly RuleDefinition[] {
   const rules = LANGUAGE_RULES[language];
   if (!rules.extendedSyntax) return RULES;
-  const programRules = rules.requiresMain ? PROGRAM_RULES : [];
+  const programRules = rules.topLevel === "class" ? JAVA_PROGRAM_RULES : PROGRAM_RULES;
   return [...RULES, ...EXTENDED_RULES, ...programRules];
 }
 

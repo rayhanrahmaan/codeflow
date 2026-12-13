@@ -13,6 +13,9 @@
  *     required headers (<stdio.h>, <stdbool.h>) and the entry point main.
  *   - (C++) checks <iostream> and `using namespace std;` (or `std::`) for
  *     cout/cin, that no void value is printed, and the entry point main.
+ *   - (Java) checks the import for Scanner, Scanner reads and array.length,
+ *     final variables, that no void value is printed, and the entry point
+ *     `public static void main(String[] args)`.
  *
  * Functions are collected into the function table in a first pass, so a
  * function can be called before its definition and can call itself.
@@ -26,7 +29,12 @@
  */
 import {
   COMPOUND_OPERATORS,
+  SCANNER_METHODS,
   type ArrayDeclNode,
+  type ArrayLengthNode,
+  type ReturnType,
+  type ScannerDeclNode,
+  type ScannerReadNode,
   type AssignExprNode,
   type AssignNode,
   type AssignTarget,
@@ -52,6 +60,7 @@ import {
 } from "../ast/astTypes";
 import { createDiagnostic, type Diagnostic } from "../diagnostics/diagnostic";
 import {
+  SEM_FINAL_ASSIGNMENT,
   SEM_ARGUMENT_COUNT,
   SEM_ARGUMENT_TYPE,
   SEM_INDEX_OUT_OF_BOUNDS,
@@ -131,12 +140,21 @@ export function analyze(
 ): SemanticResult {
   const analyzer = new SemanticAnalyzer(language);
   analyzer.collectIncludes(program.statements);
-  analyzer.defineFunctions(program.statements);
+  analyzer.defineFunctions(programFunctions(program.statements));
   for (const statement of program.statements) {
     analyzer.checkStatement(statement);
   }
   analyzer.checkEntryPoint();
   return analyzer.result();
+}
+
+/** The functions of a program: top-level ones (C, C++) and the methods of the class (Java). */
+function programFunctions(statements: readonly StatementNode[]): FunctionDeclNode[] {
+  return statements.flatMap((node) => {
+    if (node.kind === "FunctionDecl") return [node];
+    if (node.kind === "ClassDecl") return node.methods;
+    return [];
+  });
 }
 
 class SemanticAnalyzer {
@@ -147,6 +165,12 @@ class SemanticAnalyzer {
   private readonly includes = new Set<string>();
   /** Namespaces named by `using namespace` lines (C++). */
   private readonly usings = new Set<string>();
+  /** Names imported by `import` lines (Java). */
+  private readonly imports = new Set<string>();
+  /** The Scanners declared so far in the current function (Java). */
+  private scanners = new Set<string>();
+  /** The definition of main (or of the first function named main), if any. */
+  private mainNode: FunctionDeclNode | null = null;
   /** Headers already reported missing (SEM017 is reported once per header). */
   private readonly reportedHeaders = new Set<string>();
   private readonly table = new SymbolTable();
@@ -175,6 +199,7 @@ class SemanticAnalyzer {
     for (const node of statements) {
       if (node.kind === "Include") this.includes.add(node.header);
       if (node.kind === "Using") this.usings.add(node.namespace);
+      if (node.kind === "Import") this.imports.add(node.name);
     }
   }
 
@@ -215,15 +240,22 @@ class SemanticAnalyzer {
   }
 
   /**
-   * SEM019 (C): the program must define `int main(void)`. Checked after
-   * everything else, so it is the last error in the list.
+   * SEM019 (C, C++, Java): the program must define main with the right
+   * signature. Checked after everything else, so it is the last error in
+   * the list.
    */
   checkEntryPoint(): void {
     if (!this.rules.requiresMain) return;
     const main = this.functions.lookup("main");
     if (main === null) {
-      const message = `A ${this.languageName} program needs a main function, e.g. ${this.rules.mainSignature} { ... return 0; }`;
+      const body = this.rules.mainReturnType === "int" ? "{ ... return 0; }" : "{ ... }";
+      const what = this.rules.topLevel === "class" ? "a main method" : "a main function";
+      const message = `A ${this.languageName} program needs ${what}, e.g. ${this.rules.mainSignature} ${body}`;
       this.error(SEM_INVALID_MAIN, message, 1, 1);
+      return;
+    }
+    if (this.rules.mainReturnType === "void") {
+      this.checkJavaMain(main.returnType);
       return;
     }
     const { lineDeclared: line, columnDeclared: column } = main;
@@ -235,6 +267,22 @@ class SemanticAnalyzer {
       const message = `main must have no parameters in this compiler: write ${this.rules.mainSignature}`;
       this.error(SEM_INVALID_MAIN, message, line, column);
     }
+  }
+
+  /**
+   * Java: main must be written `public static void main(String[] args)`
+   * (static is already required of every method by the parser).
+   */
+  private checkJavaMain(returnType: ReturnType): void {
+    const node = this.mainNode;
+    if (node === null) return;
+    const problems: string[] = [];
+    if (returnType !== "void") problems.push(`it returns '${this.show(returnType)}', not void`);
+    if (!(node.modifiers ?? []).includes("public")) problems.push("it is not public");
+    if (node.stringArgs === undefined) problems.push("it has no String[] args parameter");
+    if (problems.length === 0) return;
+    const message = `main must be declared ${this.rules.mainSignature}: ${problems.join(", ")}`;
+    this.error(SEM_INVALID_MAIN, message, node.line, node.column);
   }
 
   /** A type as the current language writes it: bool is `boolean` in Java. */
@@ -255,9 +303,9 @@ class SemanticAnalyzer {
    * First pass: puts every top-level function in the function table.
    * A second definition with the same name is SEM002.
    */
-  defineFunctions(statements: readonly StatementNode[]): void {
-    for (const node of statements) {
-      if (node.kind !== "FunctionDecl") continue;
+  defineFunctions(functions: readonly FunctionDeclNode[]): void {
+    for (const node of functions) {
+      if (node.name === "main" && this.mainNode === null) this.mainNode = node;
       const result = this.functions.define({
         name: node.name,
         returnType: node.returnType,
@@ -327,12 +375,37 @@ class SemanticAnalyzer {
         return this.checkJump(node.kind === "Break" ? "break" : "continue", node.line, node.column);
       case "Include":
       case "Using":
+      case "Import":
         return; // collected in the first pass
       case "Output":
         return this.checkOutput(node);
       case "Input":
         return this.checkInput(node);
+      case "ClassDecl":
+        node.methods.forEach((method) => this.checkFunction(method));
+        return;
+      case "ScannerDecl":
+        return this.checkScannerDecl(node);
     }
+  }
+
+  /**
+   * `Scanner sc = new Scanner(System.in);` (Java): needs
+   * `import java.util.Scanner;` (SEM017, reported once); a second Scanner
+   * with the same name in the same method is SEM002.
+   */
+  private checkScannerDecl(node: ScannerDeclNode): void {
+    const imported = this.imports.has("java.util.Scanner") || this.imports.has("java.util.*");
+    if (!imported && !this.reportedHeaders.has("java.util.Scanner")) {
+      this.reportedHeaders.add("java.util.Scanner");
+      const message = "'Scanner' needs import java.util.Scanner; at the top of the file";
+      this.error(SEM_MISSING_INCLUDE, message, node.line, node.column);
+    }
+    if (this.scanners.has(node.name)) {
+      const message = `Scanner '${node.name}' is already declared in this method`;
+      this.error(SEM_REDECLARATION, message, node.line, node.column);
+    }
+    this.scanners.add(node.name);
   }
 
   /**
@@ -429,6 +502,7 @@ class SemanticAnalyzer {
   private checkFunction(node: FunctionDeclNode): void {
     const outerLoopDepth = this.loopDepth;
     this.currentFunction = node;
+    this.scanners = new Set();
     this.loopDepth = 0;
     if (node.returnType === "bool") this.requireBool("bool", node.line, node.column);
     this.table.enterFunctionScope(node.line, node.name);
@@ -513,7 +587,12 @@ class SemanticAnalyzer {
   private checkExpressionStatement(node: ExprStmtNode): void {
     this.checkExpression(node.expression);
     const kind = node.expression.kind;
-    if (kind !== "AssignExpr" && kind !== "UpdateExpr" && kind !== "Call") {
+    if (
+      kind !== "AssignExpr" &&
+      kind !== "UpdateExpr" &&
+      kind !== "Call" &&
+      kind !== "ScannerRead"
+    ) {
       const message = "The result of this expression is not used";
       this.warning(SEMW_UNUSED_RESULT, message, node.line, node.column);
     }
@@ -537,7 +616,8 @@ class SemanticAnalyzer {
    */
   private checkDeclaration(node: VarDeclNode): void {
     const initType = node.initializer === null ? null : this.checkExpression(node.initializer);
-    const entry = this.declareVariable(node.name, node.varType, node.line, node.column);
+    const options = node.isFinal === true ? { isFinal: true } : {};
+    const entry = this.declareVariable(node.name, node.varType, node.line, node.column, options);
     if (initType !== null) {
       this.checkStore(node.varType, initType, node.name, node.line, node.column);
       if (entry !== null) this.assigned.add(entry);
@@ -615,8 +695,16 @@ class SemanticAnalyzer {
     if (entry === null || this.isWholeArray(entry, node.line, node.column)) {
       return; // already reported
     }
+    this.checkNotFinal(entry, node.line, node.column);
     this.checkStore(entry.type, valueType, node.name, node.line, node.column);
     this.assigned.add(entry);
+  }
+
+  /** SEM020 (Java) if a final variable is written after its declaration. */
+  private checkNotFinal(entry: SymbolEntry, line: number, column: number): void {
+    if (entry.isFinal !== true) return;
+    const message = `Cannot assign a value to final variable '${entry.name}'`;
+    this.error(SEM_FINAL_ASSIGNMENT, message, line, column);
   }
 
   /** SEM014 if `entry` is an array used as a whole (`a = ...`, `a + 1`, `f(a)`). */
@@ -698,7 +786,41 @@ class SemanticAnalyzer {
         return this.checkIndex(node);
       case "Call":
         return this.checkCall(node);
+      case "ScannerRead":
+        return this.checkScannerRead(node);
+      case "ArrayLength":
+        return this.checkArrayLength(node);
     }
+  }
+
+  /**
+   * `sc.nextInt()` (Java): `sc` must be a Scanner declared earlier in this
+   * method (SEM001), or it is not a Scanner (SEM004). The type is the
+   * method's type, e.g. int for nextInt.
+   */
+  private checkScannerRead(node: ScannerReadNode): ExpressionType {
+    const type = SCANNER_METHODS[node.method];
+    if (this.scanners.has(node.scanner)) return type;
+    if (this.table.lookup(node.scanner) !== null) {
+      const message = `'${node.scanner}' is not a Scanner, so it has no method ${node.method}()`;
+      this.error(SEM_TYPE_MISMATCH, message, node.line, node.column);
+      return "error";
+    }
+    const message = `Scanner '${node.scanner}' is used but never declared`;
+    this.error(SEM_UNDECLARED, message, node.line, node.column);
+    return "error";
+  }
+
+  /** `a.length` (Java): `a` must be an array (SEM014). The type is int. */
+  private checkArrayLength(node: ArrayLengthNode): ExpressionType {
+    const entry = this.resolve(node.array.name, node.line, node.column);
+    if (entry === null) return "error";
+    if (entry.arraySize === undefined) {
+      const message = `'${entry.name}' is not an array, so it has no length`;
+      this.error(SEM_INVALID_ARRAY_USE, message, node.line, node.column);
+      return "error";
+    }
+    return "int";
   }
 
   /**
@@ -908,11 +1030,16 @@ class SemanticAnalyzer {
     return entry.type;
   }
 
-  /** Records that a variable now has a value (array elements are not tracked). */
+  /**
+   * Records that a variable now has a value (array elements are not
+   * tracked), and reports a write to a final variable (SEM020).
+   */
   private markAssigned(target: AssignTarget): void {
     if (target.kind === "Index") return;
     const entry = this.table.lookup(target.name);
-    if (entry !== null) this.assigned.add(entry);
+    if (entry === null) return;
+    this.checkNotFinal(entry, target.line, target.column);
+    this.assigned.add(entry);
   }
 
   /** SEMW03: `x / 0` or `x % 0` with a literal zero on the right. */

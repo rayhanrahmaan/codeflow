@@ -24,10 +24,12 @@ describe("compile(source, language)", () => {
   });
 
   it.each(["c", "cpp", "java"] as const)("%s mode compiles the shared core", (language) => {
-    const result = compile(
-      "int main() { int a = 1; for (int i = 0; i < 3; i++) a += i; return 0; }",
-      language,
-    );
+    const body = "int a = 1; for (int i = 0; i < 3; i++) a += i;";
+    const source =
+      language === "java"
+        ? `public class Main { public static void main(String[] args) { ${body} } }`
+        : `int main() { ${body} return 0; }`;
+    const result = compile(source, language);
     expect(result.language).toBe(language);
     expect(result.syntaxErrors).toEqual([]);
     expect(result.semanticErrors).toEqual([]);

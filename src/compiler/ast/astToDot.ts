@@ -36,6 +36,9 @@ function fillColor(node: AstNode): string {
     case "Input":
     case "OutputValue":
     case "InputTarget":
+    case "Import":
+    case "ClassDecl":
+    case "ScannerDecl":
       return "#bfdbfe";
     case "BinaryOp":
     case "UnaryOp":
@@ -43,6 +46,8 @@ function fillColor(node: AstNode): string {
     case "UpdateExpr":
     case "Call":
     case "Index":
+    case "ScannerRead":
+    case "ArrayLength":
       return "#fde68a";
     case "IntLiteral":
     case "FloatLiteral":

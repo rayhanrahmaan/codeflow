@@ -503,17 +503,17 @@ describe("C semantic rules", () => {
     expect(codes("int main(void) { int x = 1; }")).toEqual([]);
     expect(allErrors(compile("int main() { }", "cpp"))).toEqual([]);
     expect(codes("int f(void) { }\nint main(void) { }")).toEqual(["SEM013"]);
-    expect(allErrors(compile("int main() { }", "java")).map((error) => error.code)).toEqual([
-      "SEM013",
-    ]);
+    const java =
+      "public class Main { static int f() { } public static void main(String[] args) { } }";
+    expect(allErrors(compile(java, "java")).map((error) => error.code)).toEqual(["SEM013"]);
   });
 
-  it("adds the program rows to the checklist in C and C++ only", () => {
+  it("adds the program rows to the checklist in C, C++ and Java only", () => {
     const rows = (language: Language) =>
       compile("int main() { return 0; }", language).checklist.map((check) => check.code);
     expect(rows("c")).toEqual(expect.arrayContaining(["SEM017", "SEM018", "SEM019"]));
     expect(rows("cpp")).toEqual(expect.arrayContaining(["SEM017", "SEM018", "SEM019"]));
-    expect(rows("java")).not.toContain("SEM017");
+    expect(rows("java")).toEqual(expect.arrayContaining(["SEM017", "SEM018", "SEM019"]));
     expect(rows("mini")).not.toContain("SEM019");
   });
 

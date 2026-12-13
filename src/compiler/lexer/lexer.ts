@@ -68,6 +68,8 @@ class Lexer {
   private readonly pointerSyntax: boolean;
   /** True in C++: `<<`, `>>` (cout, cin) and `::` (std::cout) are tokens. */
   private readonly streams: boolean;
+  /** True in Java: '.' is a token (System.out.println, sc.nextInt(), a.length). */
+  private readonly memberAccess: boolean;
   private readonly tokens: Token[] = [];
   private readonly errors: Diagnostic[] = [];
 
@@ -90,6 +92,7 @@ class Lexer {
     this.preprocessor = rules.allowedHeaders.length > 0;
     this.pointerSyntax = rules.pointerSyntax;
     this.streams = rules.io === "stream";
+    this.memberAccess = rules.io === "println";
   }
 
   /** Main loop: scan tokens until the input is used up, then add EOF. */
@@ -226,6 +229,8 @@ class Lexer {
         return this.extended ? this.scanStringLiteral() : this.scanInvalidCharacter(ch);
       case "#":
         return this.preprocessor ? this.scanDirective() : this.scanInvalidCharacter(ch);
+      case ".":
+        return this.memberAccess ? this.addToken("DOT") : this.scanInvalidCharacter(ch);
 
       // One-or-two character tokens: look ahead one character (maximal munch)
       case "<":

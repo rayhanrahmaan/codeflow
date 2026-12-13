@@ -17,6 +17,7 @@ import {
   SEM_MISSING_INCLUDE,
   SEM_FORMAT_MISMATCH,
   SEM_INVALID_MAIN,
+  SEM_FINAL_ASSIGNMENT,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -68,11 +69,13 @@ export const SEMANTIC_EXPLANATIONS: Record<string, string> = {
   [SEMW_NARROWING]:
     "Allowed in C and C++: the value is converted to the smaller type and its fractional part is cut off, e.g. 2.9 becomes 2.",
   [SEM_MISSING_INCLUDE]:
-    "In C, printf and scanf are declared in <stdio.h> and bool, true and false in <stdbool.h>. In C++, cout and cin are declared in <iostream> inside namespace std, so they also need 'using namespace std;' or the prefix std::.",
+    "In C, printf and scanf are declared in <stdio.h> and bool, true and false in <stdbool.h>. In C++, cout and cin are declared in <iostream> inside namespace std, so they also need 'using namespace std;' or the prefix std::. In Java, Scanner lives in package java.util and needs 'import java.util.Scanner;'.",
   [SEM_FORMAT_MISMATCH]:
     "Each % conversion reads or prints one value of a fixed type: %d an int, %f a float (or double in printf), %lf a double, %c a char. A void function call has no value to print.",
   [SEM_INVALID_MAIN]:
-    "A C or C++ program starts by calling main. It must exist, return int and take no parameters in this compiler.",
+    "A program starts by calling main. In C and C++ it must exist, return int and take no parameters in this compiler. In Java it must be written exactly as public static void main(String[] args) inside class Main.",
+  [SEM_FINAL_ASSIGNMENT]:
+    "A final variable gets its value once, in its declaration. Any later assignment, compound assignment, ++ or -- to it is an error.",
   [SEMW_UNUSED_RESULT]:
     "The value of this expression is computed and then thrown away. Did you mean an assignment such as x = x + 1 or x++?",
 };

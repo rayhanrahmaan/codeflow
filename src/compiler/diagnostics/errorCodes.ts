@@ -35,6 +35,8 @@ export const SYN_MALFORMED_ARRAY = "SYN010";
 export const SYN_MALFORMED_IO = "SYN011";
 /** C, C++: a malformed or misplaced `#include` line, or a `using namespace std;` inside a function. */
 export const SYN_MALFORMED_DIRECTIVE = "SYN012";
+/** Java: a malformed `import`, class or method header, or code outside `public class Main`. */
+export const SYN_MALFORMED_CLASS = "SYN013";
 
 /**
  * Unsupported-feature error codes. Used when a program is valid in the real
@@ -72,10 +74,12 @@ export const SEM_NON_INTEGER_INDEX = "SEM015";
 export const SEM_INDEX_OUT_OF_BOUNDS = "SEM016";
 /** C, C++: I/O without its header (<stdio.h>, <iostream>), bool without <stdbool.h> (C), or cout/cin without namespace std (C++). */
 export const SEM_MISSING_INCLUDE = "SEM017";
-/** C, C++: a printf/scanf conversion such as %d does not match its argument, or cout prints a void value. */
+/** A printf/scanf conversion such as %d does not match its argument, or cout / System.out prints a void value. */
 export const SEM_FORMAT_MISMATCH = "SEM018";
-/** C, C++: no `int main` function, or a main with the wrong return type or parameters. */
+/** C, C++, Java: no main function, or a main with the wrong return type, modifiers or parameters. */
 export const SEM_INVALID_MAIN = "SEM019";
+/** Java: a `final` variable is assigned or incremented after its declaration. */
+export const SEM_FINAL_ASSIGNMENT = "SEM020";
 
 /** Semantic (Phase 5) warning codes. Warnings never stop compilation. */
 export const SEMW_SHADOWING = "SEMW01";
@@ -107,6 +111,7 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SYN_MALFORMED_ARRAY]: "Malformed array declaration or access",
   [SYN_MALFORMED_IO]: "Malformed input/output statement",
   [SYN_MALFORMED_DIRECTIVE]: "Malformed or misplaced #include or using",
+  [SYN_MALFORMED_CLASS]: "Malformed import, class or method",
   [UNS_UNSUPPORTED_FEATURE]: "Feature not supported in this compiler",
   [SEM_UNDECLARED]: "Undeclared variable",
   [SEM_REDECLARATION]: "Redeclaration in the same scope",
@@ -124,9 +129,10 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SEM_INVALID_ARRAY_USE]: "Invalid array use",
   [SEM_NON_INTEGER_INDEX]: "Array index is not an integer",
   [SEM_INDEX_OUT_OF_BOUNDS]: "Constant index out of bounds",
-  [SEM_MISSING_INCLUDE]: "Missing #include or namespace",
+  [SEM_MISSING_INCLUDE]: "Missing #include, import or namespace",
   [SEM_FORMAT_MISMATCH]: "Output/input value of the wrong type",
   [SEM_INVALID_MAIN]: "Missing or invalid main function",
+  [SEM_FINAL_ASSIGNMENT]: "Assignment to a final variable",
   [SEMW_SHADOWING]: "Variable shadows an outer variable",
   [SEMW_USED_BEFORE_ASSIGNMENT]: "Variable used before assignment",
   [SEMW_DIVISION_BY_ZERO]: "Division by literal zero",

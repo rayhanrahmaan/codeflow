@@ -217,9 +217,18 @@ describe("VM: C-family programs (checked with the assert idiom)", () => {
   });
 
   it("skips function bodies and calls main after the top-level code", () => {
-    const result = run(
-      "int a = 1;\nint f() { return 1; }\nint main() { int z = 0; z = 1 / z; return 0; }",
-      "java", // Java still allows top-level code (C and C++ do not since stages 5 and 6)
+    // No source mode has top-level code next to functions any more, so the
+    // TAC is built by hand: a = 1 runs first, f is skipped, then main runs.
+    const result = runTac(
+      program([
+        { kind: "FunctionBegin", name: "f", params: [], returnType: "int", sourceLine: 2 },
+        { kind: "Return", value: "1", sourceLine: 2 },
+        { kind: "FunctionEnd", name: "f", sourceLine: 2 },
+        { kind: "Assign", target: "a", source: "1", sourceLine: 1 },
+        { kind: "FunctionBegin", name: "main", params: [], returnType: "int", sourceLine: 3 },
+        { kind: "BinaryOp", target: "t1", left: "1", operator: "/", right: "0", sourceLine: 3 },
+        { kind: "FunctionEnd", name: "main", sourceLine: 3 },
+      ]),
     );
     expect(result.errors.map(formatRuntimeError)).toEqual([
       "[Line 3] Runtime Error: Division by zero",
@@ -228,7 +237,7 @@ describe("VM: C-family programs (checked with the assert idiom)", () => {
 
   it("works the same in Java mode", () => {
     const source =
-      "int sq(int v) { return v * v; }\nint main() { int z = 0; if (sq(9) != 81) z = 1 / z; return 0; }";
+      "public class Main {\n  static int sq(int v) { return v * v; }\n  public static void main(String[] args) { int z = 0; if (sq(9) != 81) z = 1 / z; }\n}";
     expect(run(source, "java").errors).toEqual([]);
   });
 });

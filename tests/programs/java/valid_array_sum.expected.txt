@@ -1,0 +1,312 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme       Line:Col
+---  --------------  -----------  --------
+1    IDENTIFIER      public       1:1
+2    IDENTIFIER      class        1:8
+3    IDENTIFIER      Main         1:14
+4    LBRACE          {            1:19
+5    IDENTIFIER      public       2:5
+6    IDENTIFIER      static       2:12
+7    KW_VOID         void         2:19
+8    IDENTIFIER      main         2:24
+9    LPAREN          (            2:28
+10   IDENTIFIER      String       2:29
+11   LBRACKET        [            2:35
+12   RBRACKET        ]            2:36
+13   IDENTIFIER      args         2:38
+14   RPAREN          )            2:42
+15   LBRACE          {            2:44
+16   KW_INT          int          3:9
+17   LBRACKET        [            3:12
+18   RBRACKET        ]            3:13
+19   IDENTIFIER      marks        3:15
+20   ASSIGN          =            3:21
+21   LBRACE          {            3:23
+22   INT_LITERAL     72           3:24
+23   COMMA           ,            3:26
+24   INT_LITERAL     85           3:28
+25   COMMA           ,            3:30
+26   INT_LITERAL     90           3:32
+27   COMMA           ,            3:34
+28   INT_LITERAL     64           3:36
+29   COMMA           ,            3:38
+30   INT_LITERAL     78           3:40
+31   RBRACE          }            3:42
+32   SEMICOLON       ;            3:43
+33   KW_INT          int          4:9
+34   IDENTIFIER      sum          4:13
+35   ASSIGN          =            4:17
+36   INT_LITERAL     0            4:19
+37   SEMICOLON       ;            4:20
+38   KW_INT          int          5:9
+39   IDENTIFIER      best         5:13
+40   ASSIGN          =            5:18
+41   IDENTIFIER      marks        5:20
+42   LBRACKET        [            5:25
+43   INT_LITERAL     0            5:26
+44   RBRACKET        ]            5:27
+45   SEMICOLON       ;            5:28
+46   KW_FOR          for          6:9
+47   LPAREN          (            6:13
+48   KW_INT          int          6:14
+49   IDENTIFIER      i            6:18
+50   ASSIGN          =            6:20
+51   INT_LITERAL     0            6:22
+52   SEMICOLON       ;            6:23
+53   IDENTIFIER      i            6:25
+54   LT              <            6:27
+55   IDENTIFIER      marks        6:29
+56   DOT             .            6:34
+57   IDENTIFIER      length       6:35
+58   SEMICOLON       ;            6:41
+59   IDENTIFIER      i            6:43
+60   INCREMENT       ++           6:44
+61   RPAREN          )            6:46
+62   LBRACE          {            6:48
+63   IDENTIFIER      sum          7:13
+64   PLUS_ASSIGN     +=           7:17
+65   IDENTIFIER      marks        7:20
+66   LBRACKET        [            7:25
+67   IDENTIFIER      i            7:26
+68   RBRACKET        ]            7:27
+69   SEMICOLON       ;            7:28
+70   KW_IF           if           8:13
+71   LPAREN          (            8:16
+72   IDENTIFIER      marks        8:17
+73   LBRACKET        [            8:22
+74   IDENTIFIER      i            8:23
+75   RBRACKET        ]            8:24
+76   GT              >            8:26
+77   IDENTIFIER      best         8:28
+78   RPAREN          )            8:32
+79   LBRACE          {            8:34
+80   IDENTIFIER      best         9:17
+81   ASSIGN          =            9:22
+82   IDENTIFIER      marks        9:24
+83   LBRACKET        [            9:29
+84   IDENTIFIER      i            9:30
+85   RBRACKET        ]            9:31
+86   SEMICOLON       ;            9:32
+87   RBRACE          }            10:13
+88   RBRACE          }            11:9
+89   KW_DOUBLE       double       12:9
+90   IDENTIFIER      average      12:16
+91   ASSIGN          =            12:24
+92   IDENTIFIER      sum          12:26
+93   SLASH           /            12:30
+94   FLOAT_LITERAL   5.0          12:32
+95   SEMICOLON       ;            12:35
+96   IDENTIFIER      System       13:9
+97   DOT             .            13:15
+98   IDENTIFIER      out          13:16
+99   DOT             .            13:19
+100  IDENTIFIER      println      13:20
+101  LPAREN          (            13:27
+102  STRING_LITERAL  "Sum: "      13:28
+103  PLUS            +            13:36
+104  IDENTIFIER      sum          13:38
+105  RPAREN          )            13:41
+106  SEMICOLON       ;            13:42
+107  IDENTIFIER      System       14:9
+108  DOT             .            14:15
+109  IDENTIFIER      out          14:16
+110  DOT             .            14:19
+111  IDENTIFIER      println      14:20
+112  LPAREN          (            14:27
+113  STRING_LITERAL  "Best: "     14:28
+114  PLUS            +            14:37
+115  IDENTIFIER      best         14:39
+116  RPAREN          )            14:43
+117  SEMICOLON       ;            14:44
+118  IDENTIFIER      System       15:9
+119  DOT             .            15:15
+120  IDENTIFIER      out          15:16
+121  DOT             .            15:19
+122  IDENTIFIER      println      15:20
+123  LPAREN          (            15:27
+124  STRING_LITERAL  "Average: "  15:28
+125  PLUS            +            15:40
+126  IDENTIFIER      average      15:42
+127  RPAREN          )            15:49
+128  SEMICOLON       ;            15:50
+129  RBRACE          }            16:5
+130  RBRACE          }            17:1
+131  EOF             <EOF>        18:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+└── ClassDecl (Main) [line 1]
+    └── FunctionDecl (public static void main(String[] args)) [line 2]
+        └── Body: Block
+            ├── ArrayDecl (int marks[5]) [line 3]
+            │   ├── [0]: IntLiteral 72
+            │   ├── [1]: IntLiteral 85
+            │   ├── [2]: IntLiteral 90
+            │   ├── [3]: IntLiteral 64
+            │   └── [4]: IntLiteral 78
+            ├── VarDecl (int sum) [line 4]
+            │   └── Initializer: IntLiteral 0
+            ├── VarDecl (int best) [line 5]
+            │   └── Initializer: Index marks
+            │       └── Index: IntLiteral 0
+            ├── For [line 6]
+            │   ├── Init: VarDecl (int i) [line 6]
+            │   │   └── Initializer: IntLiteral 0
+            │   ├── Condition: BinaryOp (<)
+            │   │   ├── Identifier i
+            │   │   └── ArrayLength (marks.length)
+            │   ├── Update: UpdateExpr (i++)
+            │   └── Body: Block
+            │       ├── ExprStmt [line 7]
+            │       │   └── AssignExpr (sum +=)
+            │       │       └── Value: Index marks
+            │       │           └── Index: Identifier i
+            │       └── If [line 8]
+            │           ├── Condition: BinaryOp (>)
+            │           │   ├── Index marks
+            │           │   │   └── Index: Identifier i
+            │           │   └── Identifier best
+            │           └── Then: Block
+            │               └── Assign (best) [line 9]
+            │                   └── Value: Index marks
+            │                       └── Index: Identifier i
+            ├── VarDecl (double average) [line 12]
+            │   └── Initializer: BinaryOp (/)
+            │       ├── Identifier sum
+            │       └── FloatLiteral 5.0
+            ├── Output (System.out.println) [line 13]
+            │   ├── StringLiteral "Sum: "
+            │   ├── Value
+            │   │   └── Identifier sum
+            │   └── StringLiteral "\n"
+            ├── Output (System.out.println) [line 14]
+            │   ├── StringLiteral "Best: "
+            │   ├── Value
+            │   │   └── Identifier best
+            │   └── StringLiteral "\n"
+            └── Output (System.out.println) [line 15]
+                ├── StringLiteral "Average: "
+                ├── Value
+                │   └── Identifier average
+                └── StringLiteral "\n"
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 2-16): 4 variable(s)
+Scope #2 (block, level 2, parent #1, lines 6-11): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 6-11): 0 variable(s)
+Scope #4 (block, level 4, parent #3, lines 8-10): 0 variable(s)
+
+Name     Type    Scope ID  Nesting Level  Parent Scope  Line Declared
+-------  ------  --------  -------------  ------------  -------------
+marks    int[5]  1         1              0             3
+sum      int     1         1              0             4
+best     int     1         1              0             5
+average  double  1         1              0             12
+i        int     2         2              1             6
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      2
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 2
+002      array marks[5]           ; line 3
+003      marks[0] = 72            ; line 3
+004      marks[1] = 85            ; line 3
+005      marks[2] = 90            ; line 3
+006      marks[3] = 64            ; line 3
+007      marks[4] = 78            ; line 3
+008      sum = 0                  ; line 4
+009      t1 = marks[0]            ; line 5
+010      best = t1                ; line 5
+011      i = 0                    ; line 6
+012  L1:                          ; line 6
+013      t2 = i < 5               ; line 6
+014      ifFalse t2 goto L3       ; line 6
+015      t3 = marks[i]            ; line 7
+016      sum = sum + t3           ; line 7
+017      t4 = marks[i]            ; line 8
+018      t5 = t4 > best           ; line 8
+019      ifFalse t5 goto L4       ; line 8
+020      t6 = marks[i]            ; line 9
+021      best = t6                ; line 9
+022  L4:                          ; line 8
+023  L2:                          ; line 6
+024      i = i + 1                ; line 6
+025      goto L1                  ; line 6
+026  L3:                          ; line 6
+027      t7 = sum / 5.0           ; line 12
+028      average = t7             ; line 12
+029      print "Sum: %v\n", sum   ; line 13
+030      print "Best: %v\n", best ; line 14
+031      print "Average: %v\n", average ; line 15
+032  end func                     ; line 16
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Sum: 389
+Best: 90
+Average: 77.8
+
+Finished normally after 85 instruction(s).

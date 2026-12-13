@@ -70,6 +70,7 @@ export const TOKEN_TYPES = [
   "LSHIFT",
   "RSHIFT",
   "SCOPE",
+  "DOT",
   // Delimiters
   "LBRACE",
   "RBRACE",
@@ -252,6 +253,7 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   LSHIFT: "'<<'",
   RSHIFT: "'>>'",
   SCOPE: "'::'",
+  DOT: "'.'",
   LBRACE: "'{'",
   RBRACE: "'}'",
   LPAREN: "'('",

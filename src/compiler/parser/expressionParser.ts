@@ -16,13 +16,15 @@
  *   prefix `++ --` in `unary`, and postfix `x++ x--` in `postfix` (highest)
  * and make the relational operators left-associative, as in C.
  */
-import type {
-  AssignOperator,
-  AssignTarget,
-  BinaryOperator,
-  CallNode,
-  ExpressionNode,
-  UpdateOperator,
+import {
+  SCANNER_METHODS,
+  type AssignOperator,
+  type AssignTarget,
+  type BinaryOperator,
+  type CallNode,
+  type ExpressionNode,
+  type ScannerMethod,
+  type UpdateOperator,
 } from "../ast/astTypes";
 import {
   SYN_CHAINED_RELATIONAL,
@@ -311,6 +313,68 @@ function parseCall(state: ParserState, name: Token): CallNode {
   });
 }
 
+/**
+ * memberAccess → IDENTIFIER "." "length"                     (array length)
+ *              | IDENTIFIER "." scannerMethod "(" ")"       (sc.nextInt(), ...)
+ *              | "Main" "." call                            (Main.f(x))
+ * (Java; the current token is '.'.) Any other use of '.' is UNS001.
+ */
+function parseMemberAccess(state: ParserState, object: Token): ExpressionNode {
+  return state.traced("memberAccess", () => {
+    state.advance(); // "."
+    const member = state.expect("IDENTIFIER", SYN_EXPECTED_EXPRESSION, `after '${object.lexeme}.'`);
+    const position = { line: object.line, column: object.column };
+    const name = member.lexeme;
+    if (name === "length" && !state.check("LPAREN")) {
+      const array = { kind: "Identifier" as const, name: object.lexeme, ...position };
+      return { kind: "ArrayLength", array, ...position };
+    }
+    if (isScannerMethod(name) && state.check("LPAREN")) {
+      state.advance();
+      state.expect(
+        "RPAREN",
+        SYN_MISSING_PAREN,
+        `after '${object.lexeme}.${name}(': Scanner methods take no arguments`,
+      );
+      return { kind: "ScannerRead", scanner: object.lexeme, method: name, ...position };
+    }
+    if (object.lexeme === "Main" && state.check("LPAREN")) {
+      return parseCall(state, member);
+    }
+    throw memberAccessError(state, object.lexeme, name, member);
+  });
+}
+
+function isScannerMethod(name: string): name is ScannerMethod {
+  return Object.hasOwn(SCANNER_METHODS, name);
+}
+
+/** UNS001 for a use of '.' outside the subset (System.out in an expression, other methods). */
+function memberAccessError(
+  state: ParserState,
+  object: string,
+  member: string,
+  at: Token,
+): ParseError {
+  if (object === "System") {
+    const hint = "call System.out.println as a statement of its own";
+    return state.unsupported(`System.${member} inside an expression`, "is", hint, at);
+  }
+  if (
+    ["next", "nextLine", "nextLong", "nextChar", "hasNext", "hasNextInt", "close"].includes(member)
+  ) {
+    const hint = "use nextInt(), nextDouble(), nextFloat() or nextBoolean()";
+    return state.unsupported(`The Scanner method ${member}()`, "is", hint, at);
+  }
+  const hint = "only array.length, Scanner methods and Main.method() use '.'";
+  return state.unsupported(
+    `Fields and methods of objects ('${object}.${member}')`,
+    "are",
+    hint,
+    at,
+  );
+}
+
 /** Builds an UpdateExpr node (`++x`, `x--`, ...), positioned at the operator. */
 function makeUpdate(operator: Token, target: AssignTarget, prefix: boolean): ExpressionNode {
   const symbol: UpdateOperator = operator.type === "INCREMENT" ? "++" : "--";
@@ -379,6 +443,7 @@ function pointerOperatorError(state: ParserState): ParseError {
  * primary → INT_LITERAL | FLOAT_LITERAL | "true" | "false"
  *         | IDENTIFIER | "(" expression ")"
  *         | CHAR_LITERAL | call                (C, C++, Java)
+ *         | memberAccess                       (Java)
  *
  * A STRING_LITERAL here is UNS001: strings can only be printed.
  *
@@ -425,6 +490,9 @@ export function parsePrimary(state: ParserState): ExpressionNode {
         if (state.rules.extendedSyntax && state.check("LPAREN")) {
           return parseCall(state, token);
         }
+        if (state.check("DOT")) {
+          return parseMemberAccess(state, token);
+        }
         return { kind: "Identifier", name: token.lexeme, ...position };
       }
       case "LPAREN": {
@@ -448,7 +516,11 @@ export function parsePrimary(state: ParserState): ExpressionNode {
 }
 
 /** Builds a BinaryOp node, positioned at its operator token. */
-function makeBinary(operator: Token, left: ExpressionNode, right: ExpressionNode): ExpressionNode {
+export function makeBinary(
+  operator: Token,
+  left: ExpressionNode,
+  right: ExpressionNode,
+): ExpressionNode {
   return {
     kind: "BinaryOp",
     operator: toBinaryOperator(operator.type),

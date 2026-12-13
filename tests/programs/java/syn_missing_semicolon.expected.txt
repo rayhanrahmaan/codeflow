@@ -1,0 +1,183 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme     Line:Col
+--  --------------  ---------  --------
+1   IDENTIFIER      public     1:1
+2   IDENTIFIER      class      1:8
+3   IDENTIFIER      Main       1:14
+4   LBRACE          {          1:19
+5   IDENTIFIER      public     2:5
+6   IDENTIFIER      static     2:12
+7   KW_VOID         void       2:19
+8   IDENTIFIER      main       2:24
+9   LPAREN          (          2:28
+10  IDENTIFIER      String     2:29
+11  LBRACKET        [          2:35
+12  RBRACKET        ]          2:36
+13  IDENTIFIER      args       2:38
+14  RPAREN          )          2:42
+15  LBRACE          {          2:44
+16  KW_INT          int        3:9
+17  IDENTIFIER      total      3:13
+18  ASSIGN          =          3:19
+19  INT_LITERAL     0          3:21
+20  KW_FOR          for        4:9
+21  LPAREN          (          4:13
+22  KW_INT          int        4:14
+23  IDENTIFIER      i          4:18
+24  ASSIGN          =          4:20
+25  INT_LITERAL     0          4:22
+26  SEMICOLON       ;          4:23
+27  IDENTIFIER      i          4:25
+28  LT              <          4:27
+29  INT_LITERAL     3          4:29
+30  SEMICOLON       ;          4:30
+31  IDENTIFIER      i          4:32
+32  INCREMENT       ++         4:33
+33  RPAREN          )          4:35
+34  LBRACE          {          4:37
+35  IDENTIFIER      total      5:13
+36  PLUS_ASSIGN     +=         5:19
+37  IDENTIFIER      i          5:22
+38  SEMICOLON       ;          5:23
+39  RBRACE          }          6:9
+40  IDENTIFIER      System     7:9
+41  DOT             .          7:15
+42  IDENTIFIER      out        7:16
+43  DOT             .          7:19
+44  IDENTIFIER      println    7:20
+45  LPAREN          (          7:27
+46  STRING_LITERAL  "Total: "  7:28
+47  PLUS            +          7:38
+48  IDENTIFIER      total      7:40
+49  RPAREN          )          7:45
+50  IDENTIFIER      System     8:9
+51  DOT             .          8:15
+52  IDENTIFIER      out        8:16
+53  DOT             .          8:19
+54  IDENTIFIER      println    8:20
+55  LPAREN          (          8:27
+56  STRING_LITERAL  "a"        8:28
+57  COMMA           ,          8:31
+58  IDENTIFIER      total      8:33
+59  RPAREN          )          8:38
+60  SEMICOLON       ;          8:39
+61  RBRACE          }          9:5
+62  IDENTIFIER      static     11:5
+63  KW_INT          int        11:12
+64  IDENTIFIER      broken     11:16
+65  LPAREN          (          11:22
+66  KW_INT          int        11:23
+67  IDENTIFIER      a          11:27
+68  LBRACE          {          11:29
+69  KW_RETURN       return     12:9
+70  IDENTIFIER      a          12:16
+71  SEMICOLON       ;          12:17
+72  RBRACE          }          13:5
+73  RBRACE          }          14:1
+74  EOF             <EOF>      15:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+4 syntax error(s); panic-mode recovery continued after each:
+[Line 3:22] Syntax Error SYN001: Expected ';' after declaration of 'total' but found 'for'
+[Line 7:46] Syntax Error SYN001: Expected ';' after System.out.println(...) but found 'System'
+[Line 8:31] Syntax Error SYN011: System.out.println takes one argument: join the values with +
+[Line 11:28] Syntax Error SYN002: Expected ')' after the parameters of 'broken' but found '{'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+└── ClassDecl (Main) [line 1]
+    └── FunctionDecl (public static void main(String[] args)) [line 2]
+        └── Body: Block
+            ├── VarDecl (int total) [line 3]
+            │   └── Initializer: IntLiteral 0
+            ├── For [line 4]
+            │   ├── Init: VarDecl (int i) [line 4]
+            │   │   └── Initializer: IntLiteral 0
+            │   ├── Condition: BinaryOp (<)
+            │   │   ├── Identifier i
+            │   │   └── IntLiteral 3
+            │   ├── Update: UpdateExpr (i++)
+            │   └── Body: Block
+            │       └── ExprStmt [line 5]
+            │           └── AssignExpr (total +=)
+            │               └── Value: Identifier i
+            └── Output (System.out.println) [line 7]
+                ├── StringLiteral "Total: "
+                ├── Value
+                │   └── Identifier total
+                └── StringLiteral "\n"
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 2-9): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 4-6): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 4-6): 0 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+total  int   1         1              0             3
+i      int   2         2              1             4
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      2
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 4 errors (4 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 4 error(s), 0 warning(s).

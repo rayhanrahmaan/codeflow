@@ -43,12 +43,18 @@ import { parseCinStatement, parseCoutStatement, parseUsing, peekStdName } from "
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { describeToken, ParseError, type ParserState } from "./parserState";
 import { skipTemplateArguments, synchronize } from "./recovery";
+import {
+  parseJavaStatement,
+  parseJavaTopLevelItem,
+  skipJavaTopLevelItem,
+  unknownTypeError,
+} from "./javaParser";
 
 /**
  * program → statement* EOF                                  (mini)
- * program → ( directive | functionDef | statement )* EOF    (C++, Java for now)
  * program → ( directive | functionDef )* EOF                (C: no globals)
  * program → ( directive | usingDirective | functionDef )* EOF   (C++)
+ * program → import* classDecl EOF                           (Java, see javaParser.ts)
  */
 export function parseProgram(state: ParserState): ProgramNode {
   return state.traced("program", () => {
@@ -71,12 +77,16 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
     if (state.rules.extendedSyntax) state.startItem();
     try {
       const topLevel = !insideBlock && state.rules.extendedSyntax;
-      statements.push(topLevel ? parseTopLevelItem(state) : parseStatement(state));
+      statements.push(topLevel ? parseTopLevelItem(state, statements) : parseStatement(state));
     } catch (error) {
       if (!(error instanceof ParseError)) {
         throw error; // a real bug, not a syntax error: do not hide it
       }
-      synchronize(state, statementStart);
+      if (!insideBlock && state.rules.topLevel === "class") {
+        skipJavaTopLevelItem(state, statementStart);
+      } else {
+        synchronize(state, statementStart);
+      }
     }
   }
   return statements;
@@ -86,8 +96,14 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
  * One item at the top level of the program (C, C++, Java): a preprocessor
  * line, a function definition, or (where LanguageRules.topLevel allows it)
  * a statement. In C a statement here is UNS001: no global variables.
+ * Java has its own items (imports and the class); `before` are the items
+ * parsed so far (a second class is an error).
  */
-function parseTopLevelItem(state: ParserState): StatementNode {
+function parseTopLevelItem(state: ParserState, before: readonly StatementNode[]): StatementNode {
+  if (state.rules.topLevel === "class") {
+    const hasClass = before.some((item) => item.kind === "ClassDecl");
+    return parseJavaTopLevelItem(state, hasClass);
+  }
   if (state.check("DIRECTIVE")) return parseDirective(state);
   if (state.rules.stdNamespace && state.peek().lexeme === "using") return parseUsing(state);
   if (startsFunctionDefinition(state)) return parseFunctionDef(state);
@@ -129,14 +145,21 @@ function startsFunctionDefinition(state: ParserState): boolean {
 /**
  * functionDef → ( type | "void" ) IDENTIFIER "(" params? ")" block
  * params      → "void" | param ( "," param )*
+ *
+ * Java methods come here after their modifiers (`modifiers`, positioned at
+ * `start`); their parameter list may be main's `String[] args`.
  */
-export function parseFunctionDef(state: ParserState): FunctionDeclNode {
+export function parseFunctionDef(
+  state: ParserState,
+  modifiers: string[] | null = null,
+  start: Token = state.peek(),
+): FunctionDeclNode {
   return state.traced("functionDef", () => {
-    const typeToken = state.peek();
     const returnType: ReturnType = state.match("KW_VOID") ? "void" : parseType(state);
     const nameToken = state.advance(); // IDENTIFIER, checked by startsFunctionDefinition
     state.advance(); // "("
-    const params = parseParams(state);
+    const stringArgs = parseStringArgs(state, nameToken.lexeme);
+    const params = stringArgs === null ? parseParams(state) : [];
     state.expect("RPAREN", SYN_MISSING_PAREN, `after the parameters of '${nameToken.lexeme}'`);
     if (state.check("SEMICOLON")) {
       const hint = "remove it; a function can be called before its definition";
@@ -149,17 +172,47 @@ export function parseFunctionDef(state: ParserState): FunctionDeclNode {
       );
     }
     const body = parseBlock(state);
-    return {
+    const node: FunctionDeclNode = {
       kind: "FunctionDecl",
       returnType,
       name: nameToken.lexeme,
       params,
       body,
       endLine: body.endLine,
-      line: typeToken.line,
-      column: typeToken.column,
+      line: start.line,
+      column: start.column,
     };
+    if (modifiers !== null) node.modifiers = modifiers;
+    if (stringArgs !== null) node.stringArgs = stringArgs;
+    return node;
   });
+}
+
+/**
+ * Java: `String [ ] IDENTIFIER` as the whole parameter list of main; returns
+ * the parameter's name, or null if the list does not start with `String`.
+ * `String` parameters anywhere else are UNS001.
+ */
+function parseStringArgs(state: ParserState, functionName: string): string | null {
+  if (state.rules.topLevel !== "class" || state.peek().lexeme !== "String") return null;
+  if (functionName !== "main" || state.peekAhead(1).type !== "LBRACKET") {
+    throw state.unsupported("String parameters", "are", "only main(String[] args) has one");
+  }
+  state.advance(); // String
+  state.advance(); // "["
+  state.expect("RBRACKET", SYN_MALFORMED_ARRAY, "after 'String['");
+  const name = state.expect(
+    "IDENTIFIER",
+    SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
+    "after 'String[]'",
+  );
+  if (state.check("COMMA")) {
+    throw state.errorAtCurrent(
+      SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
+      "main takes only the parameter String[] args",
+    );
+  }
+  return name.lexeme;
 }
 
 /** params → "void" | param ( "," param )*   (empty if the next token is ")") */
@@ -190,6 +243,9 @@ function parseParam(state: ParserState): ParamNode {
     }
     const paramType = parseType(state);
     rejectPointer(state);
+    if (state.check("LBRACKET")) {
+      throw state.unsupported("Array parameters");
+    }
     const nameToken = state.expect(
       "IDENTIFIER",
       SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
@@ -234,7 +290,7 @@ function rejectPointer(state: ParserState): void {
 }
 
 /** Type keywords that start a declaration (char and double exist only outside mini). */
-const TYPE_KEYWORDS: readonly TokenType[] = [
+export const TYPE_KEYWORDS: readonly TokenType[] = [
   "KW_INT",
   "KW_FLOAT",
   "KW_BOOL",
@@ -337,14 +393,22 @@ export function parseStatement(state: ParserState): StatementNode {
 
 /**
  * A statement that starts with a name (C, C++, Java): an unsupported word
- * (UNS001, e.g. `struct`), printf/scanf in C, cout/cin in C++, or an
- * expression statement.
+ * (UNS001, e.g. `struct`), printf/scanf in C, cout/cin in C++,
+ * System.out / Scanner / final in Java, or an expression statement.
  */
 function parseIdentifierStatement(state: ParserState): StatementNode {
+  if (state.rules.io === "println") {
+    const java = parseJavaStatement(state);
+    if (java !== null) return java;
+  }
   const wordError = state.unsupportedWord();
   if (wordError !== null) {
     skipTemplateArguments(state);
     throw wordError;
+  }
+  if (state.rules.io === "println") {
+    const typeError = unknownTypeError(state);
+    if (typeError !== null) throw typeError;
   }
   if (state.rules.stdNamespace) {
     const stream = parseStreamStatement(state);
@@ -436,9 +500,10 @@ function declarationNames(declaration: Declarator | DeclListNode): string[] {
 function parseDeclarators(state: ParserState): Declarator | DeclListNode {
   const typeToken = state.peek();
   const varType = parseType(state);
-  const declarations = [parseDeclarator(state, varType, typeToken)];
+  const arrayType = parseJavaArrayType(state);
+  const declarations = [parseDeclarator(state, varType, typeToken, arrayType)];
   while (state.match("COMMA")) {
-    declarations.push(parseDeclarator(state, varType, state.peek()));
+    declarations.push(parseDeclarator(state, varType, state.peek(), arrayType));
   }
   if (declarations.length === 1) {
     return declarations[0];
@@ -447,12 +512,41 @@ function parseDeclarators(state: ParserState): Declarator | DeclListNode {
 }
 
 /**
+ * Java: the `[]` of an array type such as `int[] a`; true if it is there.
+ * A size inside the brackets is SYN010 (Java writes it after `new`).
+ */
+function parseJavaArrayType(state: ParserState): boolean {
+  if (state.rules.topLevel !== "class" || !state.check("LBRACKET")) return false;
+  state.advance(); // "["
+  if (state.check("INT_LITERAL")) {
+    throw state.errorAtCurrent(
+      SYN_MALFORMED_ARRAY,
+      "In Java the size of an array goes after new, e.g. int[] a = new int[5];",
+    );
+  }
+  state.expect("RBRACKET", SYN_MALFORMED_ARRAY, "after '[' in the array type");
+  if (state.check("LBRACKET")) {
+    const error = state.unsupported("Multi-dimensional arrays");
+    while (!state.isAtEnd() && !state.check("SEMICOLON")) state.skipToken();
+    throw error;
+  }
+  return true;
+}
+
+/**
  * declarator → IDENTIFIER ( "=" expression )?
  *            | IDENTIFIER "[" INT_LITERAL? "]" ( "=" "{" expression ( "," expression )* "}" )?
+ * Java (after `type []`, or with `[]` after the name):
+ * declarator → IDENTIFIER "=" ( "new" type "[" INT_LITERAL "]" | "{" expression ( "," expression )* "}" )
  * The first declarator is positioned at the type keyword (as in mini), the
  * others at their own name.
  */
-function parseDeclarator(state: ParserState, varType: TypeName, position: Token): Declarator {
+function parseDeclarator(
+  state: ParserState,
+  varType: TypeName,
+  position: Token,
+  javaArray: boolean,
+): Declarator {
   return state.traced("declarator", () => {
     rejectPointer(state);
     const nameToken = state.expect(
@@ -460,6 +554,9 @@ function parseDeclarator(state: ParserState, varType: TypeName, position: Token)
       SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
       `after type '${varType}'`,
     );
+    if (javaArray || (state.rules.topLevel === "class" && parseJavaArrayType(state))) {
+      return parseJavaArrayDeclarator(state, varType, nameToken, position);
+    }
     if (state.check("LBRACKET")) {
       return parseArrayDeclarator(state, varType, nameToken, position);
     }
@@ -511,6 +608,85 @@ function parseArrayDeclarator(
     line: position.line,
     column: position.column,
   };
+}
+
+/**
+ * Java: the initializer of an array declarator, from the name on:
+ *   "=" "new" type "[" INT_LITERAL "]"
+ *   "=" "new" type "[" "]" initializerList
+ *   "=" initializerList
+ * An array without an initializer, or with a size that is not an integer
+ * literal, is an error (SYN010 / UNS001).
+ */
+function parseJavaArrayDeclarator(
+  state: ParserState,
+  elementType: TypeName,
+  nameToken: Token,
+  position: Token,
+): ArrayDeclNode {
+  const name = nameToken.lexeme;
+  const typeName = elementType === "bool" ? state.rules.boolName : elementType;
+  if (!state.match("ASSIGN")) {
+    throw state.errorAfterPrevious(
+      SYN_MALFORMED_ARRAY,
+      `Array '${name}' needs a size: ${typeName}[] ${name} = new ${typeName}[10]; or a list such as {1, 2, 3}`,
+    );
+  }
+  let size: number | null = null;
+  let initializer: ExpressionNode[] | null = null;
+  if (state.peek().lexeme === "new") {
+    state.advance();
+    size = parseNewArraySize(state, elementType, typeName, name);
+    if (size === null) initializer = parseInitializerList(state, name);
+  } else {
+    initializer = parseInitializerList(state, name);
+  }
+  return {
+    kind: "ArrayDecl",
+    elementType,
+    name,
+    size: size ?? initializer?.length ?? 0,
+    initializer,
+    line: position.line,
+    column: position.column,
+  };
+}
+
+/**
+ * After `new` in a Java array declaration: `type "[" INT_LITERAL? "]"`.
+ * Returns the size, or null for `new int[] { ... }` (the list follows).
+ */
+function parseNewArraySize(
+  state: ParserState,
+  elementType: TypeName,
+  typeName: string,
+  name: string,
+): number | null {
+  const typeToken = state.peek();
+  if (!state.checkAny(TYPE_KEYWORDS)) {
+    throw state.errorAtCurrent(
+      SYN_MALFORMED_ARRAY,
+      `Expected '${typeName}' after 'new' for array '${name}' but found ${describeToken(typeToken)}`,
+    );
+  }
+  if (parseType(state) !== elementType) {
+    throw state.errorAtToken(
+      typeToken,
+      SYN_MALFORMED_ARRAY,
+      `Array '${name}' of type ${typeName}[] must be created with new ${typeName}[...], not new ${typeToken.lexeme}[...]`,
+    );
+  }
+  state.expect("LBRACKET", SYN_MALFORMED_ARRAY, `after 'new ${typeName}'`);
+  if (state.match("RBRACKET")) return null;
+  if (!state.check("INT_LITERAL")) {
+    throw state.unsupported("Variable-length arrays (the size must be an integer literal)");
+  }
+  const size = Number(state.advance().lexeme);
+  state.expect("RBRACKET", SYN_MALFORMED_ARRAY, `to close the size of array '${name}'`);
+  if (state.check("LBRACKET")) {
+    throw state.unsupported("Multi-dimensional arrays");
+  }
+  return size;
 }
 
 /** initializerList → "{" expression ( "," expression )* "}" */

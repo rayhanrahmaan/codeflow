@@ -1,0 +1,178 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme          Line:Col
+--  --------------  --------------  --------
+1   IDENTIFIER      import          1:1
+2   IDENTIFIER      java            1:8
+3   DOT             .               1:12
+4   IDENTIFIER      util            1:13
+5   DOT             .               1:17
+6   IDENTIFIER      ArrayList       1:18
+7   SEMICOLON       ;               1:27
+8   IDENTIFIER      public          3:1
+9   IDENTIFIER      class           3:8
+10  IDENTIFIER      Main            3:14
+11  LBRACE          {               3:19
+12  IDENTIFIER      static          4:5
+13  KW_INT          int             4:12
+14  IDENTIFIER      counter         4:16
+15  ASSIGN          =               4:24
+16  INT_LITERAL     0               4:26
+17  SEMICOLON       ;               4:27
+18  IDENTIFIER      public          6:5
+19  KW_INT          int             6:12
+20  IDENTIFIER      instanceMethod  6:16
+21  LPAREN          (               6:30
+22  RPAREN          )               6:31
+23  LBRACE          {               6:33
+24  KW_RETURN       return          7:9
+25  INT_LITERAL     1               7:16
+26  SEMICOLON       ;               7:17
+27  RBRACE          }               8:5
+28  IDENTIFIER      public          10:5
+29  IDENTIFIER      static          10:12
+30  KW_VOID         void            10:19
+31  IDENTIFIER      main            10:24
+32  LPAREN          (               10:28
+33  IDENTIFIER      String          10:29
+34  LBRACKET        [               10:35
+35  RBRACKET        ]               10:36
+36  IDENTIFIER      args            10:38
+37  RPAREN          )               10:42
+38  LBRACE          {               10:44
+39  IDENTIFIER      String          11:9
+40  IDENTIFIER      name            11:16
+41  ASSIGN          =               11:21
+42  STRING_LITERAL  "Ada"           11:23
+43  SEMICOLON       ;               11:28
+44  KW_INT          int             12:9
+45  LBRACKET        [               12:12
+46  RBRACKET        ]               12:13
+47  LBRACKET        [               12:14
+48  RBRACKET        ]               12:15
+49  IDENTIFIER      grid            12:17
+50  ASSIGN          =               12:22
+51  IDENTIFIER      new             12:24
+52  KW_INT          int             12:28
+53  LBRACKET        [               12:31
+54  INT_LITERAL     2               12:32
+55  RBRACKET        ]               12:33
+56  LBRACKET        [               12:34
+57  INT_LITERAL     2               12:35
+58  RBRACKET        ]               12:36
+59  SEMICOLON       ;               12:37
+60  KW_DOUBLE       double          13:9
+61  IDENTIFIER      root            13:16
+62  ASSIGN          =               13:21
+63  IDENTIFIER      Math            13:23
+64  DOT             .               13:27
+65  IDENTIFIER      sqrt            13:28
+66  LPAREN          (               13:32
+67  FLOAT_LITERAL   2.0             13:33
+68  RPAREN          )               13:36
+69  SEMICOLON       ;               13:37
+70  IDENTIFIER      Object          14:9
+71  IDENTIFIER      thing           14:16
+72  ASSIGN          =               14:22
+73  IDENTIFIER      null            14:24
+74  SEMICOLON       ;               14:28
+75  IDENTIFIER      System          15:9
+76  DOT             .               15:15
+77  IDENTIFIER      out             15:16
+78  DOT             .               15:19
+79  IDENTIFIER      printf          15:20
+80  LPAREN          (               15:26
+81  STRING_LITERAL  "%d%n"          15:27
+82  COMMA           ,               15:33
+83  IDENTIFIER      counter         15:35
+84  RPAREN          )               15:42
+85  SEMICOLON       ;               15:43
+86  RBRACE          }               16:5
+87  RBRACE          }               17:1
+88  EOF             <EOF>           18:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+8 syntax error(s); panic-mode recovery continued after each:
+[Line 1:1] Syntax Error UNS001: The import java.util.ArrayList is not supported in this compiler (Java mode): only import java.util.Scanner; can be used
+[Line 4:12] Syntax Error UNS001: Fields (variables declared outside methods) are not supported in this compiler (Java mode): declare variables inside a method such as main
+[Line 6:5] Syntax Error UNS001: Instance methods (methods without 'static') are not supported in this compiler (Java mode): declare the method static
+[Line 11:9] Syntax Error UNS001: String variables are not supported in this compiler (Java mode)
+[Line 12:14] Syntax Error UNS001: Multi-dimensional arrays are not supported in this compiler (Java mode)
+[Line 13:23] Syntax Error UNS001: The Math class (Math.max, Math.sqrt, ...) is not supported in this compiler (Java mode)
+[Line 14:9] Syntax Error UNS001: The type 'Object' is not supported in this compiler (Java mode): use int, double, float, char or boolean
+[Line 15:20] Syntax Error UNS001: System.out.printf is not supported in this compiler (Java mode): use System.out.print and System.out.println
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+└── ClassDecl (Main) [line 3]
+    └── FunctionDecl (public static void main(String[] args)) [line 10]
+        └── Body: Block
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 10-16): 0 variable(s)
+
+(no variables declared)
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      10
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 8 errors (8 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 8 error(s), 0 warning(s).

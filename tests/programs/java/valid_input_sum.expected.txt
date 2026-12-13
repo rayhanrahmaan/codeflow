@@ -1,0 +1,274 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme                 Line:Col
+---  --------------  ---------------------  --------
+1    IDENTIFIER      import                 1:1
+2    IDENTIFIER      java                   1:8
+3    DOT             .                      1:12
+4    IDENTIFIER      util                   1:13
+5    DOT             .                      1:17
+6    IDENTIFIER      Scanner                1:18
+7    SEMICOLON       ;                      1:25
+8    IDENTIFIER      public                 3:1
+9    IDENTIFIER      class                  3:8
+10   IDENTIFIER      Main                   3:14
+11   LBRACE          {                      3:19
+12   IDENTIFIER      public                 4:5
+13   IDENTIFIER      static                 4:12
+14   KW_VOID         void                   4:19
+15   IDENTIFIER      main                   4:24
+16   LPAREN          (                      4:28
+17   IDENTIFIER      String                 4:29
+18   LBRACKET        [                      4:35
+19   RBRACKET        ]                      4:36
+20   IDENTIFIER      args                   4:38
+21   RPAREN          )                      4:42
+22   LBRACE          {                      4:44
+23   IDENTIFIER      Scanner                5:9
+24   IDENTIFIER      sc                     5:17
+25   ASSIGN          =                      5:20
+26   IDENTIFIER      new                    5:22
+27   IDENTIFIER      Scanner                5:26
+28   LPAREN          (                      5:33
+29   IDENTIFIER      System                 5:34
+30   DOT             .                      5:40
+31   IDENTIFIER      in                     5:41
+32   RPAREN          )                      5:43
+33   SEMICOLON       ;                      5:44
+34   IDENTIFIER      System                 6:9
+35   DOT             .                      6:15
+36   IDENTIFIER      out                    6:16
+37   DOT             .                      6:19
+38   IDENTIFIER      print                  6:20
+39   LPAREN          (                      6:25
+40   STRING_LITERAL  "Enter two numbers: "  6:26
+41   RPAREN          )                      6:47
+42   SEMICOLON       ;                      6:48
+43   KW_INT          int                    7:9
+44   IDENTIFIER      a                      7:13
+45   ASSIGN          =                      7:15
+46   IDENTIFIER      sc                     7:17
+47   DOT             .                      7:19
+48   IDENTIFIER      nextInt                7:20
+49   LPAREN          (                      7:27
+50   RPAREN          )                      7:28
+51   SEMICOLON       ;                      7:29
+52   KW_INT          int                    8:9
+53   IDENTIFIER      b                      8:13
+54   ASSIGN          =                      8:15
+55   IDENTIFIER      sc                     8:17
+56   DOT             .                      8:19
+57   IDENTIFIER      nextInt                8:20
+58   LPAREN          (                      8:27
+59   RPAREN          )                      8:28
+60   SEMICOLON       ;                      8:29
+61   IDENTIFIER      System                 9:9
+62   DOT             .                      9:15
+63   IDENTIFIER      out                    9:16
+64   DOT             .                      9:19
+65   IDENTIFIER      println                9:20
+66   LPAREN          (                      9:27
+67   RPAREN          )                      9:28
+68   SEMICOLON       ;                      9:29
+69   IDENTIFIER      System                 10:9
+70   DOT             .                      10:15
+71   IDENTIFIER      out                    10:16
+72   DOT             .                      10:19
+73   IDENTIFIER      println                10:20
+74   LPAREN          (                      10:27
+75   IDENTIFIER      a                      10:28
+76   PLUS            +                      10:30
+77   STRING_LITERAL  " + "                  10:32
+78   PLUS            +                      10:38
+79   IDENTIFIER      b                      10:40
+80   PLUS            +                      10:42
+81   STRING_LITERAL  " = "                  10:44
+82   PLUS            +                      10:50
+83   LPAREN          (                      10:52
+84   IDENTIFIER      a                      10:53
+85   PLUS            +                      10:55
+86   IDENTIFIER      b                      10:57
+87   RPAREN          )                      10:58
+88   RPAREN          )                      10:59
+89   SEMICOLON       ;                      10:60
+90   KW_IF           if                     11:9
+91   LPAREN          (                      11:12
+92   IDENTIFIER      a                      11:13
+93   GT              >                      11:15
+94   IDENTIFIER      b                      11:17
+95   RPAREN          )                      11:18
+96   LBRACE          {                      11:20
+97   IDENTIFIER      System                 12:13
+98   DOT             .                      12:19
+99   IDENTIFIER      out                    12:20
+100  DOT             .                      12:23
+101  IDENTIFIER      println                12:24
+102  LPAREN          (                      12:31
+103  STRING_LITERAL  "The larger is "       12:32
+104  PLUS            +                      12:49
+105  IDENTIFIER      a                      12:51
+106  RPAREN          )                      12:52
+107  SEMICOLON       ;                      12:53
+108  RBRACE          }                      13:9
+109  KW_ELSE         else                   13:11
+110  LBRACE          {                      13:16
+111  IDENTIFIER      System                 14:13
+112  DOT             .                      14:19
+113  IDENTIFIER      out                    14:20
+114  DOT             .                      14:23
+115  IDENTIFIER      println                14:24
+116  LPAREN          (                      14:31
+117  STRING_LITERAL  "The larger is "       14:32
+118  PLUS            +                      14:49
+119  IDENTIFIER      b                      14:51
+120  RPAREN          )                      14:52
+121  SEMICOLON       ;                      14:53
+122  RBRACE          }                      15:9
+123  RBRACE          }                      16:5
+124  RBRACE          }                      17:1
+125  EOF             <EOF>                  18:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Import java.util.Scanner [line 1]
+└── ClassDecl (Main) [line 3]
+    └── FunctionDecl (public static void main(String[] args)) [line 4]
+        └── Body: Block
+            ├── ScannerDecl (sc) [line 5]
+            ├── Output (System.out.print) [line 6]
+            │   └── StringLiteral "Enter two numbers: "
+            ├── VarDecl (int a) [line 7]
+            │   └── Initializer: ScannerRead (sc.nextInt())
+            ├── VarDecl (int b) [line 8]
+            │   └── Initializer: ScannerRead (sc.nextInt())
+            ├── Output (System.out.println) [line 9]
+            │   └── StringLiteral "\n"
+            ├── Output (System.out.println) [line 10]
+            │   ├── Value
+            │   │   └── Identifier a
+            │   ├── StringLiteral " + "
+            │   ├── Value
+            │   │   └── Identifier b
+            │   ├── StringLiteral " = "
+            │   ├── Value
+            │   │   └── BinaryOp (+)
+            │   │       ├── Identifier a
+            │   │       └── Identifier b
+            │   └── StringLiteral "\n"
+            └── If [line 11]
+                ├── Condition: BinaryOp (>)
+                │   ├── Identifier a
+                │   └── Identifier b
+                ├── Then: Block
+                │   └── Output (System.out.println) [line 12]
+                │       ├── StringLiteral "The larger is "
+                │       ├── Value
+                │       │   └── Identifier a
+                │       └── StringLiteral "\n"
+                └── Else: Block
+                    └── Output (System.out.println) [line 14]
+                        ├── StringLiteral "The larger is "
+                        ├── Value
+                        │   └── Identifier b
+                        └── StringLiteral "\n"
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 4-16): 2 variable(s)
+Scope #2 (block, level 2, parent #1, lines 11-13): 0 variable(s)
+Scope #3 (block, level 2, parent #1, lines 13-15): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+a     int   1         1              0             7
+b     int   1         1              0             8
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  void     (none)      4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required imports                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+SEM020 Final variables                  [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 4
+002      print "Enter two numbers: " ; line 6
+003      read t1                  ; line 7
+004      a = t1                   ; line 7
+005      read t2                  ; line 8
+006      b = t2                   ; line 8
+007      print "\n"               ; line 9
+008      t3 = a + b               ; line 10
+009      print "%v + %v = %v\n", a, b, t3 ; line 10
+010      t4 = a > b               ; line 11
+011      ifFalse t4 goto L1       ; line 11
+012      print "The larger is %v\n", a ; line 12
+013      goto L2                  ; line 11
+014  L1:                          ; line 11
+015      print "The larger is %v\n", b ; line 14
+016  L2:                          ; line 11
+017  end func                     ; line 16
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Enter two numbers: 
+12 + 30 = 42
+The larger is 30
+
+Finished normally after 15 instruction(s).

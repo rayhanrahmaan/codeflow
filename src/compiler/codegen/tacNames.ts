@@ -110,6 +110,9 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
         node.params.forEach((param) => names.add(param.name));
         node.body.statements.forEach(visit);
         return;
+      case "ClassDecl":
+        node.methods.forEach(visit);
+        return;
       case "Block":
         node.statements.forEach(visit);
         return;
@@ -138,6 +141,8 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
       case "Using":
       case "Output":
       case "Input":
+      case "Import":
+      case "ScannerDecl":
         return;
     }
   };
