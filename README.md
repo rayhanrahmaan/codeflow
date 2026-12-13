@@ -1,8 +1,18 @@
-# Mini Compiler & Phase Visualizer
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="public/logo-light.svg" />
+    <img src="public/logo-light.svg" alt="CodeFlow logo" width="380" />
+  </picture>
+</p>
+
+<p align="center"><em>See how a compiler thinks: C, C++, Java and Mini in six visual phases.</em></p>
+
+# CodeFlow
 
 [![CI](https://github.com/rayhanrahmaan/mini-compiler-visualizer/actions/workflows/ci.yml/badge.svg)](https://github.com/rayhanrahmaan/mini-compiler-visualizer/actions/workflows/ci.yml)
 
-A web-based, interactive compiler front-end for a small fixed teaching language, built for the
+**CodeFlow** is a web-based, interactive compiler front-end for a small fixed teaching language, built for the
 **Compiler Construction Lab, Metropolitan University, Bangladesh**.
 
 **Live demo:** <https://rayhanrahmaan.github.io/mini-compiler-visualizer/>

@@ -1,8 +1,8 @@
 {
-  "name": "mini-compiler-visualizer",
+  "name": "codeflow",
   "private": true,
   "version": "0.1.0",
-  "description": "Web-based interactive compiler and phase visualizer for a fixed mini-language (Compiler Construction Lab, Metropolitan University).",
+  "description": "CodeFlow: a web-based compiler and phase visualizer for subsets of C, C++, Java and a mini-language (Compiler Construction Lab, Metropolitan University).",
   "type": "module",
   "engines": {
     "node": ">=20"

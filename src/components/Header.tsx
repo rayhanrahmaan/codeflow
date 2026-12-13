@@ -1,10 +1,10 @@
 /**
- * Sticky top bar: logo and title, language switch (Mini | C | C++ | Java),
+ * Sticky top bar: CodeFlow logo and title, language switch (Mini | C | C++ | Java),
  * the selected language's sample selector, Compile (Ctrl+Enter),
  * auto-compile switch, Reset, dark/light switch, random example, and the
  * author badge.
  */
-import { Cpu, Grid3x3, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
+import { Grid3x3, Moon, Play, RotateCcw, Shuffle, Sun, Users } from "lucide-react";
 import { COURSE, PROJECT_TITLE, TEAM_NAME } from "../config";
 import type { Language } from "../compiler";
 import {
@@ -38,6 +38,12 @@ interface HeaderProps {
   /** True when the editor text changed since the last compile (auto-compile off). */
   isStale: boolean;
 }
+
+/**
+ * The logo in public/. BASE_URL keeps it working when the site is served
+ * under a sub-path (GitHub Pages: /mini-compiler-visualizer/).
+ */
+const LOGO_URL = `${import.meta.env.BASE_URL}logo.svg`;
 
 /** Dot color of each sample group in the selector. */
 const OUTCOME_COLORS: Record<ExpectedOutcome, string> = {
@@ -79,9 +85,13 @@ export default function Header(props: HeaderProps) {
     <header className="sticky top-0 z-40 border-b border-line bg-app/70 backdrop-blur-[2px]">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 via-sky-500 to-cyan-400 text-white shadow-[var(--glow-primary)]">
-            <Cpu size={22} aria-hidden />
-          </span>
+          <img
+            src={LOGO_URL}
+            alt="CodeFlow logo"
+            width={40}
+            height={40}
+            className="h-10 w-10 shrink-0 rounded-xl shadow-[var(--glow-primary)]"
+          />
           <div className="min-w-0">
             <h1 className="truncate text-xl leading-tight font-bold text-ink">{PROJECT_TITLE}</h1>
             <p className="truncate text-[13px] text-ink-3">{COURSE}</p>

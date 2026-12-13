@@ -1,5 +1,5 @@
 /** Project-wide display settings. */
-export const PROJECT_TITLE = "Mini Compiler & Phase Visualizer";
+export const PROJECT_TITLE = "CodeFlow";
 /** Shown in the header badge. */
 export const TEAM_NAME = "Rayhan Rahman";
 export const COURSE = "Compiler Construction Lab · Metropolitan University";

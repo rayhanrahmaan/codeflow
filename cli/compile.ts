@@ -88,7 +88,7 @@ function main(args: readonly string[]): number {
   if (source === null) return 2;
 
   const result = compile(source, languageForPath(parsed.path) ?? "mini", parsed.options);
-  process.stdout.write(`Compiling ${parsed.path}\n\n`);
+  process.stdout.write(`CodeFlow: compiling ${parsed.path}\n\n`);
   process.stdout.write(formatFullReport(result));
   if (allErrors(result).length > 0) return 1;
   return result.run !== undefined && result.run.errors.length > 0 ? 3 : 0;
