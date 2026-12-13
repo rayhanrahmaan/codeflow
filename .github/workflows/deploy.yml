@@ -1,10 +1,9 @@
-# Deploys the static site (dist/) to GitHub Pages on every push to main.
-# One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
+# Deploys the static site (dist/) to GitHub Pages. Manual only (Actions tab ->
+# "Deploy to GitHub Pages" -> Run workflow): the live site is deployed on Vercel.
+# Needs GitHub Pages enabled: Settings -> Pages -> Source: "GitHub Actions".
 name: Deploy to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,10 +26,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # On GitHub Actions (GITHUB_ACTIONS is set) vite.config.ts uses base "/codeflow/".
       - run: npm run build
-        env:
-          # vite.config.ts uses base "/mini-compiler-visualizer/" only when this is "true".
-          GITHUB_PAGES: "true"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

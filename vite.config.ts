@@ -6,10 +6,10 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: { port: 5179 },
-  // GitHub Pages serves the site under /mini-compiler-visualizer/ (the deploy
-  // workflow sets GITHUB_PAGES=true). Everywhere else (local dev, Vercel,
-  // a plain `npm run build`) the site lives at the domain root.
-  base: process.env.GITHUB_PAGES === "true" ? "/mini-compiler-visualizer/" : "/",
+  // GitHub Pages serves the site under /codeflow/ (the repository name). GitHub
+  // Actions sets GITHUB_ACTIONS; everywhere else (local dev, Vercel, a plain
+  // `npm run build`) the site lives at the domain root.
+  base: process.env.GITHUB_ACTIONS ? "/codeflow/" : "/",
   build: {
     rolldownOptions: {
       output: {

@@ -41,7 +41,7 @@ interface HeaderProps {
 
 /**
  * The logo in public/. BASE_URL keeps it working when the site is served
- * under a sub-path (GitHub Pages: /mini-compiler-visualizer/).
+ * under a sub-path (GitHub Pages: /codeflow/).
  */
 const LOGO_URL = `${import.meta.env.BASE_URL}logo.svg`;
 

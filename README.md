@@ -10,13 +10,13 @@
 
 # CodeFlow
 
-[![CI](https://github.com/rayhanrahmaan/mini-compiler-visualizer/actions/workflows/ci.yml/badge.svg)](https://github.com/rayhanrahmaan/mini-compiler-visualizer/actions/workflows/ci.yml)
+[![CI](https://github.com/rayhanrahmaan/codeflow/actions/workflows/ci.yml/badge.svg)](https://github.com/rayhanrahmaan/codeflow/actions/workflows/ci.yml)
 
 **CodeFlow** is a web-based, interactive compiler for teaching, built for the
 **Compiler Construction Lab, Metropolitan University, Bangladesh**. It compiles and runs a
 practical subset of **C**, **C++** and **Java**, and the lab's own **mini-language**.
 
-**Live demo:** <https://rayhanrahmaan.github.io/mini-compiler-visualizer/>
+**Live demo:** deployed on Vercel.
 
 You pick a language, type a program on the left and press **Run**. Every compiler phase is shown
 on the right, and every token, tree node, symbol, diagnostic and TAC instruction is linked back to
@@ -171,9 +171,10 @@ Exit code: `0` = success, `1` = compilation errors, `2` = usage error or file no
 
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml): on every push and pull request:
   lint, type-check, tests with coverage, build, and a CLI smoke test.
-- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): on every push to `main`:
-  build and publish `dist/` to GitHub Pages.
-  One-time setup: repository **Settings → Pages → Source: GitHub Actions**.
+- **Vercel** deploys the live site; there the site is built with base `/`.
+- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): **manual only**
+  (Actions → Deploy to GitHub Pages → Run workflow). Builds with base `/codeflow/` and
+  publishes `dist/` to GitHub Pages; it needs **Settings → Pages → Source: GitHub Actions**.
 
 ## Project structure
 
