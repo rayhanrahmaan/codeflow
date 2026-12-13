@@ -3,14 +3,18 @@
  * operators, for / do-while / break / continue, ++ -- and compound
  * assignment, char and double, several variables per declaration.
  *
- * Until the entry-point rules of each language exist, these programs are
- * plain statement lists. The mini-safety tests check that none of this
- * leaks into mini mode.
+ * C needs a main function (stage 5), so C snippets are compiled inside
+ * `int main(void) { ... }` with <stdbool.h> (see `compileIn`): their lines
+ * move down by 2. C++ and Java snippets are still plain statement lists
+ * until their entry-point rules exist. The mini-safety tests check that none
+ * of this leaks into mini mode.
  */
 import { describe, expect, it } from "vitest";
 import {
   allErrors,
   compile,
+  type BlockNode,
+  type CompilationResult,
   formatDiagnostic,
   printAst,
   printTac,
@@ -28,21 +32,40 @@ function types(source: string, language: Language): TokenType[] {
     .map((token) => token.type);
 }
 
+/**
+ * Compiles a snippet. In C it is wrapped as the body of main, so its lines
+ * move down by 2; other modes compile it as it is.
+ */
+function compileIn(source: string, language: Language): CompilationResult {
+  const program =
+    language === "c" ? `#include <stdbool.h>\nint main(void) {\n${source}\n}` : source;
+  return compile(program, language);
+}
+
+/** The statements to look at: main's body in C, the whole program elsewhere. */
+function body(result: CompilationResult): BlockNode {
+  const ast = result.ast!;
+  const main = ast.statements.find((statement) => statement.kind === "FunctionDecl");
+  if (main?.kind === "FunctionDecl") return main.body;
+  return { kind: "Block", statements: ast.statements, endLine: 0, line: 1, column: 1 };
+}
+
 /** Error codes of every phase. */
 function errorCodes(source: string, language: Language = "c"): string[] {
-  return allErrors(compile(source, language)).map((error) => error.code);
+  return allErrors(compileIn(source, language)).map((error) => error.code);
 }
 
 /** Warning codes of the semantic phase. */
 function warningCodes(source: string, language: Language = "c"): string[] {
-  return compile(source, language).semanticWarnings.map((warning) => warning.code);
+  return compileIn(source, language).semanticWarnings.map((warning) => warning.code);
 }
 
-/** TAC text of a program that must compile without errors. */
+/** TAC of a snippet that must compile without errors (in C without `func main:` and `end func`). */
 function tac(source: string, language: Language = "c"): string {
-  const result = compile(source, language);
+  const result = compileIn(source, language);
   expect(allErrors(result).map(formatDiagnostic)).toEqual([]);
-  return printTac(result.tac ?? []);
+  const lines = printTac(result.tac ?? []).split("\n");
+  return (language === "c" ? lines.slice(1, -1) : lines).join("\n");
 }
 
 describe("lexer: C-family tokens", () => {
@@ -157,16 +180,16 @@ describe("mini mode is unchanged by the C-family tokens", () => {
 
 describe("parser: C-family statements", () => {
   it("parses several variables in one declaration", () => {
-    const result = compile("int a = 1, b, c = a + 2;", "c");
+    const result = compileIn("int a = 1, b, c = a + 2;", "c");
     expect(allErrors(result)).toEqual([]);
-    expect(printAst(result.ast!)).toBe(
+    expect(printAst(body(result))).toBe(
       [
-        "Program",
-        "└── DeclList [line 1]",
-        "    ├── VarDecl (int a) [line 1]",
+        "Block",
+        "└── DeclList [line 3]",
+        "    ├── VarDecl (int a) [line 3]",
         "    │   └── Initializer: IntLiteral 1",
-        "    ├── VarDecl (int b) [line 1]",
-        "    └── VarDecl (int c) [line 1]",
+        "    ├── VarDecl (int b) [line 3]",
+        "    └── VarDecl (int c) [line 3]",
         "        └── Initializer: BinaryOp (+)",
         "            ├── Identifier a",
         "            └── IntLiteral 2",
@@ -175,18 +198,18 @@ describe("parser: C-family statements", () => {
   });
 
   it("parses a for loop with its four parts", () => {
-    const result = compile("int s = 0;\nfor (int i = 0; i < 3; i++) s += i;", "c");
+    const result = compileIn("int s = 0;\nfor (int i = 0; i < 3; i++) s += i;", "c");
     expect(allErrors(result)).toEqual([]);
-    expect(printAst(result.ast!)).toContain(
+    expect(printAst(body(result))).toContain(
       [
-        "└── For [line 2]",
-        "    ├── Init: VarDecl (int i) [line 2]",
+        "└── For [line 4]",
+        "    ├── Init: VarDecl (int i) [line 4]",
         "    │   └── Initializer: IntLiteral 0",
         "    ├── Condition: BinaryOp (<)",
         "    │   ├── Identifier i",
         "    │   └── IntLiteral 3",
         "    ├── Update: UpdateExpr (i++)",
-        "    └── Body: ExprStmt [line 2]",
+        "    └── Body: ExprStmt [line 4]",
         "        └── AssignExpr (s +=)",
         "            └── Value: Identifier i",
       ].join("\n"),
@@ -194,40 +217,43 @@ describe("parser: C-family statements", () => {
   });
 
   it("allows every part of a for header to be empty", () => {
-    const result = compile("for (;;) break;", "java");
+    const result = compileIn("for (;;) break;", "java");
     expect(allErrors(result)).toEqual([]);
     expect(printAst(result.ast!)).toBe("Program\n└── For [line 1]\n    └── Body: Break [line 1]");
   });
 
   it("parses do-while, continue, prefix and postfix updates", () => {
-    const result = compile("int i = 0;\ndo { ++i; if (i < 2) continue; i--; } while (i < 5);", "c");
+    const result = compileIn(
+      "int i = 0;\ndo { ++i; if (i < 2) continue; i--; } while (i < 5);",
+      "c",
+    );
     expect(allErrors(result)).toEqual([]);
-    const ast = printAst(result.ast!);
-    expect(ast).toContain("DoWhile [line 2]");
+    const ast = printAst(body(result));
+    expect(ast).toContain("DoWhile [line 4]");
     expect(ast).toContain("UpdateExpr (++i)");
     expect(ast).toContain("UpdateExpr (i--)");
-    expect(ast).toContain("Continue [line 2]");
+    expect(ast).toContain("Continue [line 4]");
   });
 
   it("turns `x = e;` into the same Assign node mini uses", () => {
-    const result = compile("int x; x = 4;", "cpp");
+    const result = compileIn("int x; x = 4;", "cpp");
     expect(printAst(result.ast!)).toContain("Assign (x) [line 1]");
   });
 
   it("parses assignment as a right-associative expression", () => {
-    const result = compile("int a, b; a = b = 7;", "c");
+    const result = compileIn("int a, b; a = b = 7;", "c");
     expect(allErrors(result)).toEqual([]);
-    expect(printAst(result.ast!)).toContain(
-      "Assign (a) [line 1]\n    └── Value: AssignExpr (b =)\n        └── Value: IntLiteral 7",
+    expect(printAst(body(result))).toContain(
+      "Assign (a) [line 3]\n    └── Value: AssignExpr (b =)\n        └── Value: IntLiteral 7",
     );
   });
 
   it("makes relational operators left-associative (no SYN006)", () => {
-    expect(compile("bool a = 1 < 2 < 3;", "c").syntaxErrors).toEqual([]);
+    expect(compileIn("bool a = 1 < 2 < 3;", "c").syntaxErrors).toEqual([]);
   });
 
   it("records the new rules in the parse trace", () => {
-    const rules = compile("for (int i = 0; i < 2; i++) {}", "c").parseTrace.map(
+    const rules = compileIn("for (int i = 0; i < 2; i++) {}", "c").parseTrace.map(
       (entry) => entry.rule,
     );
     expect(rules).toEqual(
@@ -242,35 +268,35 @@ describe("parser: C-family syntax errors and recovery", () => {
     ["int a; (a + 1)++;", "Invalid assignment target: the operand of '++' must be a variable"],
     ["int a; ++(a + 1);", "Invalid assignment target: the operand of '++' must be a variable"],
   ])("SYN008 for %j", (source, message) => {
-    const { syntaxErrors } = compile(source, "c");
+    const { syntaxErrors } = compileIn(source, "c");
     expect(syntaxErrors.map((error) => [error.code, error.message])).toEqual([["SYN008", message]]);
   });
 
   it("reports a missing ';' inside a for header", () => {
-    const { syntaxErrors } = compile("for (int i = 0 i < 3; i++) {}", "c");
+    const { syntaxErrors } = compileIn("for (int i = 0 i < 3; i++) {}", "c");
     expect(syntaxErrors[0].code).toBe("SYN001");
     expect(syntaxErrors[0].message).toBe("Expected ';' after the 'for' initializer but found 'i'");
   });
 
   it("reports a missing 'while' after a do body", () => {
-    const { syntaxErrors } = compile("int i; do { i++; } (i < 3);", "c");
+    const { syntaxErrors } = compileIn("int i; do { i++; } (i < 3);", "c");
     expect(syntaxErrors[0].message).toBe("Expected 'while' after the body of 'do' but found '('");
   });
 
   it("reports missing ';' after break, do-while and expressions", () => {
-    const codes = compile(
+    const codes = compileIn(
       "int i;\nwhile (i < 1) { break }\ndo i++; while (i < 2)\ni++",
       "c",
     ).syntaxErrors;
     expect(codes.map((error) => error.message)).toEqual([
       "Expected ';' after 'break' but found '}'",
       "Expected ';' after 'do-while' statement but found 'i'",
-      "Expected ';' after expression but found end of input",
+      "Expected ';' after expression but found '}'",
     ]);
   });
 
   it("names the C-family statements in SYN005 and recovers at the next statement", () => {
-    const result = compile("int a;\n) a = 1;\nfor (;;) break;", "java");
+    const result = compileIn("int a;\n) a = 1;\nfor (;;) break;", "java");
     expect(result.syntaxErrors.map((error) => error.message)).toEqual([
       "Unexpected ')': a statement must start with a type, a variable name, 'if', 'while', 'do', 'for', 'break', 'continue', 'return' or '{'",
     ]);
@@ -278,13 +304,13 @@ describe("parser: C-family syntax errors and recovery", () => {
   });
 
   it("accepts expression statements that start with a literal or '('", () => {
-    expect(compile("int a; (a)++; -a;", "c").syntaxErrors).toEqual([]);
+    expect(compileIn("int a; (a)++; -a;", "c").syntaxErrors).toEqual([]);
   });
 });
 
 describe("semantic: C-family rules", () => {
   it("SEM008: break and continue outside a loop", () => {
-    const result = compile("break;\ncontinue;\nwhile (true) { break; }", "java");
+    const result = compileIn("break;\ncontinue;\nwhile (true) { break; }", "java");
     expect(result.semanticErrors.map(formatDiagnostic)).toEqual([
       "[Line 1:1] Semantic Error SEM008: 'break' is only allowed inside a loop (while, do-while or for)",
       "[Line 2:1] Semantic Error SEM008: 'continue' is only allowed inside a loop (while, do-while or for)",
@@ -294,20 +320,21 @@ describe("semantic: C-family rules", () => {
 
   it("scopes a for-loop variable to the loop (SEM003 after it)", () => {
     expect(errorCodes("for (int i = 0; i < 2; i++) {}\ni = 5;")).toEqual(["SEM003"]);
-    const scopes = compile("for (int i = 0; i < 2; i++) { int j = i; }", "c").symbolTable.scopes;
+    const scopes = compileIn("for (int i = 0; i < 2; i++) { int j = i; }", "c").symbolTable.scopes;
     expect(
       scopes.map((scope) => [scope.id, scope.level, scope.entries.map((e) => e.name)]),
     ).toEqual([
       [0, 0, []],
-      [1, 1, ["i"]],
-      [2, 2, ["j"]],
+      [1, 1, []],
+      [2, 2, ["i"]],
+      [3, 3, ["j"]],
     ]);
   });
 
   it("allows int conditions in C/C++ but not in Java", () => {
     expect(errorCodes("int n = 3; while (n) n--;", "c")).toEqual([]);
     expect(errorCodes("int n = 3; while (n) n--;", "cpp")).toEqual([]);
-    const java = compile("int n = 3; while (n) n--; do n++; while (n);", "java").semanticErrors;
+    const java = compileIn("int n = 3; while (n) n--; do n++; while (n);", "java").semanticErrors;
     expect(java.map((error) => error.message)).toEqual([
       "Condition of 'while' must be 'boolean' but found 'int'",
       "Condition of 'do-while' must be 'boolean' but found 'int'",
@@ -318,17 +345,17 @@ describe("semantic: C-family rules", () => {
   it("treats bool as an integer in C/C++ only", () => {
     expect(errorCodes("int x = true + 1; bool b = 5; bool c = !x && 2;", "c")).toEqual([]);
     expect(
-      compile("int x = true + 1;", "java").semanticErrors.map((error) => error.message),
+      compileIn("int x = true + 1;", "java").semanticErrors.map((error) => error.message),
     ).toEqual(["Operator '+' cannot be applied to 'boolean' and 'int'"]);
     expect(errorCodes("int x = 1; boolean b = !x;", "java")).toEqual(["SEM007"]);
   });
 
   it("narrowing: warning in C/C++, error in Java", () => {
     expect(errorCodes("int x = 2.5;", "c")).toEqual([]);
-    expect(compile("int x = 2.5;", "c").semanticWarnings.map(formatDiagnostic)).toEqual([
-      "[Line 1:1] Semantic Warning SEMW04: Implicit conversion from 'double' to 'int' in assignment to 'x' drops the fractional part",
+    expect(compileIn("int x = 2.5;", "c").semanticWarnings.map(formatDiagnostic)).toEqual([
+      "[Line 3:1] Semantic Warning SEMW04: Implicit conversion from 'double' to 'int' in assignment to 'x' drops the fractional part",
     ]);
-    expect(compile("int x = 2.5;", "java").semanticErrors.map((error) => error.message)).toEqual([
+    expect(compileIn("int x = 2.5;", "java").semanticErrors.map((error) => error.message)).toEqual([
       "Cannot assign 'double' to variable 'x' of type 'int'",
     ]);
     expect(errorCodes("float f = 2.5;", "java")).toEqual(["SEM005"]);
@@ -345,7 +372,7 @@ describe("semantic: C-family rules", () => {
   });
 
   it("checks ++, -- and compound assignment operands", () => {
-    const result = compile("boolean b = true; b++; b += 1; int i = 0; i += 2.5; i %= 2;", "java");
+    const result = compileIn("boolean b = true; b++; b += 1; int i = 0; i += 2.5; i %= 2;", "java");
     expect(result.semanticErrors.map((error) => error.message)).toEqual([
       "Operator '++' cannot be applied to 'boolean'",
       "Operator '+=' cannot be applied to 'boolean' and 'int'",
@@ -359,7 +386,7 @@ describe("semantic: C-family rules", () => {
   });
 
   it("SEMW02 and SEMW05: reads before assignment and unused results", () => {
-    expect(compile("int k; k++;", "c").semanticWarnings.map((warning) => warning.code)).toEqual([
+    expect(compileIn("int k; k++;", "c").semanticWarnings.map((warning) => warning.code)).toEqual([
       "SEMW02",
     ]);
     expect(warningCodes("int k = 0; k + 1; k;", "cpp")).toEqual(["SEMW05", "SEMW05"]);
@@ -370,8 +397,10 @@ describe("semantic: C-family rules", () => {
   });
 
   it("adds the loop-control row to the checklist only outside mini", () => {
-    expect(compile("int a;", "c").checklist.map((check) => check.code)).toContain("SEM008");
-    expect(compile("int a;", "mini").checklist.map((check) => check.code)).not.toContain("SEM008");
+    expect(compileIn("int a;", "c").checklist.map((check) => check.code)).toContain("SEM008");
+    expect(compileIn("int a;", "mini").checklist.map((check) => check.code)).not.toContain(
+      "SEM008",
+    );
   });
 });
 
@@ -513,12 +542,12 @@ describe("TAC for the C-family statements", () => {
     expect(tac("int i = 9; for (int i = 0; i < 1; i++) {} i = 2;", "c")).toBe(
       [
         "i = 9",
-        "i_1 = 0",
+        "i_2 = 0",
         "L1:",
-        "t1 = i_1 < 1",
+        "t1 = i_2 < 1",
         "ifFalse t1 goto L3",
         "L2:",
-        "i_1 = i_1 + 1",
+        "i_2 = i_2 + 1",
         "goto L1",
         "L3:",
         "i = 2",

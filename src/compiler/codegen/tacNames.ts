@@ -134,6 +134,9 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
       case "Break":
       case "Continue":
       case "Return":
+      case "Include":
+      case "Output":
+      case "Input":
         return;
     }
   };

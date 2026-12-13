@@ -25,8 +25,7 @@ import { readFileSync } from "node:fs";
 import {
   allErrors,
   compile,
-  formatReport,
-  formatRunResult,
+  formatFullReport,
   languageForPath,
   type CompileOptions,
 } from "../src/compiler/index";
@@ -90,10 +89,7 @@ function main(args: readonly string[]): number {
 
   const result = compile(source, languageForPath(parsed.path) ?? "mini", parsed.options);
   process.stdout.write(`Compiling ${parsed.path}\n\n`);
-  process.stdout.write(formatReport(result));
-  if (result.run !== undefined) {
-    process.stdout.write("\n" + formatRunResult(result.run));
-  }
+  process.stdout.write(formatFullReport(result));
   if (allErrors(result).length > 0) return 1;
   return result.run !== undefined && result.run.errors.length > 0 ? 3 : 0;
 }

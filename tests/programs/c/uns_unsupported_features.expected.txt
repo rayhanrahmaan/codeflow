@@ -1,0 +1,140 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme               Line:Col
+--  --------------  -------------------  --------
+1   DIRECTIVE       #include <stdio.h>   1:1
+2   DIRECTIVE       #include <stdlib.h>  2:1
+3   KW_INT          int                  4:1
+4   IDENTIFIER      counter              4:5
+5   ASSIGN          =                    4:13
+6   INT_LITERAL     0                    4:15
+7   SEMICOLON       ;                    4:16
+8   IDENTIFIER      struct               6:1
+9   IDENTIFIER      Point                6:8
+10  LBRACE          {                    6:14
+11  KW_INT          int                  7:5
+12  IDENTIFIER      x                    7:9
+13  SEMICOLON       ;                    7:10
+14  KW_INT          int                  8:5
+15  IDENTIFIER      y                    8:9
+16  SEMICOLON       ;                    8:10
+17  RBRACE          }                    9:1
+18  SEMICOLON       ;                    9:2
+19  KW_INT          int                  11:1
+20  IDENTIFIER      main                 11:5
+21  LPAREN          (                    11:9
+22  KW_VOID         void                 11:10
+23  RPAREN          )                    11:14
+24  LBRACE          {                    11:16
+25  KW_INT          int                  12:5
+26  IDENTIFIER      value                12:9
+27  ASSIGN          =                    12:15
+28  INT_LITERAL     5                    12:17
+29  SEMICOLON       ;                    12:18
+30  KW_INT          int                  13:5
+31  STAR            *                    13:9
+32  IDENTIFIER      pointer              13:10
+33  ASSIGN          =                    13:18
+34  AMPERSAND       &                    13:20
+35  IDENTIFIER      value                13:21
+36  SEMICOLON       ;                    13:26
+37  KW_CHAR         char                 14:5
+38  IDENTIFIER      name                 14:10
+39  LBRACKET        [                    14:14
+40  RBRACKET        ]                    14:15
+41  ASSIGN          =                    14:17
+42  STRING_LITERAL  "Ada"                14:19
+43  SEMICOLON       ;                    14:24
+44  KW_RETURN       return               15:5
+45  INT_LITERAL     0                    15:12
+46  SEMICOLON       ;                    15:13
+47  RBRACE          }                    16:1
+48  EOF             <EOF>                17:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+5 syntax error(s); panic-mode recovery continued after each:
+[Line 2:1] Syntax Error UNS001: The header <stdlib.h> is not supported in this compiler (C mode): only <stdio.h> and <stdbool.h> can be included
+[Line 4:1] Syntax Error UNS001: Global variables are not supported in this compiler (C mode): declare variables inside a function such as main
+[Line 6:1] Syntax Error UNS001: Structs are not supported in this compiler (C mode)
+[Line 13:9] Syntax Error UNS001: Pointers are not supported in this compiler (C mode)
+[Line 14:19] Syntax Error UNS001: Strings (a char array initialized with a string literal) are not supported in this compiler (C mode)
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── Include <stdio.h> [line 1]
+└── FunctionDecl (int main) [line 11]
+    └── Body: Block
+        ├── VarDecl (int value) [line 12]
+        │   └── Initializer: IntLiteral 5
+        └── Return [line 15]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 11-16): 1 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+value  int   1         1              0             12
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      11
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 5 errors (5 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 5 error(s), 0 warning(s).

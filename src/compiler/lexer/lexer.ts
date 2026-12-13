@@ -11,8 +11,10 @@
  *
  * Language modes: the keyword table depends on the mode, and the C, C++ and
  * Java modes add `++ -- += -= *= /= %=`, `,`, `[`, `]` and character literals such as
- * 'a' or '\n'. In mini mode these characters keep their original meaning
- * (`+=` is PLUS then ASSIGN, `,` and `'` are invalid characters).
+ * 'a' or '\n', and string literals such as "Sum: %d\n". C and C++ also scan
+ * a preprocessor line (`#include <stdio.h>`) as one DIRECTIVE token and a
+ * single `&` as AMPERSAND. In mini mode these characters keep their original
+ * meaning (`+=` is PLUS then ASSIGN; `,` `'` `"` `#` are invalid characters).
  *
  * Positions: `line` and `column` are 1-based. A column counts UTF-16 code
  * units (a tab counts as one column), which matches the editor's columns.
@@ -24,6 +26,7 @@ import {
   LEX_LONE_AMPERSAND_OR_PIPE,
   LEX_MALFORMED_CHAR,
   LEX_MALFORMED_NUMBER,
+  LEX_MALFORMED_STRING,
   LEX_UNTERMINATED_COMMENT,
 } from "../diagnostics/errorCodes";
 import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
@@ -58,6 +61,10 @@ class Lexer {
   private readonly keywords: ReadonlyMap<string, TokenType>;
   /** True in the C, C++ and Java modes: enables the extra operators and char literals. */
   private readonly extended: boolean;
+  /** True in C and C++: '#' starts a preprocessor line. */
+  private readonly preprocessor: boolean;
+  /** True in C and C++: a single '&' is a token (used in `scanf("%d", &x)`). */
+  private readonly pointerSyntax: boolean;
   private readonly tokens: Token[] = [];
   private readonly errors: Diagnostic[] = [];
 
@@ -75,7 +82,10 @@ class Lexer {
   constructor(source: string, language: Language) {
     this.source = source;
     this.keywords = KEYWORDS_BY_LANGUAGE[language];
-    this.extended = LANGUAGE_RULES[language].extendedSyntax;
+    const rules = LANGUAGE_RULES[language];
+    this.extended = rules.extendedSyntax;
+    this.preprocessor = rules.allowedHeaders.length > 0;
+    this.pointerSyntax = rules.pointerSyntax;
   }
 
   /** Main loop: scan tokens until the input is used up, then add EOF. */
@@ -208,6 +218,10 @@ class Lexer {
         return this.extended ? this.addToken("RBRACKET") : this.scanInvalidCharacter(ch);
       case "'":
         return this.extended ? this.scanCharLiteral() : this.scanInvalidCharacter(ch);
+      case '"':
+        return this.extended ? this.scanStringLiteral() : this.scanInvalidCharacter(ch);
+      case "#":
+        return this.preprocessor ? this.scanDirective() : this.scanInvalidCharacter(ch);
 
       // One-or-two character tokens: look ahead one character (maximal munch)
       case "<":
@@ -222,6 +236,7 @@ class Lexer {
       // Two-character-only tokens: a single '&' or '|' is an error
       case "&":
         if (this.match("&")) return this.addToken("AND");
+        if (this.pointerSyntax) return this.addToken("AMPERSAND");
         return this.addError(LEX_LONE_AMPERSAND_OR_PIPE, "Unexpected '&': did you mean '&&'?");
       case "|":
         if (this.match("|")) return this.addToken("OR");
@@ -297,6 +312,51 @@ class Lexer {
       return this.addError(LEX_MALFORMED_CHAR, `Unknown escape sequence '\\${badEscape}'`);
     }
     this.addToken("CHAR_LITERAL");
+  }
+
+  /**
+   * String literal (C, C++, Java). Grammar:
+   *   STRING = '"' ( any char except " \ newline | "\" escape )* '"'
+   *
+   * The opening quote is consumed. Errors (LEX007, one ERROR token each):
+   *   "abc      no closing quote before the end of the line
+   *   "a\qb"    unknown escape sequence (the first one is reported)
+   */
+  private scanStringLiteral(): void {
+    let badEscape: string | null = null;
+    while (!this.isAtEnd() && this.peek() !== '"' && this.peek() !== "\n") {
+      if (this.advance() === "\\" && !this.isAtEnd() && this.peek() !== "\n") {
+        const escape = this.advance();
+        if (!isValidEscape(escape) && badEscape === null) badEscape = escape;
+      }
+    }
+    if (!this.match('"')) {
+      return this.addError(LEX_MALFORMED_STRING, 'Unterminated string literal: missing closing "');
+    }
+    if (badEscape !== null) {
+      return this.addError(
+        LEX_MALFORMED_STRING,
+        `Unknown escape sequence '\\${badEscape}' in string literal`,
+      );
+    }
+    this.addToken("STRING_LITERAL");
+  }
+
+  /**
+   * Preprocessor line (C, C++): from '#' to the end of the line, or to a
+   * comment that starts on it, as ONE DIRECTIVE token. The parser checks
+   * what it says (only `#include <header>` is supported).
+   */
+  private scanDirective(): void {
+    while (!this.isAtEnd() && this.peek() !== "\n" && !this.atCommentStart()) {
+      this.advance();
+    }
+    this.addToken("DIRECTIVE");
+  }
+
+  /** True if the next characters are `//` or `/*`. */
+  private atCommentStart(): boolean {
+    return this.peek() === "/" && (this.peekNext() === "/" || this.peekNext() === "*");
   }
 
   /** `'ab'` or `'a` (no closing quote on this line): consume up to the quote or line end. */

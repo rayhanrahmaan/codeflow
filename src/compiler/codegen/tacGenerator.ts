@@ -14,7 +14,8 @@
  * break/continue, `++ --`, compound assignment, assignment expressions,
  * SHORT-CIRCUIT `&&`/`||` (the right side runs only when needed), functions
  * (`func f:` ... `end func`, `param`, `call`, `return`) and arrays
- * (`array a[n]`, `t = a[i]`, `a[i] = x`). Mini keeps
+ * (`array a[n]`, `t = a[i]`, `a[i] = x`) and C's printf / scanf
+ * (`print "fmt", x`, `read x`). Mini keeps
  * its original code: `&&`/`||` are plain TAC operations there.
  *
  * Variable names: a variable keeps its source name, unless it shadows an
@@ -34,6 +35,8 @@ import {
   type IdentifierNode,
   type IfNode,
   type IndexNode,
+  type InputNode,
+  type OutputNode,
   type ProgramNode,
   type StatementNode,
   type TypeName,
@@ -42,7 +45,7 @@ import {
 } from "../ast/astTypes";
 import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
 import { collectDeclaredNames, TacNameScopes } from "./tacNames";
-import type { TacInstruction, TacProgram, TacVariableTypes } from "./tacTypes";
+import type { TacInstruction, TacOutputPart, TacProgram, TacVariableTypes } from "./tacTypes";
 
 /** Where `break` and `continue` jump to inside one loop. */
 interface LoopLabels {
@@ -212,7 +215,57 @@ class TacGenerator {
         this.emit({ kind: "Return", value, sourceLine: node.line });
         return;
       }
+      case "Include":
+        return; // only tells the compiler which library features exist
+      case "Output":
+        return this.generateOutput(node);
+      case "Input":
+        return this.generateInput(node);
     }
+  }
+
+  /**
+   * printf("x=%d\n", e)     code(e)
+   *                         print "x=%d\n", te
+   * The values are computed first, left to right, then printed by one instruction.
+   */
+  private generateOutput(node: OutputNode): void {
+    const parts: TacOutputPart[] = node.items.map((item) =>
+      item.kind === "StringLiteral"
+        ? { kind: "text", text: item.value }
+        : {
+            kind: "value",
+            operand: this.generateExpression(item.value),
+            conversion: item.conversion,
+          },
+    );
+    this.emit({ kind: "Output", parts, sourceLine: node.line });
+  }
+
+  /**
+   * scanf("%d", &x)         read x
+   * scanf("%d", &a[i])      code(i); read t; a[ti] = t
+   * Each `read` takes the next value of the target's declared type.
+   */
+  private generateInput(node: InputNode): void {
+    const sourceLine = node.line;
+    for (const { target } of node.targets) {
+      if (target.kind === "Identifier") {
+        const name = this.variable(target);
+        this.emit({ kind: "Read", target: name, valueType: this.typeOf(name), sourceLine });
+        continue;
+      }
+      const array = this.variable(target.array);
+      const index = this.generateExpression(target.index);
+      const value = this.newTemp();
+      this.emit({ kind: "Read", target: value, valueType: this.typeOf(array), sourceLine });
+      this.emit({ kind: "ArrayStore", array, index, value, sourceLine });
+    }
+  }
+
+  /** The declared type of a TAC variable of the current function (element type for arrays). */
+  private typeOf(tacName: string): TypeName {
+    return this.variableTypes[this.currentFunction][tacName] ?? "int";
   }
 
   /**

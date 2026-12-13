@@ -31,19 +31,22 @@ import {
   SYN_INVALID_STATEMENT_START,
   SYN_MALFORMED_ARRAY,
   SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
+  SYN_MALFORMED_DIRECTIVE,
   SYN_MISSING_BRACE,
   SYN_MISSING_PAREN,
   SYN_MISSING_SEMICOLON,
   SYN_NESTED_FUNCTION,
 } from "../diagnostics/errorCodes";
 import { parseExpression } from "./expressionParser";
+import { parseDirective, parsePrintfStatement, parseScanfStatement } from "./ioParser";
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { describeToken, ParseError, type ParserState } from "./parserState";
 import { synchronize } from "./recovery";
 
 /**
- * program → statement* EOF                        (mini)
- * program → ( functionDef | statement )* EOF      (C, C++, Java)
+ * program → statement* EOF                                  (mini)
+ * program → ( directive | functionDef | statement )* EOF    (C++, Java for now)
+ * program → ( directive | functionDef )* EOF                (C: no globals)
  */
 export function parseProgram(state: ParserState): ProgramNode {
   return state.traced("program", () => {
@@ -76,9 +79,38 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
   return statements;
 }
 
-/** A function definition (C, C++, Java) or a statement, at the top level of the program. */
+/**
+ * One item at the top level of the program (C, C++, Java): a preprocessor
+ * line, a function definition, or (where LanguageRules.topLevel allows it)
+ * a statement. In C a statement here is UNS001: no global variables.
+ */
 function parseTopLevelItem(state: ParserState): StatementNode {
-  return startsFunctionDefinition(state) ? parseFunctionDef(state) : parseStatement(state);
+  state.startTopLevelItem();
+  if (state.check("DIRECTIVE")) return parseDirective(state);
+  if (startsFunctionDefinition(state)) return parseFunctionDef(state);
+  if (state.rules.topLevel === "functions") throw outsideFunctionError(state);
+  return parseStatement(state);
+}
+
+/** UNS001 for a declaration or statement outside every function (C). */
+function outsideFunctionError(state: ParserState): ParseError {
+  if (state.check("RBRACE")) {
+    return state.errorAtCurrent(
+      SYN_INVALID_STATEMENT_START,
+      "Unexpected '}' without a matching '{'",
+    );
+  }
+  const wordError = state.unsupportedWord();
+  if (wordError !== null) {
+    skipToItemEnd(state);
+    return wordError;
+  }
+  if (state.checkAny(TYPE_KEYWORDS)) {
+    const hint = "declare variables inside a function such as main";
+    return state.unsupported("Global variables", "are", hint);
+  }
+  const hint = "put them inside int main(void) { ... }";
+  return state.unsupported("Statements outside functions", "are", hint);
 }
 
 /** True if the next tokens are `( type | void ) IDENTIFIER "("`: a function definition. */
@@ -103,6 +135,10 @@ export function parseFunctionDef(state: ParserState): FunctionDeclNode {
     state.advance(); // "("
     const params = parseParams(state);
     state.expect("RPAREN", SYN_MISSING_PAREN, `after the parameters of '${nameToken.lexeme}'`);
+    if (state.check("SEMICOLON")) {
+      const hint = "remove it; a function can be called before its definition";
+      throw state.unsupported("Function prototypes (declarations without a body)", "are", hint);
+    }
     if (!state.check("LBRACE")) {
       throw state.errorAfterPrevious(
         SYN_MISSING_BRACE,
@@ -150,6 +186,7 @@ function parseParam(state: ParserState): ParamNode {
       );
     }
     const paramType = parseType(state);
+    rejectPointer(state);
     const nameToken = state.expect(
       "IDENTIFIER",
       SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
@@ -166,6 +203,28 @@ function parseParam(state: ParserState): ParamNode {
       column: typeToken.column,
     };
   });
+}
+
+/**
+ * After an unsupported top-level item such as `struct P { int x; };`: skips
+ * up to the ';' that ends it (outside any braces), so the members inside its
+ * braces are not reported as global variables. Recovery then consumes the ';'.
+ */
+function skipToItemEnd(state: ParserState): void {
+  let depth = 0;
+  while (!state.isAtEnd() && !(depth === 0 && state.check("SEMICOLON"))) {
+    if (state.check("LBRACE")) depth++;
+    if (state.check("RBRACE")) depth--;
+    state.skipToken();
+    if (depth < 0) return;
+  }
+}
+
+/** UNS001 for `int *p` (C, C++): pointers are not supported. */
+function rejectPointer(state: ParserState): void {
+  if (state.rules.pointerSyntax && state.check("STAR")) {
+    throw state.unsupported("Pointers");
+  }
 }
 
 /** Type keywords that start a declaration (char and double exist only outside mini). */
@@ -226,8 +285,13 @@ export function parseStatement(state: ParserState): StatementNode {
         return parseReturnStatement(state);
       case "IDENTIFIER":
         return state.rules.extendedSyntax
-          ? parseExpressionStatement(state)
+          ? parseIdentifierStatement(state)
           : parseAssignment(state);
+      case "DIRECTIVE":
+        throw state.errorAtCurrent(
+          SYN_MALFORMED_DIRECTIVE,
+          "A preprocessor line such as #include must be at the top level of the file, not inside a function or block",
+        );
       case "KW_FOR":
         return parseForStatement(state);
       case "KW_DO":
@@ -263,6 +327,21 @@ export function parseStatement(state: ParserState): StatementNode {
         );
     }
   });
+}
+
+/**
+ * A statement that starts with a name (C, C++, Java): an unsupported word
+ * (UNS001, e.g. `struct`), printf/scanf in C, or an expression statement.
+ */
+function parseIdentifierStatement(state: ParserState): StatementNode {
+  const wordError = state.unsupportedWord();
+  if (wordError !== null) throw wordError;
+  const name = state.peek().lexeme;
+  if (state.rules.io === "printf" && state.peekAhead(1).type === "LPAREN") {
+    if (name === "printf") return parsePrintfStatement(state);
+    if (name === "scanf") return parseScanfStatement(state);
+  }
+  return parseExpressionStatement(state);
 }
 
 /** SYN009 for `int f(...) {` inside a function or block. */
@@ -344,6 +423,7 @@ function parseDeclarators(state: ParserState): Declarator | DeclListNode {
  */
 function parseDeclarator(state: ParserState, varType: TypeName, position: Token): Declarator {
   return state.traced("declarator", () => {
+    rejectPointer(state);
     const nameToken = state.expect(
       "IDENTIFIER",
       SYN_MALFORMED_DECLARATION_OR_ASSIGNMENT,
@@ -405,6 +485,9 @@ function parseArrayDeclarator(
 /** initializerList → "{" expression ( "," expression )* "}" */
 function parseInitializerList(state: ParserState, name: string): ExpressionNode[] {
   return state.traced("initializerList", () => {
+    if (state.check("STRING_LITERAL")) {
+      throw state.unsupported("Strings (a char array initialized with a string literal)");
+    }
     state.expect("LBRACE", SYN_MALFORMED_ARRAY, `to start the initializer list of array '${name}'`);
     const values = [parseExpression(state)];
     while (state.match("COMMA")) {

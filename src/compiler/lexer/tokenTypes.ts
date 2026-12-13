@@ -35,6 +35,8 @@ export const TOKEN_TYPES = [
   "FLOAT_LITERAL",
   "IDENTIFIER",
   "CHAR_LITERAL",
+  // C, C++, Java only: "text" (allowed only as printed text)
+  "STRING_LITERAL",
   // Arithmetic operators
   "PLUS",
   "MINUS",
@@ -62,6 +64,8 @@ export const TOKEN_TYPES = [
   "STAR_ASSIGN",
   "SLASH_ASSIGN",
   "PERCENT_ASSIGN",
+  // C and C++ only: a single '&' (only `&x` in scanf is supported)
+  "AMPERSAND",
   // Delimiters
   "LBRACE",
   "RBRACE",
@@ -71,6 +75,8 @@ export const TOKEN_TYPES = [
   "COMMA",
   "LBRACKET",
   "RBRACKET",
+  // C and C++ only: a whole preprocessor line such as `#include <stdio.h>`
+  "DIRECTIVE",
   // Special
   "EOF",
   "ERROR",
@@ -162,6 +168,7 @@ export function tokenCategory(type: TokenType): TokenCategory {
     case "KW_CONTINUE":
     case "KW_VOID":
     case "KW_RETURN":
+    case "DIRECTIVE":
       return "keyword";
     case "IDENTIFIER":
       return "identifier";
@@ -169,6 +176,7 @@ export function tokenCategory(type: TokenType): TokenCategory {
     case "INT_LITERAL":
     case "FLOAT_LITERAL":
     case "CHAR_LITERAL":
+    case "STRING_LITERAL":
       return "literal";
     case "LBRACE":
     case "RBRACE":
@@ -213,6 +221,7 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   FLOAT_LITERAL: "float literal",
   IDENTIFIER: "identifier",
   CHAR_LITERAL: "character literal",
+  STRING_LITERAL: "string literal",
   PLUS: "'+'",
   MINUS: "'-'",
   STAR: "'*'",
@@ -235,6 +244,7 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   STAR_ASSIGN: "'*='",
   SLASH_ASSIGN: "'/='",
   PERCENT_ASSIGN: "'%='",
+  AMPERSAND: "'&'",
   LBRACE: "'{'",
   RBRACE: "'}'",
   LPAREN: "'('",
@@ -243,6 +253,7 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   COMMA: "','",
   LBRACKET: "'['",
   RBRACKET: "']'",
+  DIRECTIVE: "preprocessor line",
   EOF: "end of input",
   ERROR: "invalid token",
 };

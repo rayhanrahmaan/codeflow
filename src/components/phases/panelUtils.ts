@@ -39,6 +39,11 @@ export function astKindColor(kind: AstNode["kind"]): string {
     case "FunctionDecl":
     case "Param":
     case "Return":
+    case "Include":
+    case "Output":
+    case "Input":
+    case "OutputValue":
+    case "InputTarget":
       return "var(--color-parser)";
     case "BinaryOp":
     case "UnaryOp":
@@ -51,6 +56,7 @@ export function astKindColor(kind: AstNode["kind"]): string {
     case "FloatLiteral":
     case "BoolLiteral":
     case "CharLiteral":
+    case "StringLiteral":
       return "var(--color-ast)";
     case "Identifier":
       return "var(--color-lexer)";

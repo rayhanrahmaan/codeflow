@@ -15,6 +15,9 @@ import {
   SEM_INVALID_ARRAY_USE,
   SEM_NON_INTEGER_INDEX,
   SEM_INDEX_OUT_OF_BOUNDS,
+  SEM_MISSING_INCLUDE,
+  SEM_FORMAT_MISMATCH,
+  SEM_INVALID_MAIN,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -131,13 +134,39 @@ const EXTENDED_RULES: readonly RuleDefinition[] = [
   },
 ];
 
+/** Extra rules of the C mode (headers, printf/scanf formats, main). */
+const C_RULES: readonly RuleDefinition[] = [
+  {
+    code: SEM_MISSING_INCLUDE,
+    rule: "Required headers",
+    description: "printf/scanf have <stdio.h>, and bool has <stdbool.h>.",
+  },
+  {
+    code: SEM_FORMAT_MISMATCH,
+    rule: "Format conversions",
+    description: "Every printf/scanf conversion matches its argument's type.",
+  },
+  {
+    code: SEM_INVALID_MAIN,
+    rule: "Entry point",
+    description: "The program defines int main(void).",
+  },
+];
+
+/** The checklist rows for one mode. */
+function rulesFor(language: Language): readonly RuleDefinition[] {
+  const rules = LANGUAGE_RULES[language];
+  if (!rules.extendedSyntax) return RULES;
+  const cRules = rules.io === "printf" ? C_RULES : [];
+  return [...RULES, ...EXTENDED_RULES, ...cRules];
+}
+
 /** Builds the checklist from the semantic errors, with the rules of `language`. */
 export function buildChecklist(
   semanticErrors: readonly Diagnostic[],
   language: Language = DEFAULT_LANGUAGE,
 ): SemanticCheck[] {
-  const rules = LANGUAGE_RULES[language].extendedSyntax ? [...RULES, ...EXTENDED_RULES] : RULES;
-  return rules.map(({ code, rule, description }) => {
+  return rulesFor(language).map(({ code, rule, description }) => {
     const count = semanticErrors.filter((error) => error.code === code).length;
     return { rule, code, description, passed: count === 0, count };
   });

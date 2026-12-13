@@ -10,7 +10,13 @@
  * Every instruction records `sourceLine`, the line of the source statement or
  * expression it came from, so the UI can highlight that line.
  */
-import type { BinaryOperator, ReturnType, TypeName, UnaryOperator } from "../ast/astTypes";
+import type {
+  BinaryOperator,
+  FormatConversion,
+  ReturnType,
+  TypeName,
+  UnaryOperator,
+} from "../ast/astTypes";
 
 /** `target = source` */
 export interface TacAssign {
@@ -167,6 +173,23 @@ export interface TacRead {
   sourceLine: number;
 }
 
+/** One part of a formatted `print`: fixed text, or an operand and its conversion. */
+export type TacOutputPart =
+  | { kind: "text"; text: string }
+  | { kind: "value"; operand: string; conversion: FormatConversion | null };
+
+/**
+ * `print "x=%d\n", t1`: formatted output (C printf), printed as one format
+ * string followed by the operands of its conversions. Unlike mini's
+ * `print x`, it adds no newline of its own. A value without a conversion
+ * is shown as %v (the default format of its type).
+ */
+export interface TacOutput {
+  kind: "Output";
+  parts: TacOutputPart[];
+  sourceLine: number;
+}
+
 export type TacInstruction =
   | TacAssign
   | TacBinaryOp
@@ -184,7 +207,8 @@ export type TacInstruction =
   | TacArrayDecl
   | TacArrayLoad
   | TacArrayStore
-  | TacRead;
+  | TacRead
+  | TacOutput;
 
 /**
  * Declared type of every TAC variable, per function: `types[""]` for code

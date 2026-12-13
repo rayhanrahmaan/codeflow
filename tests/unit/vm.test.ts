@@ -52,11 +52,11 @@ function runtimeErrors(
 }
 
 /**
- * Runs `definitions` plus a main that checks `condition` (C mode).
- * Returns true if the condition held (no runtime error).
+ * Runs `definitions` plus a main that checks `condition` (C mode, with
+ * <stdbool.h>). Returns true if the condition held (no runtime error).
  */
 function holds(definitions: string, body: string, condition: string): boolean {
-  const source = `${definitions}\nint main() {\n  int zero = 0;\n  ${body}\n  if (!(${condition})) zero = 1 / zero;\n  return 0;\n}`;
+  const source = `#include <stdbool.h>\n${definitions}\nint main() {\n  int zero = 0;\n  ${body}\n  if (!(${condition})) zero = 1 / zero;\n  return 0;\n}`;
   const result = run(source, "c");
   return result.errors.length === 0;
 }
@@ -219,7 +219,7 @@ describe("VM: C-family programs (checked with the assert idiom)", () => {
   it("skips function bodies and calls main after the top-level code", () => {
     const result = run(
       "int a = 1;\nint f() { return 1; }\nint main() { int z = 0; z = 1 / z; return 0; }",
-      "c",
+      "cpp", // C++ still allows top-level code (C does not since stage 5)
     );
     expect(result.errors.map(formatRuntimeError)).toEqual([
       "[Line 3] Runtime Error: Division by zero",
@@ -259,7 +259,7 @@ describe("VM: runtime errors", () => {
   });
 
   it("stops an infinite loop at the step limit", () => {
-    const result = run("int main() {\n  int n = 0;\n  while (true) n++;\n  return 0;\n}", "c");
+    const result = run("int main() {\n  int n = 0;\n  while (1) n++;\n  return 0;\n}", "c");
     expect(result.errors.map(formatRuntimeError)).toEqual([
       "[Line 3] Runtime Error: Execution limit reached: stopped after 1,000,000 instructions (is there an infinite loop?)",
     ]);

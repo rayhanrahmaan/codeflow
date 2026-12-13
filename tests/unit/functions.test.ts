@@ -2,6 +2,10 @@
  * Functions and arrays of the C, C++ and Java modes (stage 3): parsing,
  * the function table and function scopes, every new semantic rule, and the
  * TAC for calls, returns and array access.
+ *
+ * A C program needs main (stage 5): `program` appends an empty main to a C
+ * snippet that has none (its lines do not move), and `inMain` wraps
+ * statements as the body of main (their lines move down by 2).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -11,26 +15,61 @@ import {
   formatReport,
   printAst,
   printTac,
+  type AstNode,
+  type CompilationResult,
   type Language,
 } from "../../src/compiler/index";
 import { canCompleteNormally, containsBreak } from "../../src/compiler/semantic/controlFlow";
 import type { FunctionDeclNode } from "../../src/compiler/ast/astTypes";
 
+/** The main appended to C snippets without one. */
+const EMPTY_MAIN = "int main(void) { return 0; }";
+
+/** In C, `source` plus an empty main if it has none. */
+function program(source: string, language: Language): string {
+  return language === "c" && !source.includes("main(") ? `${source}\n${EMPTY_MAIN}` : source;
+}
+
+/** Statements as the body of main, with <stdbool.h> (lines move down by 2). */
+function inMain(statements: string): string {
+  return `#include <stdbool.h>\nint main(void) {\n${statements}\n}`;
+}
+
+/** Compiles a snippet (see `program`). */
+function compileIn(source: string, language: Language = "c"): CompilationResult {
+  return compile(program(source, language), language);
+}
+
 /** "CODE: message" for every error of every phase. */
 function errors(source: string, language: Language = "c"): string[] {
-  return allErrors(compile(source, language)).map((error) => `${error.code}: ${error.message}`);
+  return allErrors(compileIn(source, language)).map((error) => `${error.code}: ${error.message}`);
 }
 
 /** Error codes of every phase. */
 function codes(source: string, language: Language = "c"): string[] {
-  return allErrors(compile(source, language)).map((error) => error.code);
+  return allErrors(compileIn(source, language)).map((error) => error.code);
 }
 
-/** TAC text of a program that must compile without errors. */
-function tac(source: string, language: Language = "c"): string {
-  const result = compile(source, language);
+/**
+ * TAC text of a snippet that must compile without errors, without the
+ * appended empty main, or (strip = true) without `func main:` / `end func`.
+ */
+function tac(source: string, language: Language = "c", strip = false): string {
+  const result = compileIn(source, language);
   expect(allErrors(result).map(formatDiagnostic)).toEqual([]);
-  return printTac(result.tac ?? []);
+  const lines = printTac(result.tac ?? []).split("\n");
+  if (strip) return lines.slice(1, -1).join("\n");
+  const appended = program(source, language) !== source;
+  return (appended ? lines.slice(0, -3) : lines).join("\n");
+}
+
+/** The body of the first function named main. */
+function mainBody(result: CompilationResult): AstNode {
+  const main = result.ast!.statements.find(
+    (statement) => statement.kind === "FunctionDecl" && statement.name === "main",
+  );
+  if (main?.kind !== "FunctionDecl") throw new Error("expected main");
+  return main.body;
 }
 
 describe("parser: functions", () => {
@@ -87,7 +126,10 @@ describe("parser: functions", () => {
       "int main() { void g() {} return 0; }",
       "SYN009: Function 'g' must be defined at the top level, not inside another function or block",
     ],
-    ["void x;", "SYN005: Unexpected 'void': 'void' can only be the return type of a function"],
+    [
+      "int main() { void x; }",
+      "SYN005: Unexpected 'void': 'void' can only be the return type of a function",
+    ],
     [
       "int f(int a[]) { return 0; }",
       "UNS001: Array parameters are not supported in this compiler (C mode)",
@@ -112,13 +154,13 @@ describe("parser: functions", () => {
 
 describe("parser: arrays", () => {
   it("parses array declarations, initializer lists and element access", () => {
-    const result = compile("int a[3] = {1, 2, 3};\nint b[] = {4, 5};\na[0] = b[1];", "c");
+    const result = compile(inMain("int a[3] = {1, 2, 3};\nint b[] = {4, 5};\na[0] = b[1];"), "c");
     expect(allErrors(result)).toEqual([]);
-    const ast = printAst(result.ast!);
-    expect(ast).toContain("ArrayDecl (int a[3]) [line 1]\n│   ├── [0]: IntLiteral 1");
-    expect(ast).toContain("ArrayDecl (int b[2]) [line 2]");
+    const ast = printAst(mainBody(result));
+    expect(ast).toContain("ArrayDecl (int a[3]) [line 3]\n│   ├── [0]: IntLiteral 1");
+    expect(ast).toContain("ArrayDecl (int b[2]) [line 4]");
     expect(ast).toContain(
-      "ExprStmt [line 3]\n    └── AssignExpr (a[] =)\n        ├── Target: Index a\n        │   └── Index: IntLiteral 0\n        └── Value: Index b",
+      "ExprStmt [line 5]\n    └── AssignExpr (a[] =)\n        ├── Target: Index a\n        │   └── Index: IntLiteral 0\n        └── Value: Index b",
     );
   });
 
@@ -155,7 +197,7 @@ describe("parser: arrays", () => {
     ["int x = (1 + 2)[0];", "SYN010: Only an array variable can be indexed with '[ ]'"],
   ])("syntax error: %s", (source, message) => {
     const language: Language = message.includes("C++") ? "cpp" : "c";
-    expect(errors(source, language)[0]).toBe(message);
+    expect(errors(language === "c" ? inMain(source) : source, language)[0]).toBe(message);
   });
 
   it("keeps '[' and ']' invalid in mini", () => {
@@ -169,7 +211,7 @@ describe("parser: arrays", () => {
 
 describe("semantic: functions", () => {
   it("fills the function table and one scope per function", () => {
-    const result = compile("int sq(int x) { int y = x * x; return y; }\nvoid noop() {}", "c");
+    const result = compileIn("int sq(int x) { int y = x * x; return y; }\nvoid noop() {}");
     expect(allErrors(result)).toEqual([]);
     expect(result.functions).toEqual([
       {
@@ -180,6 +222,7 @@ describe("semantic: functions", () => {
         columnDeclared: 1,
       },
       { name: "noop", returnType: "void", params: [], lineDeclared: 2, columnDeclared: 1 },
+      { name: "main", returnType: "int", params: [], lineDeclared: 3, columnDeclared: 1 },
     ]);
     const scopes = result.symbolTable.scopes;
     expect(
@@ -188,6 +231,7 @@ describe("semantic: functions", () => {
       [0, undefined, []],
       [1, "sq", ["x", "y"]],
       [2, "noop", []],
+      [3, "main", []],
     ]);
     expect(scopes[1].entries[0].isParameter).toBe(true);
   });
@@ -252,11 +296,11 @@ describe("semantic: functions", () => {
       "SEM013: Function 'f' must return a value of type 'int' on every path, but can reach its end without 'return'",
     ]);
     expect(codes("int g(int x) { if (x > 0) return 1; else return 2; }")).toEqual([]);
-    expect(codes("int h() { while (true) { } }")).toEqual([]);
+    expect(codes("int h() { while (true) { } }", "cpp")).toEqual([]);
     expect(codes("int h2() { while (1) { } }")).toEqual([]);
-    expect(codes("int k() { while (true) { break; } }")).toEqual(["SEM013"]);
+    expect(codes("int k() { while (true) { break; } }", "cpp")).toEqual(["SEM013"]);
     expect(codes("int m() { for (;;) { } }")).toEqual([]);
-    expect(codes("int n() { do { return 1; } while (false); }")).toEqual([]);
+    expect(codes("int n() { do { return 1; } while (false); }", "cpp")).toEqual([]);
     expect(codes("void v() { }")).toEqual([]);
   });
 
@@ -273,15 +317,15 @@ describe("semantic: functions", () => {
     expect(codes("int g(int a) { int a = 2; return a; }")).toEqual(["SEM002"]);
   });
 
-  it("a function cannot see variables declared outside it", () => {
-    expect(errors("int x = 1;\nint f() { return x; }")).toEqual([
+  it("a function cannot see variables declared outside it (C++ still allows top-level statements)", () => {
+    expect(errors("int x = 1;\nint f() { return x; }", "cpp")).toEqual([
       "SEM001: Variable 'x' is used but never declared",
     ]);
-    expect(compile("int x = 1;\nint f(int x) { return x; }", "c").semanticWarnings).toEqual([]);
+    expect(compile("int x = 1;\nint f(int x) { return x; }", "cpp").semanticWarnings).toEqual([]);
   });
 
   it("break and continue do not cross a function boundary", () => {
-    expect(codes("int main() { while (true) { } return 0; }\nvoid f() { break; }")).toEqual([
+    expect(codes("int main() { while (1) { } return 0; }\nvoid f() { break; }")).toEqual([
       "SEM008",
     ]);
   });
@@ -322,11 +366,11 @@ describe("semantic: arrays", () => {
       "SEM015: Array index must be an integer but found 'double'",
     ]);
     expect(codes("int a[3]; a[true] = 1;", "java")).toEqual(["SEM015"]);
-    expect(codes("int a[3]; a[true] = 1;", "c")).toEqual([]);
+    expect(codes(inMain("int a[3]; a[true] = 1;"), "c")).toEqual([]);
   });
 
   it("SEM016: constant indexes outside the array", () => {
-    expect(errors("int a[3]; a[3] = 1; a[-1] = 2; a[2] = 3;")).toEqual([
+    expect(errors(inMain("int a[3]; a[3] = 1; a[-1] = 2; a[2] = 3;"))).toEqual([
       "SEM016: Index 3 is out of bounds for array 'a' of size 3 (valid: 0 to 2)",
       "SEM016: Index -1 is out of bounds for array 'a' of size 3 (valid: 0 to 2)",
     ]);
@@ -339,12 +383,12 @@ describe("semantic: arrays", () => {
     expect(errors("int a[2]; a[0] = true; a[1] += 1.5; a[1]++;", "java")).toEqual([
       "SEM005: Cannot assign 'boolean' to variable 'a[...]' of type 'int'",
     ]);
-    expect(codes("bool g[2]; g[0]++;", "c")).toEqual(["SEM004"]);
-    expect(codes("int q[2]; int u = q[0] + undefinedName[0];", "c")).toEqual(["SEM001"]);
+    expect(codes(inMain("bool g[2]; g[0]++;"), "c")).toEqual(["SEM004"]);
+    expect(codes(inMain("int q[2]; int u = q[0] + undefinedName[0];"), "c")).toEqual(["SEM001"]);
   });
 
   it("shows arrays with their size in the report's symbol table", () => {
-    expect(formatReport(compile("char s[4];", "c"))).toContain("s     char[4]");
+    expect(formatReport(compile(inMain("char s[4];"), "c"))).toContain("s     char[4]");
   });
 });
 
@@ -478,7 +522,11 @@ describe("TAC: functions and arrays", () => {
 
   it("element updates and compound assignment on elements", () => {
     expect(
-      tac("int b[2]; int i = 1; b[i] = 5; b[i] *= 2; b[0]++; int o = b[1]--; int p = ++b[0];"),
+      tac(
+        inMain("int b[2]; int i = 1; b[i] = 5; b[i] *= 2; b[0]++; int o = b[1]--; int p = ++b[0];"),
+        "c",
+        true,
+      ),
     ).toBe(
       [
         "array b[2]",
@@ -504,16 +552,16 @@ describe("TAC: functions and arrays", () => {
 
   it("locals of different functions keep their names; function scopes are not shadows", () => {
     expect(
-      tac("int x = 1;\nint f(int x) { int y = x; return y; }\nint g() { int y = 2; return y; }"),
+      tac("int f(int x) { int y = x; return y; }\nint g() { int x = 2; int y = x; return y; }"),
     ).toBe(
       [
-        "x = 1",
         "func f(x):",
         "y = x",
         "return y",
         "end func",
         "func g:",
-        "y = 2",
+        "x = 2",
+        "y = x",
         "return y",
         "end func",
       ].join("\n"),
@@ -521,7 +569,7 @@ describe("TAC: functions and arrays", () => {
   });
 
   it("puts function boundaries at column 0 in the report", () => {
-    const report = formatReport(compile("void f() { }", "c"));
+    const report = formatReport(compileIn("void f() { }"));
     expect(report).toContain("001  func f:");
     expect(report).toContain("002  end func");
     expect(report).toContain("Functions:\nName  Returns  Parameters  Line Declared");

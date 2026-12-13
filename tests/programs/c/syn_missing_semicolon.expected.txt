@@ -1,0 +1,149 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme              Line:Col
+--  --------------  ------------------  --------
+1   DIRECTIVE       #include <stdio.h>  1:1
+2   KW_INT          int                 3:1
+3   IDENTIFIER      main                3:5
+4   LPAREN          (                   3:9
+5   KW_VOID         void                3:10
+6   RPAREN          )                   3:14
+7   LBRACE          {                   3:16
+8   KW_INT          int                 4:5
+9   IDENTIFIER      total               4:9
+10  ASSIGN          =                   4:15
+11  INT_LITERAL     0                   4:17
+12  KW_FOR          for                 5:5
+13  LPAREN          (                   5:9
+14  KW_INT          int                 5:10
+15  IDENTIFIER      i                   5:14
+16  ASSIGN          =                   5:16
+17  INT_LITERAL     0                   5:18
+18  SEMICOLON       ;                   5:19
+19  IDENTIFIER      i                   5:21
+20  LT              <                   5:23
+21  INT_LITERAL     3                   5:25
+22  SEMICOLON       ;                   5:26
+23  IDENTIFIER      i                   5:28
+24  INCREMENT       ++                  5:29
+25  RPAREN          )                   5:31
+26  LBRACE          {                   5:33
+27  IDENTIFIER      total               6:9
+28  PLUS_ASSIGN     +=                  6:15
+29  IDENTIFIER      i                   6:18
+30  SEMICOLON       ;                   6:19
+31  RBRACE          }                   7:5
+32  IDENTIFIER      printf              8:5
+33  LPAREN          (                   8:11
+34  STRING_LITERAL  "%d\n"              8:12
+35  COMMA           ,                   8:18
+36  IDENTIFIER      total               8:20
+37  RPAREN          )                   8:25
+38  KW_RETURN       return              9:5
+39  INT_LITERAL     0                   9:12
+40  SEMICOLON       ;                   9:13
+41  RBRACE          }                   10:1
+42  EOF             <EOF>               11:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+2 syntax error(s); panic-mode recovery continued after each:
+[Line 4:18] Syntax Error SYN001: Expected ';' after declaration of 'total' but found 'for'
+[Line 8:26] Syntax Error SYN001: Expected ';' after printf but found 'return'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── Include <stdio.h> [line 1]
+└── FunctionDecl (int main) [line 3]
+    └── Body: Block
+        ├── VarDecl (int total) [line 4]
+        │   └── Initializer: IntLiteral 0
+        ├── For [line 5]
+        │   ├── Init: VarDecl (int i) [line 5]
+        │   │   └── Initializer: IntLiteral 0
+        │   ├── Condition: BinaryOp (<)
+        │   │   ├── Identifier i
+        │   │   └── IntLiteral 3
+        │   ├── Update: UpdateExpr (i++)
+        │   └── Body: Block
+        │       └── ExprStmt [line 6]
+        │           └── AssignExpr (total +=)
+        │               └── Value: Identifier i
+        ├── Output (printf) [line 8]
+        │   ├── Value (%d)
+        │   │   └── Identifier total
+        │   └── StringLiteral "\n"
+        └── Return [line 9]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 3-10): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 5-7): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 5-7): 0 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+total  int   1         1              0             4
+i      int   2         2              1             5
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      3
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 2 errors (2 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 2 error(s), 0 warning(s).

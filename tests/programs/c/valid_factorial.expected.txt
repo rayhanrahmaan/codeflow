@@ -1,0 +1,228 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme              Line:Col
+--  --------------  ------------------  --------
+1   DIRECTIVE       #include <stdio.h>  1:1
+2   KW_INT          int                 4:1
+3   IDENTIFIER      fact                4:5
+4   LPAREN          (                   4:9
+5   KW_INT          int                 4:10
+6   IDENTIFIER      n                   4:14
+7   RPAREN          )                   4:15
+8   LBRACE          {                   4:17
+9   KW_IF           if                  5:5
+10  LPAREN          (                   5:8
+11  IDENTIFIER      n                   5:9
+12  LE              <=                  5:11
+13  INT_LITERAL     1                   5:14
+14  RPAREN          )                   5:15
+15  LBRACE          {                   5:17
+16  KW_RETURN       return              6:9
+17  INT_LITERAL     1                   6:16
+18  SEMICOLON       ;                   6:17
+19  RBRACE          }                   7:5
+20  KW_RETURN       return              8:5
+21  IDENTIFIER      n                   8:12
+22  STAR            *                   8:14
+23  IDENTIFIER      fact                8:16
+24  LPAREN          (                   8:20
+25  IDENTIFIER      n                   8:21
+26  MINUS           -                   8:23
+27  INT_LITERAL     1                   8:25
+28  RPAREN          )                   8:26
+29  SEMICOLON       ;                   8:27
+30  RBRACE          }                   9:1
+31  KW_INT          int                 11:1
+32  IDENTIFIER      main                11:5
+33  LPAREN          (                   11:9
+34  KW_VOID         void                11:10
+35  RPAREN          )                   11:14
+36  LBRACE          {                   11:16
+37  KW_FOR          for                 12:5
+38  LPAREN          (                   12:9
+39  KW_INT          int                 12:10
+40  IDENTIFIER      i                   12:14
+41  ASSIGN          =                   12:16
+42  INT_LITERAL     1                   12:18
+43  SEMICOLON       ;                   12:19
+44  IDENTIFIER      i                   12:21
+45  LE              <=                  12:23
+46  INT_LITERAL     6                   12:26
+47  SEMICOLON       ;                   12:27
+48  IDENTIFIER      i                   12:29
+49  INCREMENT       ++                  12:30
+50  RPAREN          )                   12:32
+51  LBRACE          {                   12:34
+52  IDENTIFIER      printf              13:9
+53  LPAREN          (                   13:15
+54  STRING_LITERAL  "%d! = %d\n"        13:16
+55  COMMA           ,                   13:28
+56  IDENTIFIER      i                   13:30
+57  COMMA           ,                   13:31
+58  IDENTIFIER      fact                13:33
+59  LPAREN          (                   13:37
+60  IDENTIFIER      i                   13:38
+61  RPAREN          )                   13:39
+62  RPAREN          )                   13:40
+63  SEMICOLON       ;                   13:41
+64  RBRACE          }                   14:5
+65  KW_RETURN       return              15:5
+66  INT_LITERAL     0                   15:12
+67  SEMICOLON       ;                   15:13
+68  RBRACE          }                   16:1
+69  EOF             <EOF>               17:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <stdio.h> [line 1]
+├── FunctionDecl (int fact) [line 4]
+│   ├── Param (int n)
+│   └── Body: Block
+│       ├── If [line 5]
+│       │   ├── Condition: BinaryOp (<=)
+│       │   │   ├── Identifier n
+│       │   │   └── IntLiteral 1
+│       │   └── Then: Block
+│       │       └── Return [line 6]
+│       │           └── Value: IntLiteral 1
+│       └── Return [line 8]
+│           └── Value: BinaryOp (*)
+│               ├── Identifier n
+│               └── Call fact
+│                   └── Arg 1: BinaryOp (-)
+│                       ├── Identifier n
+│                       └── IntLiteral 1
+└── FunctionDecl (int main) [line 11]
+    └── Body: Block
+        ├── For [line 12]
+        │   ├── Init: VarDecl (int i) [line 12]
+        │   │   └── Initializer: IntLiteral 1
+        │   ├── Condition: BinaryOp (<=)
+        │   │   ├── Identifier i
+        │   │   └── IntLiteral 6
+        │   ├── Update: UpdateExpr (i++)
+        │   └── Body: Block
+        │       └── Output (printf) [line 13]
+        │           ├── Value (%d)
+        │           │   └── Identifier i
+        │           ├── StringLiteral "! = "
+        │           ├── Value (%d)
+        │           │   └── Call fact
+        │           │       └── Arg 1: Identifier i
+        │           └── StringLiteral "\n"
+        └── Return [line 15]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function fact, level 1, parent #0, lines 4-9): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 5-7): 0 variable(s)
+Scope #3 (function main, level 1, parent #0, lines 11-16): 0 variable(s)
+Scope #4 (block, level 2, parent #3, lines 12-14): 1 variable(s)
+Scope #5 (block, level 3, parent #4, lines 12-14): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+n     int   1         1              0             4
+i     int   4         2              3             12
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+fact  int      int n       4
+main  int      (none)      11
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func fact(n):                ; line 4
+002      t1 = n <= 1              ; line 5
+003      ifFalse t1 goto L1       ; line 5
+004      return 1                 ; line 6
+005  L1:                          ; line 5
+006      t2 = n - 1               ; line 8
+007      param t2                 ; line 8
+008      t3 = call fact, 1        ; line 8
+009      t4 = n * t3              ; line 8
+010      return t4                ; line 8
+011  end func                     ; line 9
+012  func main:                   ; line 11
+013      i = 1                    ; line 12
+014  L2:                          ; line 12
+015      t5 = i <= 6              ; line 12
+016      ifFalse t5 goto L4       ; line 12
+017      param i                  ; line 13
+018      t6 = call fact, 1        ; line 13
+019      print "%d! = %d\n", i, t6 ; line 13
+020  L3:                          ; line 12
+021      i = i + 1                ; line 12
+022      goto L2                  ; line 12
+023  L4:                          ; line 12
+024      return 0                 ; line 15
+025  end func                     ; line 16
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+1! = 1
+2! = 2
+3! = 6
+4! = 24
+5! = 120
+6! = 720
+
+Finished normally after 200 instruction(s).

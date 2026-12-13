@@ -1,0 +1,220 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme                 Line:Col
+--  --------------  ---------------------  --------
+1   DIRECTIVE       #include <stdio.h>     1:1
+2   KW_INT          int                    3:1
+3   IDENTIFIER      main                   3:5
+4   LPAREN          (                      3:9
+5   KW_VOID         void                   3:10
+6   RPAREN          )                      3:14
+7   LBRACE          {                      3:16
+8   KW_INT          int                    4:5
+9   IDENTIFIER      a                      4:9
+10  COMMA           ,                      4:10
+11  IDENTIFIER      b                      4:12
+12  SEMICOLON       ;                      4:13
+13  IDENTIFIER      printf                 5:5
+14  LPAREN          (                      5:11
+15  STRING_LITERAL  "Enter two numbers: "  5:12
+16  RPAREN          )                      5:33
+17  SEMICOLON       ;                      5:34
+18  IDENTIFIER      scanf                  6:5
+19  LPAREN          (                      6:10
+20  STRING_LITERAL  "%d %d"                6:11
+21  COMMA           ,                      6:18
+22  AMPERSAND       &                      6:20
+23  IDENTIFIER      a                      6:21
+24  COMMA           ,                      6:22
+25  AMPERSAND       &                      6:24
+26  IDENTIFIER      b                      6:25
+27  RPAREN          )                      6:26
+28  SEMICOLON       ;                      6:27
+29  IDENTIFIER      printf                 7:5
+30  LPAREN          (                      7:11
+31  STRING_LITERAL  "\n%d + %d = %d\n"     7:12
+32  COMMA           ,                      7:30
+33  IDENTIFIER      a                      7:32
+34  COMMA           ,                      7:33
+35  IDENTIFIER      b                      7:35
+36  COMMA           ,                      7:36
+37  IDENTIFIER      a                      7:38
+38  PLUS            +                      7:40
+39  IDENTIFIER      b                      7:42
+40  RPAREN          )                      7:43
+41  SEMICOLON       ;                      7:44
+42  KW_IF           if                     8:5
+43  LPAREN          (                      8:8
+44  IDENTIFIER      a                      8:9
+45  GT              >                      8:11
+46  IDENTIFIER      b                      8:13
+47  RPAREN          )                      8:14
+48  LBRACE          {                      8:16
+49  IDENTIFIER      printf                 9:9
+50  LPAREN          (                      9:15
+51  STRING_LITERAL  "The larger is %d\n"   9:16
+52  COMMA           ,                      9:36
+53  IDENTIFIER      a                      9:38
+54  RPAREN          )                      9:39
+55  SEMICOLON       ;                      9:40
+56  RBRACE          }                      10:5
+57  KW_ELSE         else                   10:7
+58  LBRACE          {                      10:12
+59  IDENTIFIER      printf                 11:9
+60  LPAREN          (                      11:15
+61  STRING_LITERAL  "The larger is %d\n"   11:16
+62  COMMA           ,                      11:36
+63  IDENTIFIER      b                      11:38
+64  RPAREN          )                      11:39
+65  SEMICOLON       ;                      11:40
+66  RBRACE          }                      12:5
+67  KW_RETURN       return                 13:5
+68  INT_LITERAL     0                      13:12
+69  SEMICOLON       ;                      13:13
+70  RBRACE          }                      14:1
+71  EOF             <EOF>                  15:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <stdio.h> [line 1]
+└── FunctionDecl (int main) [line 3]
+    └── Body: Block
+        ├── DeclList [line 4]
+        │   ├── VarDecl (int a) [line 4]
+        │   └── VarDecl (int b) [line 4]
+        ├── Output (printf) [line 5]
+        │   └── StringLiteral "Enter two numbers: "
+        ├── Input (scanf) [line 6]
+        │   ├── InputTarget (%d)
+        │   │   └── Identifier a
+        │   └── InputTarget (%d)
+        │       └── Identifier b
+        ├── Output (printf) [line 7]
+        │   ├── StringLiteral "\n"
+        │   ├── Value (%d)
+        │   │   └── Identifier a
+        │   ├── StringLiteral " + "
+        │   ├── Value (%d)
+        │   │   └── Identifier b
+        │   ├── StringLiteral " = "
+        │   ├── Value (%d)
+        │   │   └── BinaryOp (+)
+        │   │       ├── Identifier a
+        │   │       └── Identifier b
+        │   └── StringLiteral "\n"
+        ├── If [line 8]
+        │   ├── Condition: BinaryOp (>)
+        │   │   ├── Identifier a
+        │   │   └── Identifier b
+        │   ├── Then: Block
+        │   │   └── Output (printf) [line 9]
+        │   │       ├── StringLiteral "The larger is "
+        │   │       ├── Value (%d)
+        │   │       │   └── Identifier a
+        │   │       └── StringLiteral "\n"
+        │   └── Else: Block
+        │       └── Output (printf) [line 11]
+        │           ├── StringLiteral "The larger is "
+        │           ├── Value (%d)
+        │           │   └── Identifier b
+        │           └── StringLiteral "\n"
+        └── Return [line 13]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 3-14): 2 variable(s)
+Scope #2 (block, level 2, parent #1, lines 8-10): 0 variable(s)
+Scope #3 (block, level 2, parent #1, lines 10-12): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+a     int   1         1              0             4
+b     int   1         1              0             4
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      3
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 3
+002      print "Enter two numbers: " ; line 5
+003      read a                   ; line 6
+004      read b                   ; line 6
+005      t1 = a + b               ; line 7
+006      print "\n%d + %d = %d\n", a, b, t1 ; line 7
+007      t2 = a > b               ; line 8
+008      ifFalse t2 goto L1       ; line 8
+009      print "The larger is %d\n", a ; line 9
+010      goto L2                  ; line 8
+011  L1:                          ; line 8
+012      print "The larger is %d\n", b ; line 11
+013  L2:                          ; line 8
+014      return 0                 ; line 13
+015  end func                     ; line 14
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Enter two numbers: 
+12 + 30 = 42
+The larger is 30
+
+Finished normally after 12 instruction(s).

@@ -84,6 +84,36 @@ export interface LanguageRules {
   floatLiteralType: "float" | "double";
   /** How the boolean type is written in messages: `bool`, or `boolean` in Java. */
   boolName: "bool" | "boolean";
+  /**
+   * What the top level of a program holds:
+   *   statements  any statement, plus function definitions (mini, and modes
+   *               whose program form is not built yet)
+   *   functions   only `#include` lines and function definitions (C): no
+   *               global variables, no statements outside functions
+   */
+  topLevel: "statements" | "functions";
+  /** True if the program must define `int main(void)` (C). */
+  requiresMain: boolean;
+  /** True if `main` may end without `return` and then returns 0 (C, C++). */
+  implicitMainReturn: boolean;
+  /**
+   * How a program prints and reads:
+   *   print   mini's `print e;` statement (no input)
+   *   printf  C's printf and scanf (needs <stdio.h>)
+   *   none    no input/output yet (modes whose I/O is not built yet)
+   */
+  io: "print" | "printf" | "none";
+  /** Headers that `#include` accepts, without < >. Empty: no preprocessor lines at all. */
+  allowedHeaders: readonly string[];
+  /** Header that printf/scanf need, or null if I/O needs no header. */
+  ioHeader: string | null;
+  /** Header that `bool`, `true` and `false` need (C: stdbool.h), or null. */
+  boolHeader: string | null;
+  /**
+   * C and C++: the lexer turns a single `&` into a token, so the parser can
+   * accept `&x` in scanf and explain that pointers are not supported.
+   */
+  pointerSyntax: boolean;
 }
 
 /** The rules of every mode. */
@@ -94,6 +124,14 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: false,
     floatLiteralType: "float",
     boolName: "bool",
+    topLevel: "statements",
+    requiresMain: false,
+    implicitMainReturn: false,
+    io: "print",
+    allowedHeaders: [],
+    ioHeader: null,
+    boolHeader: null,
+    pointerSyntax: false,
   },
   c: {
     extendedSyntax: true,
@@ -101,6 +139,14 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: false,
     floatLiteralType: "double",
     boolName: "bool",
+    topLevel: "functions",
+    requiresMain: true,
+    implicitMainReturn: true,
+    io: "printf",
+    allowedHeaders: ["stdio.h", "stdbool.h"],
+    ioHeader: "stdio.h",
+    boolHeader: "stdbool.h",
+    pointerSyntax: true,
   },
   cpp: {
     extendedSyntax: true,
@@ -108,6 +154,14 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: false,
     floatLiteralType: "double",
     boolName: "bool",
+    topLevel: "statements",
+    requiresMain: false,
+    implicitMainReturn: true,
+    io: "none",
+    allowedHeaders: [],
+    ioHeader: null,
+    boolHeader: null,
+    pointerSyntax: false,
   },
   java: {
     extendedSyntax: true,
@@ -115,5 +169,13 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: true,
     floatLiteralType: "double",
     boolName: "boolean",
+    topLevel: "statements",
+    requiresMain: false,
+    implicitMainReturn: false,
+    io: "none",
+    allowedHeaders: [],
+    ioHeader: null,
+    boolHeader: null,
+    pointerSyntax: false,
   },
 };

@@ -27,6 +27,16 @@ export function formatRunResult(run: RunResult): string {
   return [heading("Program Output"), output, "", status].join("\n") + "\n";
 }
 
+/**
+ * The report plus, if the program was run, its "Program Output" section:
+ * exactly what the CLI prints for `--run`, and what the C, C++ and Java
+ * golden files hold.
+ */
+export function formatFullReport(result: CompilationResult): string {
+  const report = formatReport(result);
+  return result.run === undefined ? report : `${report}\n${formatRunResult(result.run)}`;
+}
+
 /** Builds the full multi-section report. Ends with a newline. */
 export function formatReport(result: CompilationResult): string {
   const sections = [

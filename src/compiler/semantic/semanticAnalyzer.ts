@@ -9,6 +9,8 @@
  *   - (C, C++, Java) checks for/do-while, break/continue, ++/--, compound
  *     assignments, narrowing conversions, functions (calls, arguments,
  *     returns, missing return) and arrays (indexes, bounds, initializers).
+ *   - (C) checks printf/scanf conversions against their arguments, the
+ *     required headers (<stdio.h>, <stdbool.h>) and the entry point main.
  *
  * Functions are collected into the function table in a first pass, so a
  * function can be called before its definition and can call itself.
@@ -33,8 +35,11 @@ import {
   type ExprStmtNode,
   type ForNode,
   type FunctionDeclNode,
+  type FormatConversion,
   type IdentifierNode,
   type IndexNode,
+  type InputNode,
+  type OutputNode,
   type ProgramNode,
   type ReturnNode,
   type StatementNode,
@@ -49,8 +54,11 @@ import {
   SEM_ARGUMENT_TYPE,
   SEM_INDEX_OUT_OF_BOUNDS,
   SEM_INVALID_ARRAY_USE,
+  SEM_FORMAT_MISMATCH,
   SEM_INVALID_ASSIGNMENT,
+  SEM_INVALID_MAIN,
   SEM_INVALID_RETURN,
+  SEM_MISSING_INCLUDE,
   SEM_MISSING_RETURN,
   SEM_NON_INTEGER_INDEX,
   SEM_UNDEFINED_FUNCTION,
@@ -67,7 +75,13 @@ import {
   SEMW_UNUSED_RESULT,
   SEMW_USED_BEFORE_ASSIGNMENT,
 } from "../diagnostics/errorCodes";
-import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
+import {
+  DEFAULT_LANGUAGE,
+  LANGUAGE_INFO,
+  LANGUAGE_RULES,
+  type Language,
+  type LanguageRules,
+} from "../language";
 import { FunctionTable, type FunctionEntry } from "../symbolTable/functionTable";
 import {
   SymbolTable,
@@ -76,6 +90,7 @@ import {
   type SymbolTableSnapshot,
 } from "../symbolTable/symbolTable";
 import { canCompleteNormally } from "./controlFlow";
+import { formatAccepts, formatExpectation, type FormatUse } from "./formatRules";
 import {
   binaryResultType,
   canIncrement,
@@ -112,16 +127,24 @@ export function analyze(
   program: ProgramNode,
   language: Language = DEFAULT_LANGUAGE,
 ): SemanticResult {
-  const analyzer = new SemanticAnalyzer(LANGUAGE_RULES[language]);
+  const analyzer = new SemanticAnalyzer(language);
+  analyzer.collectIncludes(program.statements);
   analyzer.defineFunctions(program.statements);
   for (const statement of program.statements) {
     analyzer.checkStatement(statement);
   }
+  analyzer.checkEntryPoint();
   return analyzer.result();
 }
 
 class SemanticAnalyzer {
   private readonly rules: LanguageRules;
+  /** The mode's display name, e.g. "C", for messages. */
+  private readonly languageName: string;
+  /** Headers named by `#include` lines (C, C++). */
+  private readonly includes = new Set<string>();
+  /** Headers already reported missing (SEM017 is reported once per header). */
+  private readonly reportedHeaders = new Set<string>();
   private readonly table = new SymbolTable();
   private readonly functions = new FunctionTable();
   /** How many loops enclose the current statement (break/continue need at least one). */
@@ -135,8 +158,56 @@ class SemanticAnalyzer {
   /** Variables already warned about (SEMW02 is reported once per variable). */
   private readonly warnedUnassigned = new Set<SymbolEntry>();
 
-  constructor(rules: LanguageRules) {
-    this.rules = rules;
+  constructor(language: Language) {
+    this.rules = LANGUAGE_RULES[language];
+    this.languageName = LANGUAGE_INFO[language].displayName;
+  }
+
+  /** First pass: remembers every `#include`d header (they may appear anywhere at the top level). */
+  collectIncludes(statements: readonly StatementNode[]): void {
+    for (const node of statements) {
+      if (node.kind === "Include") this.includes.add(node.header);
+    }
+  }
+
+  /**
+   * SEM017 if `header` is needed (not null) but was never included. `what`
+   * names the feature that needs it, e.g. "printf" or "bool".
+   * Reported once per header, at its first use.
+   */
+  private requireHeader(header: string | null, what: string, line: number, column: number): void {
+    if (header === null || this.includes.has(header) || this.reportedHeaders.has(header)) return;
+    this.reportedHeaders.add(header);
+    const message = `'${what}' needs #include <${header}> at the top of the file`;
+    this.error(SEM_MISSING_INCLUDE, message, line, column);
+  }
+
+  /** `bool`, `true` and `false` need <stdbool.h> in C. */
+  private requireBool(what: string, line: number, column: number): void {
+    this.requireHeader(this.rules.boolHeader, what, line, column);
+  }
+
+  /**
+   * SEM019 (C): the program must define `int main(void)`. Checked after
+   * everything else, so it is the last error in the list.
+   */
+  checkEntryPoint(): void {
+    if (!this.rules.requiresMain) return;
+    const main = this.functions.lookup("main");
+    if (main === null) {
+      const message = `A ${this.languageName} program needs a main function, e.g. int main(void) { ... return 0; }`;
+      this.error(SEM_INVALID_MAIN, message, 1, 1);
+      return;
+    }
+    const { lineDeclared: line, columnDeclared: column } = main;
+    if (main.returnType !== "int") {
+      const message = `main must return int, not '${this.show(main.returnType)}'`;
+      this.error(SEM_INVALID_MAIN, message, line, column);
+    }
+    if (main.params.length > 0) {
+      const message = "main must have no parameters in this compiler: write int main(void)";
+      this.error(SEM_INVALID_MAIN, message, line, column);
+    }
   }
 
   /** A type as the current language writes it: bool is `boolean` in Java. */
@@ -227,7 +298,60 @@ class SemanticAnalyzer {
       case "Break":
       case "Continue":
         return this.checkJump(node.kind === "Break" ? "break" : "continue", node.line, node.column);
+      case "Include":
+        return; // collected in the first pass
+      case "Output":
+        return this.checkOutput(node);
+      case "Input":
+        return this.checkInput(node);
     }
+  }
+
+  /**
+   * printf (C): needs <stdio.h> (SEM017); each converted value must have a
+   * type its conversion accepts (SEM018), e.g. %d an int, %f a double.
+   */
+  private checkOutput(node: OutputNode): void {
+    this.requireHeader(this.rules.ioHeader, node.form, node.line, node.column);
+    let position = 0;
+    for (const item of node.items) {
+      if (item.kind !== "OutputValue") continue;
+      position++;
+      const type = this.checkExpression(item.value);
+      if (item.conversion !== null) {
+        this.checkFormat("printf", item.conversion, type, position, item.value);
+      }
+    }
+  }
+
+  /**
+   * scanf (C): needs <stdio.h> (SEM017); each target must be a variable or
+   * element whose type matches its conversion exactly (SEM018): %d int,
+   * %f float, %lf double, %c char. The targets count as assigned.
+   */
+  private checkInput(node: InputNode): void {
+    this.requireHeader(this.rules.ioHeader, node.form, node.line, node.column);
+    node.targets.forEach((item, index) => {
+      const type = this.checkStoreTarget(item.target);
+      this.markAssigned(item.target);
+      if (item.conversion !== null) {
+        this.checkFormat("scanf", item.conversion, type, index + 1, item.target);
+      }
+    });
+  }
+
+  /** SEM018 if `conversion` does not accept a value of `type`. */
+  private checkFormat(
+    use: FormatUse,
+    conversion: FormatConversion,
+    type: ExpressionType,
+    position: number,
+    at: { line: number; column: number },
+  ): void {
+    if (type === "error" || formatAccepts(use, conversion.specifier, type)) return;
+    const expected = formatExpectation(use, conversion);
+    const message = `${use} conversion ${expected} but argument ${position} has type '${this.show(type)}'`;
+    this.error(SEM_FORMAT_MISMATCH, message, at.line, at.column);
   }
 
   /** A loop body: `break` and `continue` are allowed inside it. */
@@ -270,6 +394,7 @@ class SemanticAnalyzer {
     const outerLoopDepth = this.loopDepth;
     this.currentFunction = node;
     this.loopDepth = 0;
+    if (node.returnType === "bool") this.requireBool("bool", node.line, node.column);
     this.table.enterFunctionScope(node.line, node.name);
     for (const param of node.params) {
       this.declareVariable(param.name, param.paramType, param.line, param.column, {
@@ -278,7 +403,8 @@ class SemanticAnalyzer {
     }
     node.body.statements.forEach((statement) => this.checkStatement(statement));
     this.table.exitScope(node.endLine);
-    if (node.returnType !== "void" && canCompleteNormally(node.body)) {
+    const returnsZero = this.rules.implicitMainReturn && node.name === "main";
+    if (node.returnType !== "void" && !returnsZero && canCompleteNormally(node.body)) {
       const message = `Function '${node.name}' must return a value of type '${this.show(node.returnType)}' on every path, but can reach its end without 'return'`;
       this.error(SEM_MISSING_RETURN, message, node.line, node.column);
     }
@@ -394,6 +520,7 @@ class SemanticAnalyzer {
     column: number,
     options: DeclareOptions = {},
   ): SymbolEntry | null {
+    if (type === "bool") this.requireBool("bool", line, column);
     const result = this.table.declare(name, type, line, column, options);
     if (!result.ok) {
       this.error(
@@ -517,6 +644,7 @@ class SemanticAnalyzer {
       case "FloatLiteral":
         return this.rules.floatLiteralType;
       case "BoolLiteral":
+        this.requireBool(String(node.value), node.line, node.column);
         return "bool";
       case "CharLiteral":
         return "char";

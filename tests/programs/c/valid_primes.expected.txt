@@ -1,0 +1,354 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme                                 Line:Col
+---  --------------  -------------------------------------  --------
+1    DIRECTIVE       #include <stdio.h>                     1:1
+2    DIRECTIVE       #include <stdbool.h>                   2:1
+3    KW_BOOL         bool                                   4:1
+4    IDENTIFIER      isPrime                                4:6
+5    LPAREN          (                                      4:13
+6    KW_INT          int                                    4:14
+7    IDENTIFIER      n                                      4:18
+8    RPAREN          )                                      4:19
+9    LBRACE          {                                      4:21
+10   KW_IF           if                                     5:5
+11   LPAREN          (                                      5:8
+12   IDENTIFIER      n                                      5:9
+13   LT              <                                      5:11
+14   INT_LITERAL     2                                      5:13
+15   RPAREN          )                                      5:14
+16   LBRACE          {                                      5:16
+17   KW_RETURN       return                                 6:9
+18   BOOL_LITERAL    false                                  6:16
+19   SEMICOLON       ;                                      6:21
+20   RBRACE          }                                      7:5
+21   KW_FOR          for                                    8:5
+22   LPAREN          (                                      8:9
+23   KW_INT          int                                    8:10
+24   IDENTIFIER      d                                      8:14
+25   ASSIGN          =                                      8:16
+26   INT_LITERAL     2                                      8:18
+27   SEMICOLON       ;                                      8:19
+28   IDENTIFIER      d                                      8:21
+29   STAR            *                                      8:23
+30   IDENTIFIER      d                                      8:25
+31   LE              <=                                     8:27
+32   IDENTIFIER      n                                      8:30
+33   SEMICOLON       ;                                      8:31
+34   IDENTIFIER      d                                      8:33
+35   INCREMENT       ++                                     8:34
+36   RPAREN          )                                      8:36
+37   LBRACE          {                                      8:38
+38   KW_IF           if                                     9:9
+39   LPAREN          (                                      9:12
+40   IDENTIFIER      n                                      9:13
+41   PERCENT         %                                      9:15
+42   IDENTIFIER      d                                      9:17
+43   EQ              ==                                     9:19
+44   INT_LITERAL     0                                      9:22
+45   RPAREN          )                                      9:23
+46   LBRACE          {                                      9:25
+47   KW_RETURN       return                                 10:13
+48   BOOL_LITERAL    false                                  10:20
+49   SEMICOLON       ;                                      10:25
+50   RBRACE          }                                      11:9
+51   RBRACE          }                                      12:5
+52   KW_RETURN       return                                 13:5
+53   BOOL_LITERAL    true                                   13:12
+54   SEMICOLON       ;                                      13:16
+55   RBRACE          }                                      14:1
+56   KW_INT          int                                    16:1
+57   IDENTIFIER      main                                   16:5
+58   LPAREN          (                                      16:9
+59   KW_VOID         void                                   16:10
+60   RPAREN          )                                      16:14
+61   LBRACE          {                                      16:16
+62   KW_INT          int                                    17:5
+63   IDENTIFIER      count                                  17:9
+64   ASSIGN          =                                      17:15
+65   INT_LITERAL     0                                      17:17
+66   SEMICOLON       ;                                      17:18
+67   IDENTIFIER      printf                                 18:5
+68   LPAREN          (                                      18:11
+69   STRING_LITERAL  "Primes below 30:"                     18:12
+70   RPAREN          )                                      18:30
+71   SEMICOLON       ;                                      18:31
+72   KW_FOR          for                                    19:5
+73   LPAREN          (                                      19:9
+74   KW_INT          int                                    19:10
+75   IDENTIFIER      n                                      19:14
+76   ASSIGN          =                                      19:16
+77   INT_LITERAL     0                                      19:18
+78   SEMICOLON       ;                                      19:19
+79   IDENTIFIER      n                                      19:21
+80   LT              <                                      19:23
+81   INT_LITERAL     30                                     19:25
+82   SEMICOLON       ;                                      19:27
+83   IDENTIFIER      n                                      19:29
+84   INCREMENT       ++                                     19:30
+85   RPAREN          )                                      19:32
+86   LBRACE          {                                      19:34
+87   KW_IF           if                                     20:9
+88   LPAREN          (                                      20:12
+89   NOT             !                                      20:13
+90   IDENTIFIER      isPrime                                20:14
+91   LPAREN          (                                      20:21
+92   IDENTIFIER      n                                      20:22
+93   RPAREN          )                                      20:23
+94   RPAREN          )                                      20:24
+95   LBRACE          {                                      20:26
+96   KW_CONTINUE     continue                               21:13
+97   SEMICOLON       ;                                      21:21
+98   RBRACE          }                                      22:9
+99   IDENTIFIER      printf                                 23:9
+100  LPAREN          (                                      23:15
+101  STRING_LITERAL  " %d"                                  23:16
+102  COMMA           ,                                      23:21
+103  IDENTIFIER      n                                      23:23
+104  RPAREN          )                                      23:24
+105  SEMICOLON       ;                                      23:25
+106  IDENTIFIER      count                                  24:9
+107  INCREMENT       ++                                     24:14
+108  SEMICOLON       ;                                      24:16
+109  KW_IF           if                                     25:9
+110  LPAREN          (                                      25:12
+111  IDENTIFIER      count                                  25:13
+112  EQ              ==                                     25:19
+113  INT_LITERAL     8                                      25:22
+114  RPAREN          )                                      25:23
+115  LBRACE          {                                      25:25
+116  KW_BREAK        break                                  26:13
+117  SEMICOLON       ;                                      26:18
+118  RBRACE          }                                      27:9
+119  RBRACE          }                                      28:5
+120  IDENTIFIER      printf                                 29:5
+121  LPAREN          (                                      29:11
+122  STRING_LITERAL  "\nFound %d primes; 'c' is char %c\n"  29:12
+123  COMMA           ,                                      29:49
+124  IDENTIFIER      count                                  29:51
+125  COMMA           ,                                      29:56
+126  CHAR_LITERAL    'c'                                    29:58
+127  RPAREN          )                                      29:61
+128  SEMICOLON       ;                                      29:62
+129  KW_RETURN       return                                 30:5
+130  INT_LITERAL     0                                      30:12
+131  SEMICOLON       ;                                      30:13
+132  RBRACE          }                                      31:1
+133  EOF             <EOF>                                  32:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <stdio.h> [line 1]
+├── Include <stdbool.h> [line 2]
+├── FunctionDecl (bool isPrime) [line 4]
+│   ├── Param (int n)
+│   └── Body: Block
+│       ├── If [line 5]
+│       │   ├── Condition: BinaryOp (<)
+│       │   │   ├── Identifier n
+│       │   │   └── IntLiteral 2
+│       │   └── Then: Block
+│       │       └── Return [line 6]
+│       │           └── Value: BoolLiteral false
+│       ├── For [line 8]
+│       │   ├── Init: VarDecl (int d) [line 8]
+│       │   │   └── Initializer: IntLiteral 2
+│       │   ├── Condition: BinaryOp (<=)
+│       │   │   ├── BinaryOp (*)
+│       │   │   │   ├── Identifier d
+│       │   │   │   └── Identifier d
+│       │   │   └── Identifier n
+│       │   ├── Update: UpdateExpr (d++)
+│       │   └── Body: Block
+│       │       └── If [line 9]
+│       │           ├── Condition: BinaryOp (==)
+│       │           │   ├── BinaryOp (%)
+│       │           │   │   ├── Identifier n
+│       │           │   │   └── Identifier d
+│       │           │   └── IntLiteral 0
+│       │           └── Then: Block
+│       │               └── Return [line 10]
+│       │                   └── Value: BoolLiteral false
+│       └── Return [line 13]
+│           └── Value: BoolLiteral true
+└── FunctionDecl (int main) [line 16]
+    └── Body: Block
+        ├── VarDecl (int count) [line 17]
+        │   └── Initializer: IntLiteral 0
+        ├── Output (printf) [line 18]
+        │   └── StringLiteral "Primes below 30:"
+        ├── For [line 19]
+        │   ├── Init: VarDecl (int n) [line 19]
+        │   │   └── Initializer: IntLiteral 0
+        │   ├── Condition: BinaryOp (<)
+        │   │   ├── Identifier n
+        │   │   └── IntLiteral 30
+        │   ├── Update: UpdateExpr (n++)
+        │   └── Body: Block
+        │       ├── If [line 20]
+        │       │   ├── Condition: UnaryOp (!)
+        │       │   │   └── Call isPrime
+        │       │   │       └── Arg 1: Identifier n
+        │       │   └── Then: Block
+        │       │       └── Continue [line 21]
+        │       ├── Output (printf) [line 23]
+        │       │   ├── StringLiteral " "
+        │       │   └── Value (%d)
+        │       │       └── Identifier n
+        │       ├── ExprStmt [line 24]
+        │       │   └── UpdateExpr (count++)
+        │       └── If [line 25]
+        │           ├── Condition: BinaryOp (==)
+        │           │   ├── Identifier count
+        │           │   └── IntLiteral 8
+        │           └── Then: Block
+        │               └── Break [line 26]
+        ├── Output (printf) [line 29]
+        │   ├── StringLiteral "\nFound "
+        │   ├── Value (%d)
+        │   │   └── Identifier count
+        │   ├── StringLiteral " primes; 'c' is char "
+        │   ├── Value (%c)
+        │   │   └── CharLiteral 'c'
+        │   └── StringLiteral "\n"
+        └── Return [line 30]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function isPrime, level 1, parent #0, lines 4-14): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 5-7): 0 variable(s)
+Scope #3 (block, level 2, parent #1, lines 8-12): 1 variable(s)
+Scope #4 (block, level 3, parent #3, lines 8-12): 0 variable(s)
+Scope #5 (block, level 4, parent #4, lines 9-11): 0 variable(s)
+Scope #6 (function main, level 1, parent #0, lines 16-31): 1 variable(s)
+Scope #7 (block, level 2, parent #6, lines 19-28): 1 variable(s)
+Scope #8 (block, level 3, parent #7, lines 19-28): 0 variable(s)
+Scope #9 (block, level 4, parent #8, lines 20-22): 0 variable(s)
+Scope #10 (block, level 4, parent #8, lines 25-27): 0 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+n      int   1         1              0             4
+d      int   3         2              1             8
+count  int   6         1              0             17
+n      int   7         2              6             19
+
+Functions:
+Name     Returns  Parameters  Line Declared
+-------  -------  ----------  -------------
+isPrime  bool     int n       4
+main     int      (none)      16
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func isPrime(n):             ; line 4
+002      t1 = n < 2               ; line 5
+003      ifFalse t1 goto L1       ; line 5
+004      return false             ; line 6
+005  L1:                          ; line 5
+006      d = 2                    ; line 8
+007  L2:                          ; line 8
+008      t2 = d * d               ; line 8
+009      t3 = t2 <= n             ; line 8
+010      ifFalse t3 goto L4       ; line 8
+011      t4 = n % d               ; line 9
+012      t5 = t4 == 0             ; line 9
+013      ifFalse t5 goto L5       ; line 9
+014      return false             ; line 10
+015  L5:                          ; line 9
+016  L3:                          ; line 8
+017      d = d + 1                ; line 8
+018      goto L2                  ; line 8
+019  L4:                          ; line 8
+020      return true              ; line 13
+021  end func                     ; line 14
+022  func main:                   ; line 16
+023      count = 0                ; line 17
+024      print "Primes below 30:" ; line 18
+025      n = 0                    ; line 19
+026  L6:                          ; line 19
+027      t6 = n < 30              ; line 19
+028      ifFalse t6 goto L8       ; line 19
+029      param n                  ; line 20
+030      t7 = call isPrime, 1     ; line 20
+031      t8 = !t7                 ; line 20
+032      ifFalse t8 goto L9       ; line 20
+033      goto L7                  ; line 21
+034  L9:                          ; line 20
+035      print " %d", n           ; line 23
+036      count = count + 1        ; line 24
+037      t9 = count == 8          ; line 25
+038      ifFalse t9 goto L10      ; line 25
+039      goto L8                  ; line 26
+040  L10:                         ; line 25
+041  L7:                          ; line 19
+042      n = n + 1                ; line 19
+043      goto L6                  ; line 19
+044  L8:                          ; line 19
+045      print "\nFound %d primes; 'c' is char %c\n", count, 'c' ; line 29
+046      return 0                 ; line 30
+047  end func                     ; line 31
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Primes below 30: 2 3 5 7 11 13 17 19
+Found 8 primes; 'c' is char c
+
+Finished normally after 625 instruction(s).

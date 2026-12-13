@@ -22,6 +22,7 @@
  */
 import type { ReturnType } from "../ast/astTypes";
 import type { TacInstruction, TacProgram, TacVariableTypes } from "../codegen/tacTypes";
+import { formatConverted } from "./format";
 import { InputReader } from "./input";
 import { binaryOperation, unaryOperation, VmFault } from "./operations";
 import {
@@ -209,6 +210,7 @@ class Machine {
       case "ArrayStore":
       case "Read":
       case "Print":
+      case "Output":
         this.executeData(instruction);
         break;
       case "Goto":
@@ -246,11 +248,29 @@ class Machine {
   private executeData(
     instruction: Extract<
       TacInstruction,
-      { kind: "Label" | "Param" | "ArrayDecl" | "ArrayLoad" | "ArrayStore" | "Read" | "Print" }
+      {
+        kind:
+          | "Label"
+          | "Param"
+          | "ArrayDecl"
+          | "ArrayLoad"
+          | "ArrayStore"
+          | "Read"
+          | "Print"
+          | "Output";
+      }
     >,
   ): void {
     switch (instruction.kind) {
       case "Label":
+        return;
+      case "Output":
+        for (const part of instruction.parts) {
+          this.stdout +=
+            part.kind === "text"
+              ? part.text
+              : formatConverted(this.read(part.operand), part.conversion);
+        }
         return;
       case "Param":
         this.args.push(this.read(instruction.value));

@@ -1,0 +1,170 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme              Line:Col
+--  --------------  ------------------  --------
+1   DIRECTIVE       #include <stdio.h>  1:1
+2   KW_INT          int                 3:1
+3   IDENTIFIER      square              3:5
+4   LPAREN          (                   3:11
+5   KW_INT          int                 3:12
+6   IDENTIFIER      x                   3:16
+7   RPAREN          )                   3:17
+8   LBRACE          {                   3:19
+9   KW_RETURN       return              4:5
+10  IDENTIFIER      x                   4:12
+11  STAR            *                   4:14
+12  IDENTIFIER      x                   4:16
+13  SEMICOLON       ;                   4:17
+14  RBRACE          }                   5:1
+15  KW_INT          int                 7:1
+16  IDENTIFIER      main                7:5
+17  LPAREN          (                   7:9
+18  KW_VOID         void                7:10
+19  RPAREN          )                   7:14
+20  LBRACE          {                   7:16
+21  KW_DOUBLE       double              8:5
+22  IDENTIFIER      price               8:12
+23  ASSIGN          =                   8:18
+24  FLOAT_LITERAL   9.5                 8:20
+25  SEMICOLON       ;                   8:23
+26  KW_INT          int                 9:5
+27  IDENTIFIER      count               9:9
+28  SEMICOLON       ;                   9:14
+29  IDENTIFIER      printf              10:5
+30  LPAREN          (                   10:11
+31  STRING_LITERAL  "Price: %d\n"       10:12
+32  COMMA           ,                   10:25
+33  IDENTIFIER      price               10:27
+34  RPAREN          )                   10:32
+35  SEMICOLON       ;                   10:33
+36  IDENTIFIER      scanf               11:5
+37  LPAREN          (                   11:10
+38  STRING_LITERAL  "%f"                11:11
+39  COMMA           ,                   11:15
+40  AMPERSAND       &                   11:17
+41  IDENTIFIER      count               11:18
+42  RPAREN          )                   11:23
+43  SEMICOLON       ;                   11:24
+44  IDENTIFIER      total               12:5
+45  ASSIGN          =                   12:11
+46  IDENTIFIER      square              12:13
+47  LPAREN          (                   12:19
+48  IDENTIFIER      count               12:20
+49  COMMA           ,                   12:25
+50  INT_LITERAL     2                   12:27
+51  RPAREN          )                   12:28
+52  SEMICOLON       ;                   12:29
+53  KW_RETURN       return              13:5
+54  INT_LITERAL     0                   13:12
+55  SEMICOLON       ;                   13:13
+56  RBRACE          }                   14:1
+57  EOF             <EOF>               15:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <stdio.h> [line 1]
+├── FunctionDecl (int square) [line 3]
+│   ├── Param (int x)
+│   └── Body: Block
+│       └── Return [line 4]
+│           └── Value: BinaryOp (*)
+│               ├── Identifier x
+│               └── Identifier x
+└── FunctionDecl (int main) [line 7]
+    └── Body: Block
+        ├── VarDecl (double price) [line 8]
+        │   └── Initializer: FloatLiteral 9.5
+        ├── VarDecl (int count) [line 9]
+        ├── Output (printf) [line 10]
+        │   ├── StringLiteral "Price: "
+        │   ├── Value (%d)
+        │   │   └── Identifier price
+        │   └── StringLiteral "\n"
+        ├── Input (scanf) [line 11]
+        │   └── InputTarget (%f)
+        │       └── Identifier count
+        ├── Assign (total) [line 12]
+        │   └── Value: Call square
+        │       ├── Arg 1: Identifier count
+        │       └── Arg 2: IntLiteral 2
+        └── Return [line 13]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function square, level 1, parent #0, lines 3-5): 1 variable(s)
+Scope #2 (function main, level 1, parent #0, lines 7-14): 2 variable(s)
+
+Name   Type    Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ------  --------  -------------  ------------  -------------
+x      int     1         1              0             3
+price  double  2         1              0             8
+count  int     2         1              0             9
+
+Functions:
+Name    Returns  Parameters  Line Declared
+------  -------  ----------  -------------
+square  int      int x       3
+main    int      (none)      7
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [FAIL] 1 error(s)
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [FAIL] 1 error(s)
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Format conversions               [FAIL] 2 error(s)
+SEM019 Entry point                      [PASS]
+
+Errors:
+[Line 10:27] Semantic Error SEM018: printf conversion %d expects an int but argument 1 has type 'double'
+[Line 11:18] Semantic Error SEM018: scanf conversion %f reads into a float variable but argument 1 has type 'int'
+[Line 12:5] Semantic Error SEM001: Variable 'total' is used but never declared
+[Line 12:13] Semantic Error SEM010: Function 'square' expects 1 argument(s) but the call passes 2
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 4 errors (4 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 4 error(s), 0 warning(s).

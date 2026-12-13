@@ -34,7 +34,7 @@ export function describeCharacter(text: string): string {
   return `${visible}(U+${hex})`;
 }
 
-/** Escape letters allowed after a backslash in a character literal: \n \t \r \0 \\ \' \" */
+/** Escape letters allowed after a backslash in a character or string literal: \n \t \r \0 \\ \' \" */
 const ESCAPES: ReadonlyMap<string, number> = new Map([
   ["n", 10],
   ["t", 9],
@@ -60,4 +60,23 @@ export function charLiteralValue(raw: string): number {
     return ESCAPES.get(body.charAt(1)) ?? 0;
   }
   return body.charCodeAt(0);
+}
+
+/**
+ * The text of a VALID string literal with its escapes replaced, e.g.
+ * `"a\tb\n"` -> a, tab, b, newline. `raw` includes the quotes.
+ */
+export function stringLiteralValue(raw: string): string {
+  const body = raw.slice(1, -1);
+  let text = "";
+  for (let index = 0; index < body.length; index++) {
+    const ch = body.charAt(index);
+    if (ch === "\\") {
+      index++;
+      text += String.fromCharCode(ESCAPES.get(body.charAt(index)) ?? 0);
+    } else {
+      text += ch;
+    }
+  }
+  return text;
 }

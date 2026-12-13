@@ -18,9 +18,9 @@ message that names the feature and the language, for example:
 [Line 3:5] Syntax Error UNS001: Pointers are not supported in this compiler (C mode)
 ```
 
-> **Build status.** Language modes are added in stages. The table in section 9 shows which parts
-> exist now. A mode whose front-end is not built yet reports
-> `UNS001: <Language> mode is not supported in this compiler yet`.
+> **Build status.** Language modes are added in stages; section 10 shows which parts exist now.
+> Until their own stage is built, C++ and Java accept the shared core as plain statements at the
+> top level and have no input/output statements yet.
 
 ## 1. Choosing a mode
 
@@ -158,14 +158,28 @@ int main(void) {
 }
 ```
 
-- **Headers:** only `#include <stdio.h>` and `#include <stdbool.h>`. Any other header is error
-  UNS001 (unsupported header). Other preprocessor lines (`#define`, `#if`, …) are not supported.
-- **Entry point:** `int main(void)` or `int main()`. It must exist exactly once.
-- **Output:** `printf(format, args…)` with `%d`, `%f`, `%lf`, `%c`, `%s` (string literal
-  arguments only), `%%`, and the escapes `\n`, `\t`, `\\`, `\"`. The number and types of the
-  arguments are checked against the format.
-- **Input:** `scanf(format, &x, …)` with `%d`, `%f`, `%lf`, `%c`. The address-of operator `&` is
-  allowed **only** as a `scanf` argument.
+- **Program form:** only `#include` lines and function definitions at the top level. A global
+  variable or a statement outside a function is UNS001. Function prototypes
+  (`int f(int x);`) are UNS001 too; they are not needed, because a function can be called
+  before its definition.
+- **Headers:** only `#include <stdio.h>` and `#include <stdbool.h>` (or with `"..."`). Any other
+  header, and any other preprocessor line (`#define`, `#if`, ...), is UNS001. A malformed
+  `#include`, or one inside a function, is SYN012.
+- **Required headers (SEM017):** `printf`/`scanf` need `<stdio.h>`; `bool`, `true` and `false`
+  need `<stdbool.h>`. Reported once per header.
+- **Entry point (SEM019):** `int main(void)` or `int main()` must exist, return `int` and have no
+  parameters. `main` may end without `return` (it then returns 0); every other non-void function
+  needs a `return` on every path (SEM013).
+- **Output:** `printf("format", args...);` as a statement. Conversions `%d %i` (int, char, bool),
+  `%f %lf` (float, double), `%c` (char, int), `%s` (a string literal argument only), `%%`;
+  optional flags `-` and `0`, a width and a precision (`%5d`, `%-8s`, `%05d`, `%.2f`, `%.3d`).
+  Escapes in strings: `\n \t \r \0 \\ \' \"`. The parser checks that the number of conversions
+  equals the number of arguments (SYN011); the semantic phase checks each type (SEM018).
+- **Input:** `scanf("format", &x, &a[i], ...);` as a statement. Conversions `%d %i` (into
+  `int`), `%f` (`float`), `%lf` (`double`), `%c` (`char`), separated by spaces only; the type must
+  match exactly (SEM018). Each argument must be `&` + a variable or array element (SYN011
+  otherwise). `&` anywhere else is UNS001. In this VM `%c` skips blanks (like `" %c"` in C).
+- **Strings:** a string literal is allowed only as the `printf` format or a `%s` argument.
 
 ## 5. C++ mode
 
@@ -232,7 +246,7 @@ Using any of these reports **UNS001** with a "not supported in this compiler" me
 | Area      | Not supported                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | All modes | pointers and references (`int *p`, `int &r`), `struct`, `union`, `enum`, `typedef`, multi-dimensional arrays, variable-length arrays, global variables, `switch`, `goto`, the ternary `?:`, the comma operator, casts, `sizeof`, bitwise operators (`& \| ^ ~ << >>` outside `cout`/`cin`), `long`, `short`, `unsigned`, `const`, `static` locals, string variables, function pointers, overloading, default arguments, variadic functions |
-| C         | headers other than `<stdio.h>`/`<stdbool.h>`, `malloc`/`free` and all other library functions (`strlen`, `pow`, `rand`, …), `%x %e %u %ld %s` in `scanf`, width/precision in formats (`%5d`, `%.2f`), `#define`                                                                                                                                                                                                                            |
+| C         | headers other than `<stdio.h>`/`<stdbool.h>`, `#define` and other directives, prototypes, `malloc`/`free` and other library functions (`strlen`, `pow`, `rand`, `puts`, `getchar`, `exit`, ...), conversions `%x %e %g %u %p %ld`, `%s` and widths in `scanf`, text in a `scanf` format, `printf`/`scanf` inside expressions, `char` arrays initialized from strings                                                                       |
 | C++       | classes, `struct` methods, templates, `vector`, `string`, `new`/`delete`, references, namespaces other than `using namespace std;`, stream manipulators (`setw`, `setprecision`), `printf`/`scanf`, exceptions, lambdas, `auto`                                                                                                                                                                                                            |
 | Java      | other classes, inheritance (`extends`, `implements`), objects, instance methods and fields, `String` variables and methods (`length()`, `charAt()`), `ArrayList` and other collections, `Math` methods, `Scanner` methods other than those above, exceptions, generics, `var`                                                                                                                                                              |
 
@@ -252,8 +266,11 @@ npm run compile -- main.c --run --stdin "3 4"     # or --stdin-file input.txt, -
 
 CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 
-- **Start:** code outside functions runs first (function bodies are skipped). Then `main` is called
-  if the program has one. The program ends when `main` returns.
+- **Start:** code outside functions runs first (function bodies are skipped; in C there is
+  none). Then `main` is called if the program has one. The program ends when `main` returns.
+- **Output:** `printf` writes exactly its format (no newline of its own). `%f` uses JavaScript's
+  `toFixed`, which matches C except for exact binary ties (`0.125` with `%.2f` prints `0.13`;
+  most C libraries print `0.12`). Infinity and NaN print as `inf`, `-inf`, `nan`.
 - **Values:** `int` is 32-bit and wraps on overflow; `/` on integers drops the fraction toward
   zero and `%` keeps the sign of the left side (as in C and Java). `float` and `double` are
   JavaScript numbers (64-bit). `char` is a character code. Storing a value converts it to the
@@ -276,31 +293,36 @@ CLI exit codes: 0 ok, 1 compile errors, 2 usage problem, 3 runtime error.
 
 ## 9. Error codes added by language modes
 
-| Code   | Phase    | Meaning                                                                                              |
-| ------ | -------- | ---------------------------------------------------------------------------------------------------- |
-| UNS001 | syntax   | Feature not supported in this compiler (names the feature and language)                              |
-| LEX006 | lexical  | Malformed character literal: empty, unterminated, more than one character, unknown escape            |
-| SYN008 | syntax   | Invalid assignment target: the left side of `=`/`+=`/… or the operand of `++`/`--` is not a variable |
-| SEM008 | semantic | `break` or `continue` outside a loop                                                                 |
-| SEMW04 | warning  | C, C++: a `float`/`double` value stored in an `int`/`char`/`bool` drops the fraction                 |
-| SEMW05 | warning  | Expression statement whose result is not used (`x + 1;`)                                             |
+| Code   | Phase    | Meaning                                                                                                 |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------- |
+| UNS001 | syntax   | Feature not supported in this compiler (names the feature and language)                                 |
+| LEX006 | lexical  | Malformed character literal: empty, unterminated, more than one character, unknown escape               |
+| LEX007 | lexical  | Malformed string literal: no closing `"` on the line, or an unknown escape                              |
+| SYN008 | syntax   | Invalid assignment target: the left side of `=`/`+=`/... or the operand of `++`/`--` is not a variable  |
+| SYN009 | syntax   | A function defined inside another function or block                                                     |
+| SYN010 | syntax   | Malformed array declaration or access: missing `]`, no size and no initializer, indexing a non-variable |
+| SYN011 | syntax   | C: malformed `printf`/`scanf`: no format string, conversion/argument count differs, missing `&`, ...    |
+| SYN012 | syntax   | C: malformed `#include`, or a preprocessor line inside a function                                       |
+| SEM008 | semantic | `break` or `continue` outside a loop                                                                    |
+| SEM009 | semantic | Call of an undefined function, or of a variable                                                         |
+| SEM010 | semantic | Wrong number of arguments                                                                               |
+| SEM011 | semantic | Argument type does not fit the parameter                                                                |
+| SEM012 | semantic | Invalid `return`: outside a function, value in a `void` function, missing value, wrong type             |
+| SEM013 | semantic | A non-void function can reach its end without `return` (`main` is exempt in C and C++)                  |
+| SEM014 | semantic | Invalid array use: whole array as a value, indexing a non-array, size ≤ 0, too many initial values      |
+| SEM015 | semantic | Array index is not an integer                                                                           |
+| SEM016 | semantic | Constant index out of bounds (`a[5]` with size 5, `a[-1]`)                                              |
+| SEM017 | semantic | C: missing `#include` (`<stdio.h>` for printf/scanf, `<stdbool.h>` for bool/true/false)                 |
+| SEM018 | semantic | C: a printf/scanf conversion does not match its argument's type                                         |
+| SEM019 | semantic | C: no `int main(void)`, or main returns another type or has parameters                                  |
+| SEMW04 | warning  | C, C++: a `float`/`double` value stored in an `int`/`char`/`bool` drops the fraction                    |
+| SEMW05 | warning  | Expression statement whose result is not used (`x + 1;`)                                                |
 
-| SYN009 | syntax | A function defined inside another function or block |
-| SYN010 | syntax | Malformed array declaration or access: missing `]`, no size and no initializer, indexing a non-variable |
-| SEM009 | semantic | Call of an undefined function, or of a variable |
-| SEM010 | semantic | Wrong number of arguments |
-| SEM011 | semantic | Argument type does not fit the parameter |
-| SEM012 | semantic | Invalid `return`: outside a function, value in a `void` function, missing value, wrong type |
-| SEM013 | semantic | A non-void function can reach its end without `return` |
-| SEM014 | semantic | Invalid array use: whole array as a value, indexing a non-array, size ≤ 0, too many initial values |
-| SEM015 | semantic | Array index is not an integer |
-| SEM016 | semantic | Constant index out of bounds (`a[5]` with size 5, `a[-1]`) |
-
-New TAC instructions: `ifTrue t goto L` (do-while, short-circuit `||`); `func f(a, b):` …
+New TAC instructions: `ifTrue t goto L` (do-while, short-circuit `||`); `func f(a, b):` ...
 `end func`, `param x`, `t = call f, n` (or `call f, n`), `return x` / `return`, `array a[n]`,
-`t = a[i]`, `a[i] = x`, `read x`. See [tac-spec.md](tac-spec.md).
-
-Later stages add their codes here (functions, arrays, I/O formats, entry point, runtime errors).
+`t = a[i]`, `a[i] = x`, `read x` (scanf; an element is read into a temporary, then stored), and
+`print "x=%d\n", x` (printf: one format string plus the operands of its conversions; unlike
+mini's `print x` it adds no newline). See [tac-spec.md](tac-spec.md).
 
 ## 10. Build status
 
@@ -310,7 +332,7 @@ Later stages add their codes here (functions, arrays, I/O formats, entry point, 
 | 2     | Shared core: new tokens and operators, `for`, `do-while`, `break`/`continue`, `++ -- +=`, new types | done    |
 | 3     | Functions and arrays                                                                                | done    |
 | 4     | TAC interpreter (VM), CLI `--run`                                                                   | done    |
-| 5     | C mode                                                                                              | planned |
+| 5     | C mode                                                                                              | done    |
 | 6     | C++ mode                                                                                            | planned |
 | 7     | Java mode                                                                                           | planned |
 | 8     | UI: language switch, Run, stdin, Output panel                                                       | planned |

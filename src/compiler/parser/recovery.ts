@@ -29,6 +29,8 @@ export const STATEMENT_START_TOKENS: readonly TokenType[] = [
   "KW_CONTINUE",
   "KW_VOID",
   "KW_RETURN",
+  // C and C++ only: a preprocessor line always starts a new top-level item
+  "DIRECTIVE",
 ];
 
 /**

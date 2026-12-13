@@ -14,6 +14,7 @@ import { UNS_UNSUPPORTED_FEATURE } from "../diagnostics/errorCodes";
 import { LANGUAGE_INFO, LANGUAGE_RULES, type Language, type LanguageRules } from "../language";
 import { TOKEN_DESCRIPTIONS, type Token, type TokenType } from "../lexer/tokenTypes";
 import { TraceRecorder } from "./parseTrace";
+import { UNSUPPORTED_WORDS } from "./unsupported";
 
 /**
  * Internal signal: "this statement cannot be parsed". Thrown by a grammar
@@ -25,6 +26,12 @@ export class ParseError extends Error {}
 /** How a token is named in error messages: `'while'`, `'x'`, or `end of input`. */
 export function describeToken(token: Token): string {
   return token.type === "EOF" ? "end of input" : `'${token.lexeme}'`;
+}
+
+/** Where something starts in the source: a token or an AST node. */
+export interface SourcePosition {
+  line: number;
+  column: number;
 }
 
 export class ParserState {
@@ -78,14 +85,30 @@ export class ParserState {
   /**
    * Reports UNS001 at the current token for a feature outside the supported
    * subset, e.g. "Variable-length arrays are not supported in this compiler
-   * (C mode)", and returns the ParseError to throw.
+   * (C mode)", and returns the ParseError to throw. `verb` agrees with
+   * `feature` ("is" for a singular subject); `hint` is added after a colon.
    */
-  unsupported(feature: string): ParseError {
+  unsupported(
+    feature: string,
+    verb: "is" | "are" = "are",
+    hint = "",
+    at: SourcePosition = this.peek(),
+  ): ParseError {
     const mode = LANGUAGE_INFO[this.language].displayName;
-    return this.errorAtCurrent(
-      UNS_UNSUPPORTED_FEATURE,
-      `${feature} are not supported in this compiler (${mode} mode)`,
-    );
+    const suffix = hint === "" ? "" : `: ${hint}`;
+    const message = `${feature} ${verb} not supported in this compiler (${mode} mode)${suffix}`;
+    return this.errorAtToken(at, UNS_UNSUPPORTED_FEATURE, message);
+  }
+
+  /**
+   * If the current token is an identifier that names an unsupported feature
+   * of this mode (`struct`, `malloc`, ...), returns the UNS001 error to throw.
+   */
+  unsupportedWord(): ParseError | null {
+    const token = this.peek();
+    if (token.type !== "IDENTIFIER") return null;
+    const entry = UNSUPPORTED_WORDS[this.language].get(token.lexeme);
+    return entry === undefined ? null : this.unsupported(entry.feature, entry.verb);
   }
 
   /** The most recently consumed token (or the first token if none was consumed). */
@@ -172,6 +195,21 @@ export class ParserState {
     this.errorAfterPrevious(code, message); // reported, deliberately not thrown
   }
 
+  /**
+   * Called at the start of each top-level item (C, C++, Java). Right after
+   * ';', '}' or a preprocessor line the item is a fresh start, so an error in
+   * it is not a follow-up of the previous one: panic mode ends. (Elsewhere,
+   * e.g. inside a skipped struct body, panic mode stays on. A '}' at the top
+   * level is always left over from an earlier error, so it never ends it.)
+   */
+  startTopLevelItem(): void {
+    const boundaries: readonly TokenType[] = ["SEMICOLON", "RBRACE", "DIRECTIVE"];
+    if (this.check("RBRACE")) return;
+    if (this.current === 0 || boundaries.includes(this.previous().type)) {
+      this.panicMode = false;
+    }
+  }
+
   /** Skips one token during recovery WITHOUT ending panic mode. Returns the skipped token. */
   skipToken(): Token {
     const token = this.peek();
@@ -190,7 +228,11 @@ export class ParserState {
    * Returns a ParseError for the caller to `throw`.
    */
   errorAtCurrent(code: string, message: string): ParseError {
-    const token = this.peek();
+    return this.errorAtToken(this.peek(), code, message);
+  }
+
+  /** Reports an error at the position of `token` (or node) and returns a ParseError to `throw`. */
+  errorAtToken(token: SourcePosition, code: string, message: string): ParseError {
     this.report(code, message, token.line, token.column);
     return new ParseError(message);
   }

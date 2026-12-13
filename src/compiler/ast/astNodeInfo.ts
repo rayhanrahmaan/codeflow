@@ -5,7 +5,7 @@
  * The text printer, the DOT exporter and the UI tree serializer all use these
  * two functions, so every view shows the tree in exactly the same way.
  */
-import type { AssignTarget, AstNode, ForNode } from "./astTypes";
+import { conversionText, type AssignTarget, type AstNode, type ForNode } from "./astTypes";
 
 /** A child of a node, with the role it plays (null when the role is obvious). */
 export interface AstChild {
@@ -79,6 +79,20 @@ export function nodeLabel(node: AstNode): string {
       return `Call ${node.callee}`;
     case "Index":
       return `Index ${node.array.name}`;
+    case "Include":
+      return `Include <${node.header}>`;
+    case "Output":
+      return `Output (${node.form})`;
+    case "Input":
+      return `Input (${node.form})`;
+    case "StringLiteral":
+      return `StringLiteral ${JSON.stringify(node.value)}`;
+    case "OutputValue":
+      return node.conversion === null ? "Value" : `Value (${conversionText(node.conversion)})`;
+    case "InputTarget":
+      return node.conversion === null
+        ? "InputTarget"
+        : `InputTarget (${conversionText(node.conversion)})`;
   }
 }
 
@@ -154,6 +168,17 @@ export function nodeChildren(node: AstNode): AstChild[] {
       return node.args.map((arg, index) => ({ role: `Arg ${index + 1}`, node: arg }));
     case "Index":
       return [{ role: "Index", node: node.index }];
+    case "Output":
+      return node.items.map((item) => ({ role: null, node: item }));
+    case "Input":
+      return node.targets.map((target) => ({ role: null, node: target }));
+    case "OutputValue":
+      return [{ role: null, node: node.value }];
+    case "InputTarget":
+      return [{ role: null, node: node.target }];
+    case "Include":
+    case "StringLiteral":
+      return [];
     case "IntLiteral":
     case "FloatLiteral":
     case "BoolLiteral":
@@ -197,6 +222,9 @@ export function showsLineTag(node: AstNode): boolean {
     case "ArrayDecl":
     case "FunctionDecl":
     case "Return":
+    case "Include":
+    case "Output":
+    case "Input":
       return true;
     default:
       return false;

@@ -14,6 +14,9 @@ import {
   SEM_INVALID_ARRAY_USE,
   SEM_NON_INTEGER_INDEX,
   SEM_INDEX_OUT_OF_BOUNDS,
+  SEM_MISSING_INCLUDE,
+  SEM_FORMAT_MISMATCH,
+  SEM_INVALID_MAIN,
   SEM_NON_BOOL_CONDITION,
   SEM_REDECLARATION,
   SEM_SCOPE_VIOLATION,
@@ -64,6 +67,12 @@ export const SEMANTIC_EXPLANATIONS: Record<string, string> = {
     "'break' leaves the innermost loop and 'continue' starts its next iteration, so both must be inside a while, do-while or for loop.",
   [SEMW_NARROWING]:
     "Allowed in C and C++: the value is converted to the smaller type and its fractional part is cut off, e.g. 2.9 becomes 2.",
+  [SEM_MISSING_INCLUDE]:
+    "In C, printf and scanf are declared in <stdio.h> and bool, true and false in <stdbool.h>. Add the #include line at the top of the file.",
+  [SEM_FORMAT_MISMATCH]:
+    "Each % conversion reads or prints one value of a fixed type: %d an int, %f a float (or double in printf), %lf a double, %c a char.",
+  [SEM_INVALID_MAIN]:
+    "A C program starts by calling int main(void). It must exist, return int and take no parameters in this compiler.",
   [SEMW_UNUSED_RESULT]:
     "The value of this expression is computed and then thrown away. Did you mean an assignment such as x = x + 1 or x++?",
 };

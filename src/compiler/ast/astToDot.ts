@@ -30,6 +30,11 @@ function fillColor(node: AstNode): string {
     case "FunctionDecl":
     case "Param":
     case "Return":
+    case "Include":
+    case "Output":
+    case "Input":
+    case "OutputValue":
+    case "InputTarget":
       return "#bfdbfe";
     case "BinaryOp":
     case "UnaryOp":
@@ -42,6 +47,7 @@ function fillColor(node: AstNode): string {
     case "FloatLiteral":
     case "BoolLiteral":
     case "CharLiteral":
+    case "StringLiteral":
       return "#bbf7d0";
     case "Identifier":
       return "#fbcfe8";

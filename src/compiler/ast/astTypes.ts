@@ -43,6 +43,30 @@ export const COMPOUND_OPERATORS: Record<Exclude<AssignOperator, "=">, BinaryOper
 /** Increment and decrement (C, C++, Java), prefix or postfix. */
 export type UpdateOperator = "++" | "--";
 
+/** The letter of a printf/scanf conversion: %d %i (int), %f %lf (floating), %c (char), %s (text). */
+export type FormatSpecifier = "d" | "i" | "f" | "lf" | "c" | "s";
+
+/**
+ * One printf/scanf conversion (C), e.g. %d, %5d, %-8s, %.2f or %lf.
+ * Grammar: "%" flags? width? ( "." precision )? specifier
+ */
+export interface FormatConversion {
+  specifier: FormatSpecifier;
+  /** "-" pads on the right instead of the left, "0" pads numbers with zeros. */
+  flags: string;
+  /** Minimum printed width, or null. */
+  width: number | null;
+  /** Digits after the decimal point (%f), or null for the default (6). */
+  precision: number | null;
+}
+
+/** A conversion as written in C, e.g. "%d", "%-5d" or "%.2f". */
+export function conversionText(conversion: FormatConversion): string {
+  const width = conversion.width === null ? "" : String(conversion.width);
+  const precision = conversion.precision === null ? "" : `.${conversion.precision}`;
+  return `%${conversion.flags}${width}${precision}${conversion.specifier}`;
+}
+
 /** Fields shared by every node. */
 interface NodeBase {
   line: number;
@@ -198,6 +222,60 @@ export interface ContinueNode extends NodeBase {
   kind: "Continue";
 }
 
+/** `#include <header>` (C, C++): one supported header, at the top level only. */
+export interface IncludeNode extends NodeBase {
+  kind: "Include";
+  /** The header name without < >, e.g. "stdio.h". */
+  header: string;
+}
+
+/**
+ * Text that is printed as it is: a piece of a printf format string (C).
+ * `value` has its escapes replaced (`\n` is a real newline).
+ */
+export interface StringLiteralNode extends NodeBase {
+  kind: "StringLiteral";
+  value: string;
+}
+
+/** One printed value and its conversion (`%d` ...), or null for the default format. */
+export interface OutputValueNode extends NodeBase {
+  kind: "OutputValue";
+  value: ExpressionNode;
+  conversion: FormatConversion | null;
+}
+
+/** What an output statement prints, in order. */
+export type OutputItem = StringLiteralNode | OutputValueNode;
+
+/**
+ * An output statement. C: printf "(" STRING ( "," argument )* ")" ";"
+ * The parser splits the format string into text pieces and converted values,
+ * e.g. printf("x=%d\n", x) gives [text "x=", value x (%d), text "\n"].
+ */
+export interface OutputNode extends NodeBase {
+  kind: "Output";
+  /** The source form, e.g. "printf" (shown in the AST). */
+  form: string;
+  items: OutputItem[];
+}
+
+/** One variable or array element that an input statement reads into. */
+export interface InputTargetNode extends NodeBase {
+  kind: "InputTarget";
+  target: AssignTarget;
+  /** The scanf conversion that reads it (C), or null if its type decides. */
+  conversion: FormatConversion | null;
+}
+
+/** An input statement. C: scanf "(" STRING ( "," "&" target )* ")" ";" */
+export interface InputNode extends NodeBase {
+  kind: "Input";
+  /** The source form, e.g. "scanf" (shown in the AST). */
+  form: string;
+  targets: InputTargetNode[];
+}
+
 export type StatementNode =
   | BlockNode
   | VarDeclNode
@@ -213,7 +291,10 @@ export type StatementNode =
   | ContinueNode
   | ArrayDeclNode
   | FunctionDeclNode
-  | ReturnNode;
+  | ReturnNode
+  | IncludeNode
+  | OutputNode
+  | InputNode;
 
 // -----------------------------------------------------------------------------
 // Expressions
@@ -260,8 +341,7 @@ export interface IdentifierNode extends NodeBase {
   name: string;
 }
 
-/** A character literal such as `'a'` or `'
-'`. `value` is the character code. */
+/** A character literal such as `'a'` or `'\n'`. `value` is the character code. */
 export interface CharLiteralNode extends NodeBase {
   kind: "CharLiteral";
   value: number;
@@ -321,4 +401,11 @@ export type ExpressionNode =
   | CallNode;
 
 /** Any AST node. */
-export type AstNode = ProgramNode | StatementNode | ExpressionNode | ParamNode;
+export type AstNode =
+  | ProgramNode
+  | StatementNode
+  | ExpressionNode
+  | ParamNode
+  | StringLiteralNode
+  | OutputValueNode
+  | InputTargetNode;

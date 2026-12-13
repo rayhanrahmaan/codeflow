@@ -33,7 +33,8 @@ import {
 } from "../diagnostics/errorCodes";
 import { charLiteralValue } from "../lexer/characters";
 import type { Token, TokenType } from "../lexer/tokenTypes";
-import { describeToken, type ParserState } from "./parserState";
+import { C_IO_FUNCTIONS } from "./ioParser";
+import { describeToken, type ParseError, type ParserState } from "./parserState";
 
 const RELATIONAL_OPERATORS: readonly TokenType[] = ["LT", "GT", "LE", "GE"];
 
@@ -226,6 +227,9 @@ export function parseUnary(state: ParserState): ExpressionNode {
       const target = requireVariable(state, operand, `the operand of '${operator.lexeme}'`);
       return makeUpdate(operator, target, true);
     }
+    if (state.rules.pointerSyntax && state.checkAny(["STAR", "AMPERSAND"])) {
+      throw pointerOperatorError(state);
+    }
     if (state.match("NOT", "MINUS")) {
       const operator = state.previous();
       const operand = parseUnary(state);
@@ -306,10 +310,21 @@ function makeUpdate(operator: Token, target: AssignTarget, prefix: boolean): Exp
   };
 }
 
+/** UNS001 for a prefix `*` (dereference) or `&` (address-of) outside scanf (C, C++). */
+function pointerOperatorError(state: ParserState): ParseError {
+  if (state.check("STAR")) {
+    return state.unsupported("Pointers (the '*' dereference operator)");
+  }
+  const hint = "'&' is only allowed before a variable in scanf";
+  return state.unsupported("Pointers and the address-of operator '&'", "are", hint);
+}
+
 /**
  * primary → INT_LITERAL | FLOAT_LITERAL | "true" | "false"
  *         | IDENTIFIER | "(" expression ")"
  *         | CHAR_LITERAL | call                (C, C++, Java)
+ *
+ * A STRING_LITERAL here is UNS001: strings can only be printed.
  *
  * Parentheses only group: the inner expression is returned directly, so no
  * node is created for them.
@@ -341,12 +356,21 @@ export function parsePrimary(state: ParserState): ExpressionNode {
           raw: token.lexeme,
           ...position,
         };
-      case "IDENTIFIER":
+      case "STRING_LITERAL":
+        throw state.unsupported("String values", "are", "a string literal can only be printed");
+      case "IDENTIFIER": {
+        const wordError = state.unsupportedWord();
+        if (wordError !== null) throw wordError;
+        if (state.rules.io === "printf" && C_IO_FUNCTIONS.includes(token.lexeme)) {
+          const hint = `call ${token.lexeme} as a statement of its own`;
+          throw state.unsupported(`${token.lexeme} inside an expression`, "is", hint);
+        }
         state.advance();
         if (state.rules.extendedSyntax && state.check("LPAREN")) {
           return parseCall(state, token);
         }
         return { kind: "Identifier", name: token.lexeme, ...position };
+      }
       case "LPAREN": {
         state.advance();
         const inner = parseExpression(state);
