@@ -3,10 +3,9 @@
  * operators, for / do-while / break / continue, ++ -- and compound
  * assignment, char and double, several variables per declaration.
  *
- * C needs a main function (stage 5), so C snippets are compiled inside
- * `int main(void) { ... }` with <stdbool.h> (see `compileIn`): their lines
- * move down by 2. C++ and Java snippets are still plain statement lists
- * until their entry-point rules exist. The mini-safety tests check that none
+ * C and C++ need a main function (stages 5 and 6), so their snippets are
+ * compiled inside main (see `compileIn`): their lines move down by 2. Java
+ * snippets are still plain statement lists until its entry-point rules exist. The mini-safety tests check that none
  * of this leaks into mini mode.
  */
 import { describe, expect, it } from "vitest";
@@ -32,17 +31,22 @@ function types(source: string, language: Language): TokenType[] {
     .map((token) => token.type);
 }
 
+/** The two lines put before a snippet's main in the modes that need one. */
+const MAIN_PREFIX: Partial<Record<Language, string>> = {
+  c: "#include <stdbool.h>\nint main(void) {",
+  cpp: "using namespace std;\nint main() {",
+};
+
 /**
- * Compiles a snippet. In C it is wrapped as the body of main, so its lines
- * move down by 2; other modes compile it as it is.
+ * Compiles a snippet. In C and C++ it is wrapped as the body of main, so its
+ * lines move down by 2; other modes compile it as it is.
  */
 function compileIn(source: string, language: Language): CompilationResult {
-  const program =
-    language === "c" ? `#include <stdbool.h>\nint main(void) {\n${source}\n}` : source;
-  return compile(program, language);
+  const prefix = MAIN_PREFIX[language];
+  return compile(prefix === undefined ? source : `${prefix}\n${source}\n}`, language);
 }
 
-/** The statements to look at: main's body in C, the whole program elsewhere. */
+/** The statements to look at: main's body in C and C++, the whole program elsewhere. */
 function body(result: CompilationResult): BlockNode {
   const ast = result.ast!;
   const main = ast.statements.find((statement) => statement.kind === "FunctionDecl");
@@ -60,12 +64,12 @@ function warningCodes(source: string, language: Language = "c"): string[] {
   return compileIn(source, language).semanticWarnings.map((warning) => warning.code);
 }
 
-/** TAC of a snippet that must compile without errors (in C without `func main:` and `end func`). */
+/** TAC of a snippet that must compile without errors (in C and C++ without `func main:` and `end func`). */
 function tac(source: string, language: Language = "c"): string {
   const result = compileIn(source, language);
   expect(allErrors(result).map(formatDiagnostic)).toEqual([]);
   const lines = printTac(result.tac ?? []).split("\n");
-  return (language === "c" ? lines.slice(1, -1) : lines).join("\n");
+  return (MAIN_PREFIX[language] === undefined ? lines : lines.slice(1, -1)).join("\n");
 }
 
 describe("lexer: C-family tokens", () => {
@@ -237,7 +241,7 @@ describe("parser: C-family statements", () => {
 
   it("turns `x = e;` into the same Assign node mini uses", () => {
     const result = compileIn("int x; x = 4;", "cpp");
-    expect(printAst(result.ast!)).toContain("Assign (x) [line 1]");
+    expect(printAst(result.ast!)).toContain("Assign (x) [line 3]");
   });
 
   it("parses assignment as a right-associative expression", () => {

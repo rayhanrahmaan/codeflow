@@ -40,6 +40,7 @@ export function astKindColor(kind: AstNode["kind"]): string {
     case "Param":
     case "Return":
     case "Include":
+    case "Using":
     case "Output":
     case "Input":
     case "OutputValue":

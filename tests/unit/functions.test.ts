@@ -22,17 +22,26 @@ import {
 import { canCompleteNormally, containsBreak } from "../../src/compiler/semantic/controlFlow";
 import type { FunctionDeclNode } from "../../src/compiler/ast/astTypes";
 
-/** The main appended to C snippets without one. */
-const EMPTY_MAIN = "int main(void) { return 0; }";
+/** The main appended to C and C++ snippets without one. */
+const EMPTY_MAIN: Partial<Record<Language, string>> = {
+  c: "int main(void) { return 0; }",
+  cpp: "int main() { return 0; }",
+};
 
-/** In C, `source` plus an empty main if it has none. */
+/** In C and C++, `source` plus an empty main if it has none. */
 function program(source: string, language: Language): string {
-  return language === "c" && !source.includes("main(") ? `${source}\n${EMPTY_MAIN}` : source;
+  const main = EMPTY_MAIN[language];
+  return main !== undefined && !source.includes("main(") ? `${source}\n${main}` : source;
 }
 
 /** Statements as the body of main, with <stdbool.h> (lines move down by 2). */
 function inMain(statements: string): string {
   return `#include <stdbool.h>\nint main(void) {\n${statements}\n}`;
+}
+
+/** Statements as the body of a C++ main (lines move down by 2). */
+function inCppMain(statements: string): string {
+  return `using namespace std;\nint main() {\n${statements}\n}`;
 }
 
 /** Compiles a snippet (see `program`). */
@@ -101,11 +110,11 @@ describe("parser: functions", () => {
   });
 
   it("parses void functions, empty parameter lists and call statements", () => {
-    const result = compile("void hello() { return; }\nvoid run() { hello(); }", "cpp");
+    const result = compileIn("void hello() { return; }\nvoid run() { hello(); }", "cpp");
     expect(allErrors(result)).toEqual([]);
     const ast = printAst(result.ast!);
     expect(ast).toContain("FunctionDecl (void hello)");
-    expect(ast).toContain("ExprStmt [line 2]\n            └── Call hello");
+    expect(ast).toContain("ExprStmt [line 2]\n│           └── Call hello");
   });
 
   it("records the function rules in the parse trace", () => {
@@ -197,7 +206,9 @@ describe("parser: arrays", () => {
     ["int x = (1 + 2)[0];", "SYN010: Only an array variable can be indexed with '[ ]'"],
   ])("syntax error: %s", (source, message) => {
     const language: Language = message.includes("C++") ? "cpp" : "c";
-    expect(errors(language === "c" ? inMain(source) : source, language)[0]).toBe(message);
+    expect(errors(language === "c" ? inMain(source) : inCppMain(source), language)[0]).toBe(
+      message,
+    );
   });
 
   it("keeps '[' and ']' invalid in mini", () => {
@@ -317,11 +328,14 @@ describe("semantic: functions", () => {
     expect(codes("int g(int a) { int a = 2; return a; }")).toEqual(["SEM002"]);
   });
 
-  it("a function cannot see variables declared outside it (C++ still allows top-level statements)", () => {
-    expect(errors("int x = 1;\nint f() { return x; }", "cpp")).toEqual([
-      "SEM001: Variable 'x' is used but never declared",
+  it("a function cannot see the local variables of another function", () => {
+    expect(errors("int g() { int x = 1; return x; }\nint f() { return x; }", "cpp")).toEqual([
+      "SEM003: Variable 'x' is not visible here; it was declared at line 1 inside block scope #1, which has ended",
     ]);
-    expect(compile("int x = 1;\nint f(int x) { return x; }", "cpp").semanticWarnings).toEqual([]);
+    expect(
+      compileIn("int g() { int x = 1; return x; }\nint f(int x) { return x; }", "cpp")
+        .semanticWarnings,
+    ).toEqual([]);
   });
 
   it("break and continue do not cross a function boundary", () => {

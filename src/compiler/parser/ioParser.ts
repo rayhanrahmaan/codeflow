@@ -106,6 +106,7 @@ export function parsePrintfStatement(state: ParserState): OutputNode {
       kind: "Output",
       form: "printf",
       items,
+      endls: [],
       line: printfToken.line,
       column: printfToken.column,
     };

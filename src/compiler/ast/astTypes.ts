@@ -229,6 +229,13 @@ export interface IncludeNode extends NodeBase {
   header: string;
 }
 
+/** `using namespace std;` (C++): one supported namespace, at the top level only. */
+export interface UsingNode extends NodeBase {
+  kind: "Using";
+  /** The namespace name, e.g. "std". */
+  namespace: string;
+}
+
 /**
  * Text that is printed as it is: a piece of a printf format string (C).
  * `value` has its escapes replaced (`\n` is a real newline).
@@ -248,16 +255,31 @@ export interface OutputValueNode extends NodeBase {
 /** What an output statement prints, in order. */
 export type OutputItem = StringLiteralNode | OutputValueNode;
 
+/** Where and how a C++ `endl` was written: "endl" or "std::endl". */
+export interface EndlUse {
+  form: string;
+  line: number;
+  column: number;
+}
+
 /**
- * An output statement. C: printf "(" STRING ( "," argument )* ")" ";"
+ * An output statement.
+ *   C:    printf "(" STRING ( "," argument )* ")" ";"
+ *   C++:  cout ( "<<" item )+ ";"        (endl is the text "\n")
  * The parser splits the format string into text pieces and converted values,
  * e.g. printf("x=%d\n", x) gives [text "x=", value x (%d), text "\n"].
  */
 export interface OutputNode extends NodeBase {
   kind: "Output";
-  /** The source form, e.g. "printf" (shown in the AST). */
+  /** The source form, e.g. "printf", "cout" or "std::cout" (shown in the AST). */
   form: string;
   items: OutputItem[];
+  /**
+   * C++: each endl of the statement (the items hold it as the text "\n").
+   * The semantic analyzer checks that an unqualified endl has namespace std.
+   * Empty for printf.
+   */
+  endls: EndlUse[];
 }
 
 /** One variable or array element that an input statement reads into. */
@@ -268,10 +290,14 @@ export interface InputTargetNode extends NodeBase {
   conversion: FormatConversion | null;
 }
 
-/** An input statement. C: scanf "(" STRING ( "," "&" target )* ")" ";" */
+/**
+ * An input statement.
+ *   C:    scanf "(" STRING ( "," "&" target )* ")" ";"
+ *   C++:  cin ( ">>" target )+ ";"
+ */
 export interface InputNode extends NodeBase {
   kind: "Input";
-  /** The source form, e.g. "scanf" (shown in the AST). */
+  /** The source form, e.g. "scanf", "cin" or "std::cin" (shown in the AST). */
   form: string;
   targets: InputTargetNode[];
 }
@@ -293,6 +319,7 @@ export type StatementNode =
   | FunctionDeclNode
   | ReturnNode
   | IncludeNode
+  | UsingNode
   | OutputNode
   | InputNode;
 

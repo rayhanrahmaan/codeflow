@@ -1,0 +1,302 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme               Line:Col
+---  --------------  -------------------  --------
+1    DIRECTIVE       #include <iostream>  1:1
+2    IDENTIFIER      using                2:1
+3    IDENTIFIER      namespace            2:7
+4    IDENTIFIER      std                  2:17
+5    SEMICOLON       ;                    2:20
+6    KW_INT          int                  4:1
+7    IDENTIFIER      main                 4:5
+8    LPAREN          (                    4:9
+9    RPAREN          )                    4:10
+10   LBRACE          {                    4:12
+11   KW_INT          int                  5:5
+12   IDENTIFIER      marks                5:9
+13   LBRACKET        [                    5:14
+14   INT_LITERAL     5                    5:15
+15   RBRACKET        ]                    5:16
+16   ASSIGN          =                    5:18
+17   LBRACE          {                    5:20
+18   INT_LITERAL     72                   5:21
+19   COMMA           ,                    5:23
+20   INT_LITERAL     85                   5:25
+21   COMMA           ,                    5:27
+22   INT_LITERAL     90                   5:29
+23   COMMA           ,                    5:31
+24   INT_LITERAL     64                   5:33
+25   COMMA           ,                    5:35
+26   INT_LITERAL     78                   5:37
+27   RBRACE          }                    5:39
+28   SEMICOLON       ;                    5:40
+29   KW_INT          int                  6:5
+30   IDENTIFIER      sum                  6:9
+31   ASSIGN          =                    6:13
+32   INT_LITERAL     0                    6:15
+33   SEMICOLON       ;                    6:16
+34   KW_INT          int                  7:5
+35   IDENTIFIER      best                 7:9
+36   ASSIGN          =                    7:14
+37   IDENTIFIER      marks                7:16
+38   LBRACKET        [                    7:21
+39   INT_LITERAL     0                    7:22
+40   RBRACKET        ]                    7:23
+41   SEMICOLON       ;                    7:24
+42   KW_FOR          for                  8:5
+43   LPAREN          (                    8:9
+44   KW_INT          int                  8:10
+45   IDENTIFIER      i                    8:14
+46   ASSIGN          =                    8:16
+47   INT_LITERAL     0                    8:18
+48   SEMICOLON       ;                    8:19
+49   IDENTIFIER      i                    8:21
+50   LT              <                    8:23
+51   INT_LITERAL     5                    8:25
+52   SEMICOLON       ;                    8:26
+53   IDENTIFIER      i                    8:28
+54   INCREMENT       ++                   8:29
+55   RPAREN          )                    8:31
+56   LBRACE          {                    8:33
+57   IDENTIFIER      sum                  9:9
+58   PLUS_ASSIGN     +=                   9:13
+59   IDENTIFIER      marks                9:16
+60   LBRACKET        [                    9:21
+61   IDENTIFIER      i                    9:22
+62   RBRACKET        ]                    9:23
+63   SEMICOLON       ;                    9:24
+64   KW_IF           if                   10:9
+65   LPAREN          (                    10:12
+66   IDENTIFIER      marks                10:13
+67   LBRACKET        [                    10:18
+68   IDENTIFIER      i                    10:19
+69   RBRACKET        ]                    10:20
+70   GT              >                    10:22
+71   IDENTIFIER      best                 10:24
+72   RPAREN          )                    10:28
+73   LBRACE          {                    10:30
+74   IDENTIFIER      best                 11:13
+75   ASSIGN          =                    11:18
+76   IDENTIFIER      marks                11:20
+77   LBRACKET        [                    11:25
+78   IDENTIFIER      i                    11:26
+79   RBRACKET        ]                    11:27
+80   SEMICOLON       ;                    11:28
+81   RBRACE          }                    12:9
+82   RBRACE          }                    13:5
+83   KW_DOUBLE       double               14:5
+84   IDENTIFIER      average              14:12
+85   ASSIGN          =                    14:20
+86   IDENTIFIER      sum                  14:22
+87   SLASH           /                    14:26
+88   FLOAT_LITERAL   5.0                  14:28
+89   SEMICOLON       ;                    14:31
+90   IDENTIFIER      cout                 15:5
+91   LSHIFT          <<                   15:10
+92   STRING_LITERAL  "Sum: "              15:13
+93   LSHIFT          <<                   15:21
+94   IDENTIFIER      sum                  15:24
+95   LSHIFT          <<                   15:28
+96   IDENTIFIER      endl                 15:31
+97   SEMICOLON       ;                    15:35
+98   IDENTIFIER      cout                 16:5
+99   LSHIFT          <<                   16:10
+100  STRING_LITERAL  "Best: "             16:13
+101  LSHIFT          <<                   16:22
+102  IDENTIFIER      best                 16:25
+103  LSHIFT          <<                   16:30
+104  IDENTIFIER      endl                 16:33
+105  SEMICOLON       ;                    16:37
+106  IDENTIFIER      cout                 17:5
+107  LSHIFT          <<                   17:10
+108  STRING_LITERAL  "Average: "          17:13
+109  LSHIFT          <<                   17:25
+110  IDENTIFIER      average              17:28
+111  LSHIFT          <<                   17:36
+112  IDENTIFIER      endl                 17:39
+113  SEMICOLON       ;                    17:43
+114  KW_RETURN       return               18:5
+115  INT_LITERAL     0                    18:12
+116  SEMICOLON       ;                    18:13
+117  RBRACE          }                    19:1
+118  EOF             <EOF>                20:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <iostream> [line 1]
+├── Using namespace std [line 2]
+└── FunctionDecl (int main) [line 4]
+    └── Body: Block
+        ├── ArrayDecl (int marks[5]) [line 5]
+        │   ├── [0]: IntLiteral 72
+        │   ├── [1]: IntLiteral 85
+        │   ├── [2]: IntLiteral 90
+        │   ├── [3]: IntLiteral 64
+        │   └── [4]: IntLiteral 78
+        ├── VarDecl (int sum) [line 6]
+        │   └── Initializer: IntLiteral 0
+        ├── VarDecl (int best) [line 7]
+        │   └── Initializer: Index marks
+        │       └── Index: IntLiteral 0
+        ├── For [line 8]
+        │   ├── Init: VarDecl (int i) [line 8]
+        │   │   └── Initializer: IntLiteral 0
+        │   ├── Condition: BinaryOp (<)
+        │   │   ├── Identifier i
+        │   │   └── IntLiteral 5
+        │   ├── Update: UpdateExpr (i++)
+        │   └── Body: Block
+        │       ├── ExprStmt [line 9]
+        │       │   └── AssignExpr (sum +=)
+        │       │       └── Value: Index marks
+        │       │           └── Index: Identifier i
+        │       └── If [line 10]
+        │           ├── Condition: BinaryOp (>)
+        │           │   ├── Index marks
+        │           │   │   └── Index: Identifier i
+        │           │   └── Identifier best
+        │           └── Then: Block
+        │               └── Assign (best) [line 11]
+        │                   └── Value: Index marks
+        │                       └── Index: Identifier i
+        ├── VarDecl (double average) [line 14]
+        │   └── Initializer: BinaryOp (/)
+        │       ├── Identifier sum
+        │       └── FloatLiteral 5.0
+        ├── Output (cout) [line 15]
+        │   ├── StringLiteral "Sum: "
+        │   ├── Value
+        │   │   └── Identifier sum
+        │   └── StringLiteral "\n"
+        ├── Output (cout) [line 16]
+        │   ├── StringLiteral "Best: "
+        │   ├── Value
+        │   │   └── Identifier best
+        │   └── StringLiteral "\n"
+        ├── Output (cout) [line 17]
+        │   ├── StringLiteral "Average: "
+        │   ├── Value
+        │   │   └── Identifier average
+        │   └── StringLiteral "\n"
+        └── Return [line 18]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 4-19): 4 variable(s)
+Scope #2 (block, level 2, parent #1, lines 8-13): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 8-13): 0 variable(s)
+Scope #4 (block, level 4, parent #3, lines 10-12): 0 variable(s)
+
+Name     Type    Scope ID  Nesting Level  Parent Scope  Line Declared
+-------  ------  --------  -------------  ------------  -------------
+marks    int[5]  1         1              0             5
+sum      int     1         1              0             6
+best     int     1         1              0             7
+average  double  1         1              0             14
+i        int     2         2              1             8
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 4
+002      array marks[5]           ; line 5
+003      marks[0] = 72            ; line 5
+004      marks[1] = 85            ; line 5
+005      marks[2] = 90            ; line 5
+006      marks[3] = 64            ; line 5
+007      marks[4] = 78            ; line 5
+008      sum = 0                  ; line 6
+009      t1 = marks[0]            ; line 7
+010      best = t1                ; line 7
+011      i = 0                    ; line 8
+012  L1:                          ; line 8
+013      t2 = i < 5               ; line 8
+014      ifFalse t2 goto L3       ; line 8
+015      t3 = marks[i]            ; line 9
+016      sum = sum + t3           ; line 9
+017      t4 = marks[i]            ; line 10
+018      t5 = t4 > best           ; line 10
+019      ifFalse t5 goto L4       ; line 10
+020      t6 = marks[i]            ; line 11
+021      best = t6                ; line 11
+022  L4:                          ; line 10
+023  L2:                          ; line 8
+024      i = i + 1                ; line 8
+025      goto L1                  ; line 8
+026  L3:                          ; line 8
+027      t7 = sum / 5.0           ; line 14
+028      average = t7             ; line 14
+029      print "Sum: %v\n", sum   ; line 15
+030      print "Best: %v\n", best ; line 16
+031      print "Average: %v\n", average ; line 17
+032      return 0                 ; line 18
+033  end func                     ; line 19
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Sum: 389
+Best: 90
+Average: 77.8
+
+Finished normally after 85 instruction(s).

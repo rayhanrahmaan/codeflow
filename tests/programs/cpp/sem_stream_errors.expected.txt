@@ -1,0 +1,192 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme               Line:Col
+--  --------------  -------------------  --------
+1   DIRECTIVE       #include <iostream>  1:1
+2   KW_VOID         void                 3:1
+3   IDENTIFIER      greet                3:6
+4   LPAREN          (                    3:11
+5   RPAREN          )                    3:12
+6   LBRACE          {                    3:14
+7   IDENTIFIER      std                  4:5
+8   SCOPE           ::                   4:8
+9   IDENTIFIER      cout                 4:10
+10  LSHIFT          <<                   4:15
+11  STRING_LITERAL  "hi"                 4:18
+12  LSHIFT          <<                   4:23
+13  IDENTIFIER      std                  4:26
+14  SCOPE           ::                   4:29
+15  IDENTIFIER      endl                 4:31
+16  SEMICOLON       ;                    4:35
+17  RBRACE          }                    5:1
+18  KW_INT          int                  7:1
+19  IDENTIFIER      square               7:5
+20  LPAREN          (                    7:11
+21  KW_INT          int                  7:12
+22  IDENTIFIER      x                    7:16
+23  RPAREN          )                    7:17
+24  LBRACE          {                    7:19
+25  KW_RETURN       return               8:5
+26  IDENTIFIER      x                    8:12
+27  STAR            *                    8:14
+28  IDENTIFIER      x                    8:16
+29  SEMICOLON       ;                    8:17
+30  RBRACE          }                    9:1
+31  KW_INT          int                  11:1
+32  IDENTIFIER      main                 11:5
+33  LPAREN          (                    11:9
+34  RPAREN          )                    11:10
+35  LBRACE          {                    11:12
+36  KW_INT          int                  12:5
+37  IDENTIFIER      count                12:9
+38  SEMICOLON       ;                    12:14
+39  IDENTIFIER      cout                 13:5
+40  LSHIFT          <<                   13:10
+41  STRING_LITERAL  "Count: "            13:13
+42  SEMICOLON       ;                    13:22
+43  IDENTIFIER      std                  14:5
+44  SCOPE           ::                   14:8
+45  IDENTIFIER      cin                  14:10
+46  RSHIFT          >>                   14:14
+47  IDENTIFIER      count                14:17
+48  SEMICOLON       ;                    14:22
+49  IDENTIFIER      std                  15:5
+50  SCOPE           ::                   15:8
+51  IDENTIFIER      cout                 15:10
+52  LSHIFT          <<                   15:15
+53  IDENTIFIER      greet                15:18
+54  LPAREN          (                    15:23
+55  RPAREN          )                    15:24
+56  LSHIFT          <<                   15:26
+57  IDENTIFIER      std                  15:29
+58  SCOPE           ::                   15:32
+59  IDENTIFIER      endl                 15:34
+60  SEMICOLON       ;                    15:38
+61  IDENTIFIER      total                16:5
+62  ASSIGN          =                    16:11
+63  IDENTIFIER      square               16:13
+64  LPAREN          (                    16:19
+65  IDENTIFIER      count                16:20
+66  COMMA           ,                    16:25
+67  INT_LITERAL     2                    16:27
+68  RPAREN          )                    16:28
+69  SEMICOLON       ;                    16:29
+70  KW_RETURN       return               17:5
+71  INT_LITERAL     0                    17:12
+72  SEMICOLON       ;                    17:13
+73  RBRACE          }                    18:1
+74  EOF             <EOF>                19:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <iostream> [line 1]
+├── FunctionDecl (void greet) [line 3]
+│   └── Body: Block
+│       └── Output (std::cout) [line 4]
+│           ├── StringLiteral "hi"
+│           └── StringLiteral "\n"
+├── FunctionDecl (int square) [line 7]
+│   ├── Param (int x)
+│   └── Body: Block
+│       └── Return [line 8]
+│           └── Value: BinaryOp (*)
+│               ├── Identifier x
+│               └── Identifier x
+└── FunctionDecl (int main) [line 11]
+    └── Body: Block
+        ├── VarDecl (int count) [line 12]
+        ├── Output (cout) [line 13]
+        │   └── StringLiteral "Count: "
+        ├── Input (std::cin) [line 14]
+        │   └── InputTarget
+        │       └── Identifier count
+        ├── Output (std::cout) [line 15]
+        │   ├── Value
+        │   │   └── Call greet
+        │   └── StringLiteral "\n"
+        ├── Assign (total) [line 16]
+        │   └── Value: Call square
+        │       ├── Arg 1: Identifier count
+        │       └── Arg 2: IntLiteral 2
+        └── Return [line 17]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function greet, level 1, parent #0, lines 3-5): 0 variable(s)
+Scope #2 (function square, level 1, parent #0, lines 7-9): 1 variable(s)
+Scope #3 (function main, level 1, parent #0, lines 11-18): 1 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+x      int   2         1              0             7
+count  int   3         1              0             12
+
+Functions:
+Name    Returns  Parameters  Line Declared
+------  -------  ----------  -------------
+greet   void     (none)      3
+square  int      int x       7
+main    int      (none)      11
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [FAIL] 1 error(s)
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [FAIL] 1 error(s)
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [FAIL] 1 error(s)
+SEM018 Input/output types               [FAIL] 1 error(s)
+SEM019 Entry point                      [PASS]
+
+Errors:
+[Line 13:5] Semantic Error SEM017: 'cout' needs 'using namespace std;' at the top of the file, or the prefix std::
+[Line 15:18] Semantic Error SEM018: std::cout cannot print a value of type 'void' (item 1)
+[Line 16:5] Semantic Error SEM001: Variable 'total' is used but never declared
+[Line 16:13] Semantic Error SEM010: Function 'square' expects 1 argument(s) but the call passes 2
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 4 errors (4 semantic)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  error
+5. Semantic      error
+6. TAC           skipped
+
+Compilation failed: 4 error(s), 0 warning(s).

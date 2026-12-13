@@ -31,9 +31,9 @@ export const SYN_INVALID_ASSIGNMENT_TARGET = "SYN008";
 export const SYN_NESTED_FUNCTION = "SYN009";
 /** C, C++, Java: a malformed array declaration or access (missing ']', missing size, ...). */
 export const SYN_MALFORMED_ARRAY = "SYN010";
-/** C: a malformed printf or scanf call (format string, argument count, missing '&'). */
+/** C, C++: a malformed printf/scanf call (format string, argument count, missing '&') or cout/cin statement. */
 export const SYN_MALFORMED_IO = "SYN011";
-/** C: a malformed or misplaced preprocessor line such as `#include stdio.h`. */
+/** C, C++: a malformed or misplaced `#include` line, or a `using namespace std;` inside a function. */
 export const SYN_MALFORMED_DIRECTIVE = "SYN012";
 
 /**
@@ -70,11 +70,11 @@ export const SEM_INVALID_ARRAY_USE = "SEM014";
 export const SEM_NON_INTEGER_INDEX = "SEM015";
 /** C, C++, Java: a literal index outside 0 .. size-1. */
 export const SEM_INDEX_OUT_OF_BOUNDS = "SEM016";
-/** C: printf/scanf used without `#include <stdio.h>`, or bool without `#include <stdbool.h>`. */
+/** C, C++: I/O without its header (<stdio.h>, <iostream>), bool without <stdbool.h> (C), or cout/cin without namespace std (C++). */
 export const SEM_MISSING_INCLUDE = "SEM017";
-/** C: a printf/scanf conversion such as %d does not match the type of its argument. */
+/** C, C++: a printf/scanf conversion such as %d does not match its argument, or cout prints a void value. */
 export const SEM_FORMAT_MISMATCH = "SEM018";
-/** C: no `int main(void)` function, or a main with the wrong return type or parameters. */
+/** C, C++: no `int main` function, or a main with the wrong return type or parameters. */
 export const SEM_INVALID_MAIN = "SEM019";
 
 /** Semantic (Phase 5) warning codes. Warnings never stop compilation. */
@@ -105,8 +105,8 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SYN_INVALID_ASSIGNMENT_TARGET]: "Invalid assignment target",
   [SYN_NESTED_FUNCTION]: "Function definition not at the top level",
   [SYN_MALFORMED_ARRAY]: "Malformed array declaration or access",
-  [SYN_MALFORMED_IO]: "Malformed printf or scanf call",
-  [SYN_MALFORMED_DIRECTIVE]: "Malformed or misplaced #include",
+  [SYN_MALFORMED_IO]: "Malformed input/output statement",
+  [SYN_MALFORMED_DIRECTIVE]: "Malformed or misplaced #include or using",
   [UNS_UNSUPPORTED_FEATURE]: "Feature not supported in this compiler",
   [SEM_UNDECLARED]: "Undeclared variable",
   [SEM_REDECLARATION]: "Redeclaration in the same scope",
@@ -124,8 +124,8 @@ export const ERROR_CODE_TITLES: Record<string, string> = {
   [SEM_INVALID_ARRAY_USE]: "Invalid array use",
   [SEM_NON_INTEGER_INDEX]: "Array index is not an integer",
   [SEM_INDEX_OUT_OF_BOUNDS]: "Constant index out of bounds",
-  [SEM_MISSING_INCLUDE]: "Missing #include",
-  [SEM_FORMAT_MISMATCH]: "Format does not match argument type",
+  [SEM_MISSING_INCLUDE]: "Missing #include or namespace",
+  [SEM_FORMAT_MISMATCH]: "Output/input value of the wrong type",
   [SEM_INVALID_MAIN]: "Missing or invalid main function",
   [SEMW_SHADOWING]: "Variable shadows an outer variable",
   [SEMW_USED_BEFORE_ASSIGNMENT]: "Variable used before assignment",

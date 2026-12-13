@@ -34,6 +34,12 @@ describe("C, C++ and Java golden programs", () => {
     expect(names.filter((name) => name.includes("/valid_")).length).toBeGreaterThanOrEqual(6);
   });
 
+  it("has at least 8 C++ programs, valid and invalid", () => {
+    const names = programs.filter((program) => program.language === "cpp").map(label);
+    expect(names.length).toBeGreaterThanOrEqual(8);
+    expect(names.filter((name) => name.includes("/valid_")).length).toBeGreaterThanOrEqual(6);
+  });
+
   it.each(cases)("%s matches its .expected.txt report", (_name, program) => {
     expect(goldenReport(program)).toBe(readNormalized(program.expectedPath));
   });

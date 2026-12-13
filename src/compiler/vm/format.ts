@@ -8,6 +8,11 @@
  *   %c       the character with that code
  *   %s       the text (only string literals reach the VM, folded into the format)
  *
+ * A value without a conversion (C++ `cout << x`) uses the default format of
+ * its type, like cout: int as digits, char as the character, bool as 1 or
+ * 0, and float/double like C's %g (6 significant digits, trailing zeros
+ * removed): 2.5 -> 2.5, 3.0 -> 3, 1/3.0 -> 0.333333, 1e7 -> 1e+07.
+ *
  * Width pads on the left with spaces; flag "-" pads on the right; flag "0"
  * pads numbers with zeros after the sign.
  *
@@ -15,12 +20,17 @@
  * binary ties (e.g. 0.125 with %.2f prints 0.13; most C libraries print 0.12).
  */
 import type { FormatConversion } from "../ast/astTypes";
+import type { OutputStyle } from "../codegen/tacTypes";
 import { isDigit } from "../lexer/characters";
 import { formatValue, toNumber, type ScalarValue } from "./values";
 
-/** The text printf prints for `value` with `conversion` (null: the default format). */
-export function formatConverted(value: ScalarValue, conversion: FormatConversion | null): string {
-  if (conversion === null) return formatValue(value);
+/** The text printed for `value` with `conversion` (null: the default format of `style`). */
+export function formatConverted(
+  value: ScalarValue,
+  conversion: FormatConversion | null,
+  style: OutputStyle = "c",
+): string {
+  if (conversion === null) return style === "cpp" ? formatCout(value) : formatValue(value);
   const body = conversionBody(value, conversion);
   return pad(body, conversion);
 }
@@ -40,6 +50,48 @@ function conversionBody(value: ScalarValue, conversion: FormatConversion): strin
     case "s":
       return formatValue(value);
   }
+}
+
+/** How `cout << value` prints a value (no manipulators). */
+export function formatCout(value: ScalarValue): string {
+  switch (value.kind) {
+    case "int":
+      return String(value.value);
+    case "char":
+      return String.fromCharCode(value.value);
+    case "bool":
+      return value.value ? "1" : "0";
+    case "float":
+      return formatGeneral(value.value, 6);
+  }
+}
+
+/**
+ * C's %g with `precision` significant digits: fixed-point if the exponent
+ * is between -5 and precision-1, otherwise exponential (1e+07); trailing
+ * zeros and a trailing '.' are removed.
+ */
+export function formatGeneral(value: number, precision: number): string {
+  if (Number.isNaN(value)) return "nan";
+  if (!Number.isFinite(value)) return value > 0 ? "inf" : "-inf";
+  if (value === 0) return Object.is(value, -0) ? "-0" : "0";
+  const [mantissa, exponentText] = value.toExponential(precision - 1).split("e");
+  const exponent = Number(exponentText);
+  if (exponent < -4 || exponent >= precision) {
+    const sign = exponent < 0 ? "-" : "+";
+    const digits = String(Math.abs(exponent)).padStart(2, "0");
+    return `${stripZeros(mantissa)}e${sign}${digits}`;
+  }
+  return stripZeros(value.toFixed(precision - 1 - exponent));
+}
+
+/** "2.500" -> "2.5", "3.000" -> "3", "120" -> "120". */
+function stripZeros(text: string): string {
+  if (!text.includes(".")) return text;
+  let end = text.length;
+  while (text.charAt(end - 1) === "0") end--;
+  if (text.charAt(end - 1) === ".") end--;
+  return text.slice(0, end);
 }
 
 /** An integer with at least `digits` digits (C's precision for %d). */

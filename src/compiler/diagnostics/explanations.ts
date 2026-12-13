@@ -68,11 +68,11 @@ export const SEMANTIC_EXPLANATIONS: Record<string, string> = {
   [SEMW_NARROWING]:
     "Allowed in C and C++: the value is converted to the smaller type and its fractional part is cut off, e.g. 2.9 becomes 2.",
   [SEM_MISSING_INCLUDE]:
-    "In C, printf and scanf are declared in <stdio.h> and bool, true and false in <stdbool.h>. Add the #include line at the top of the file.",
+    "In C, printf and scanf are declared in <stdio.h> and bool, true and false in <stdbool.h>. In C++, cout and cin are declared in <iostream> inside namespace std, so they also need 'using namespace std;' or the prefix std::.",
   [SEM_FORMAT_MISMATCH]:
-    "Each % conversion reads or prints one value of a fixed type: %d an int, %f a float (or double in printf), %lf a double, %c a char.",
+    "Each % conversion reads or prints one value of a fixed type: %d an int, %f a float (or double in printf), %lf a double, %c a char. A void function call has no value to print.",
   [SEM_INVALID_MAIN]:
-    "A C program starts by calling int main(void). It must exist, return int and take no parameters in this compiler.",
+    "A C or C++ program starts by calling main. It must exist, return int and take no parameters in this compiler.",
   [SEMW_UNUSED_RESULT]:
     "The value of this expression is computed and then thrown away. Did you mean an assignment such as x = x + 1 or x++?",
 };

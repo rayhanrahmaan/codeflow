@@ -1,0 +1,156 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type   Lexeme               Line:Col
+--  -----------  -------------------  --------
+1   DIRECTIVE    #include <iostream>  1:1
+2   IDENTIFIER   using                2:1
+3   IDENTIFIER   namespace            2:7
+4   IDENTIFIER   std                  2:17
+5   SEMICOLON    ;                    2:20
+6   KW_INT       int                  4:1
+7   IDENTIFIER   main                 4:5
+8   LPAREN       (                    4:9
+9   RPAREN       )                    4:10
+10  LBRACE       {                    4:12
+11  KW_INT       int                  5:5
+12  IDENTIFIER   total                5:9
+13  ASSIGN       =                    5:15
+14  INT_LITERAL  0                    5:17
+15  KW_FOR       for                  6:5
+16  LPAREN       (                    6:9
+17  KW_INT       int                  6:10
+18  IDENTIFIER   i                    6:14
+19  ASSIGN       =                    6:16
+20  INT_LITERAL  0                    6:18
+21  SEMICOLON    ;                    6:19
+22  IDENTIFIER   i                    6:21
+23  LT           <                    6:23
+24  INT_LITERAL  3                    6:25
+25  SEMICOLON    ;                    6:26
+26  IDENTIFIER   i                    6:28
+27  INCREMENT    ++                   6:29
+28  RPAREN       )                    6:31
+29  LBRACE       {                    6:33
+30  IDENTIFIER   total                7:9
+31  PLUS_ASSIGN  +=                   7:15
+32  IDENTIFIER   i                    7:18
+33  SEMICOLON    ;                    7:19
+34  RBRACE       }                    8:5
+35  IDENTIFIER   cout                 9:5
+36  LSHIFT       <<                   9:10
+37  IDENTIFIER   total                9:13
+38  LSHIFT       <<                   9:19
+39  IDENTIFIER   endl                 9:22
+40  IDENTIFIER   cin                  10:5
+41  IDENTIFIER   total                10:9
+42  SEMICOLON    ;                    10:14
+43  KW_RETURN    return               11:5
+44  INT_LITERAL  0                    11:12
+45  SEMICOLON    ;                    11:13
+46  RBRACE       }                    12:1
+47  EOF          <EOF>                13:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+3 syntax error(s); panic-mode recovery continued after each:
+[Line 5:18] Syntax Error SYN001: Expected ';' after declaration of 'total' but found 'for'
+[Line 9:26] Syntax Error SYN001: Expected ';' after cout statement but found 'cin'
+[Line 10:9] Syntax Error SYN011: Expected '>>' after cin but found 'total'
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── Include <iostream> [line 1]
+├── Using namespace std [line 2]
+└── FunctionDecl (int main) [line 4]
+    └── Body: Block
+        ├── VarDecl (int total) [line 5]
+        │   └── Initializer: IntLiteral 0
+        ├── For [line 6]
+        │   ├── Init: VarDecl (int i) [line 6]
+        │   │   └── Initializer: IntLiteral 0
+        │   ├── Condition: BinaryOp (<)
+        │   │   ├── Identifier i
+        │   │   └── IntLiteral 3
+        │   ├── Update: UpdateExpr (i++)
+        │   └── Body: Block
+        │       └── ExprStmt [line 7]
+        │           └── AssignExpr (total +=)
+        │               └── Value: Identifier i
+        ├── Output (cout) [line 9]
+        │   ├── Value
+        │   │   └── Identifier total
+        │   └── StringLiteral "\n"
+        └── Return [line 11]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 4-12): 1 variable(s)
+Scope #2 (block, level 2, parent #1, lines 6-8): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 6-8): 0 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+total  int   1         1              0             5
+i      int   2         2              1             6
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 3 errors (3 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 3 error(s), 0 warning(s).

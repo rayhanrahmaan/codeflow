@@ -39,14 +39,16 @@ import {
 } from "../diagnostics/errorCodes";
 import { parseExpression } from "./expressionParser";
 import { parseDirective, parsePrintfStatement, parseScanfStatement } from "./ioParser";
+import { parseCinStatement, parseCoutStatement, parseUsing, peekStdName } from "./streamParser";
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { describeToken, ParseError, type ParserState } from "./parserState";
-import { synchronize } from "./recovery";
+import { skipTemplateArguments, synchronize } from "./recovery";
 
 /**
  * program → statement* EOF                                  (mini)
  * program → ( directive | functionDef | statement )* EOF    (C++, Java for now)
  * program → ( directive | functionDef )* EOF                (C: no globals)
+ * program → ( directive | usingDirective | functionDef )* EOF   (C++)
  */
 export function parseProgram(state: ParserState): ProgramNode {
   return state.traced("program", () => {
@@ -66,6 +68,7 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
   const statements: StatementNode[] = [];
   while (!state.isAtEnd() && !(insideBlock && state.check("RBRACE"))) {
     const statementStart = state.position();
+    if (state.rules.extendedSyntax) state.startItem();
     try {
       const topLevel = !insideBlock && state.rules.extendedSyntax;
       statements.push(topLevel ? parseTopLevelItem(state) : parseStatement(state));
@@ -85,8 +88,8 @@ export function parseStatementList(state: ParserState, insideBlock: boolean): St
  * a statement. In C a statement here is UNS001: no global variables.
  */
 function parseTopLevelItem(state: ParserState): StatementNode {
-  state.startTopLevelItem();
   if (state.check("DIRECTIVE")) return parseDirective(state);
+  if (state.rules.stdNamespace && state.peek().lexeme === "using") return parseUsing(state);
   if (startsFunctionDefinition(state)) return parseFunctionDef(state);
   if (state.rules.topLevel === "functions") throw outsideFunctionError(state);
   return parseStatement(state);
@@ -109,7 +112,7 @@ function outsideFunctionError(state: ParserState): ParseError {
     const hint = "declare variables inside a function such as main";
     return state.unsupported("Global variables", "are", hint);
   }
-  const hint = "put them inside int main(void) { ... }";
+  const hint = `put them inside ${state.rules.mainSignature} { ... }`;
   return state.unsupported("Statements outside functions", "are", hint);
 }
 
@@ -220,10 +223,13 @@ function skipToItemEnd(state: ParserState): void {
   }
 }
 
-/** UNS001 for `int *p` (C, C++): pointers are not supported. */
+/** UNS001 for `int *p` (C, C++) and `int &r` (C++): pointers and references are not supported. */
 function rejectPointer(state: ParserState): void {
   if (state.rules.pointerSyntax && state.check("STAR")) {
     throw state.unsupported("Pointers");
+  }
+  if (state.rules.stdNamespace && state.check("AMPERSAND")) {
+    throw state.unsupported("References");
   }
 }
 
@@ -331,17 +337,42 @@ export function parseStatement(state: ParserState): StatementNode {
 
 /**
  * A statement that starts with a name (C, C++, Java): an unsupported word
- * (UNS001, e.g. `struct`), printf/scanf in C, or an expression statement.
+ * (UNS001, e.g. `struct`), printf/scanf in C, cout/cin in C++, or an
+ * expression statement.
  */
 function parseIdentifierStatement(state: ParserState): StatementNode {
   const wordError = state.unsupportedWord();
-  if (wordError !== null) throw wordError;
+  if (wordError !== null) {
+    skipTemplateArguments(state);
+    throw wordError;
+  }
+  if (state.rules.stdNamespace) {
+    const stream = parseStreamStatement(state);
+    if (stream !== null) return stream;
+  }
   const name = state.peek().lexeme;
   if (state.rules.io === "printf" && state.peekAhead(1).type === "LPAREN") {
     if (name === "printf") return parsePrintfStatement(state);
     if (name === "scanf") return parseScanfStatement(state);
   }
   return parseExpressionStatement(state);
+}
+
+/**
+ * C++: `cout << ...;` or `cin >> ...;` (also with `std::`), or null if the
+ * statement is something else. `using` here, or another `std::` name, is an error.
+ */
+function parseStreamStatement(state: ParserState): StatementNode | null {
+  if (state.peek().lexeme === "using") {
+    throw state.errorAtCurrent(
+      SYN_MALFORMED_DIRECTIVE,
+      "'using namespace std;' must be at the top level of the file, not inside a function or block",
+    );
+  }
+  const std = peekStdName(state);
+  if (std?.name === "cout") return parseCoutStatement(state);
+  if (std?.name === "cin") return parseCinStatement(state);
+  return null;
 }
 
 /** SYN009 for `int f(...) {` inside a function or block. */

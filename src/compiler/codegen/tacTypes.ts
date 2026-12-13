@@ -179,14 +179,21 @@ export type TacOutputPart =
   | { kind: "value"; operand: string; conversion: FormatConversion | null };
 
 /**
- * `print "x=%d\n", t1`: formatted output (C printf), printed as one format
- * string followed by the operands of its conversions. Unlike mini's
- * `print x`, it adds no newline of its own. A value without a conversion
- * is shown as %v (the default format of its type).
+ * How a value WITHOUT a conversion (%v) is printed: as C++'s cout does
+ * (`2.5`, `3`, `0.333333`, bool as 1/0), or (later) as Java does. Not printed.
+ */
+export type OutputStyle = "c" | "cpp" | "java";
+
+/**
+ * `print "x=%d\n", t1`: formatted output (C printf, C++ cout), printed as
+ * one format string followed by the operands of its conversions. Unlike
+ * mini's `print x`, it adds no newline of its own. A value without a
+ * conversion is shown as %v (the default format of its type, see `style`).
  */
 export interface TacOutput {
   kind: "Output";
   parts: TacOutputPart[];
+  style: OutputStyle;
   sourceLine: number;
 }
 

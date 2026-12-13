@@ -1,0 +1,161 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme               Line:Col
+--  --------------  -------------------  --------
+1   DIRECTIVE       #include <iostream>  1:1
+2   DIRECTIVE       #include <vector>    2:1
+3   IDENTIFIER      using                3:1
+4   IDENTIFIER      namespace            3:7
+5   IDENTIFIER      std                  3:17
+6   SEMICOLON       ;                    3:20
+7   KW_INT          int                  5:1
+8   IDENTIFIER      counter              5:5
+9   ASSIGN          =                    5:13
+10  INT_LITERAL     0                    5:15
+11  SEMICOLON       ;                    5:16
+12  IDENTIFIER      class                7:1
+13  IDENTIFIER      Point                7:7
+14  LBRACE          {                    7:13
+15  KW_INT          int                  8:5
+16  IDENTIFIER      x                    8:9
+17  SEMICOLON       ;                    8:10
+18  KW_INT          int                  9:5
+19  IDENTIFIER      y                    9:9
+20  SEMICOLON       ;                    9:10
+21  RBRACE          }                    10:1
+22  SEMICOLON       ;                    10:2
+23  KW_INT          int                  12:1
+24  IDENTIFIER      main                 12:5
+25  LPAREN          (                    12:9
+26  RPAREN          )                    12:10
+27  LBRACE          {                    12:12
+28  KW_INT          int                  13:5
+29  IDENTIFIER      value                13:9
+30  ASSIGN          =                    13:15
+31  INT_LITERAL     5                    13:17
+32  SEMICOLON       ;                    13:18
+33  KW_INT          int                  14:5
+34  AMPERSAND       &                    14:8
+35  IDENTIFIER      alias                14:10
+36  ASSIGN          =                    14:16
+37  IDENTIFIER      value                14:18
+38  SEMICOLON       ;                    14:23
+39  IDENTIFIER      string               15:5
+40  IDENTIFIER      name                 15:12
+41  SEMICOLON       ;                    15:16
+42  IDENTIFIER      vector               16:5
+43  LT              <                    16:11
+44  KW_INT          int                  16:12
+45  GT              >                    16:15
+46  IDENTIFIER      numbers              16:17
+47  SEMICOLON       ;                    16:24
+48  KW_INT          int                  17:5
+49  IDENTIFIER      shifted              17:9
+50  ASSIGN          =                    17:17
+51  IDENTIFIER      value                17:19
+52  LSHIFT          <<                   17:25
+53  INT_LITERAL     2                    17:28
+54  SEMICOLON       ;                    17:29
+55  IDENTIFIER      printf               18:5
+56  LPAREN          (                    18:11
+57  STRING_LITERAL  "%d\n"               18:12
+58  COMMA           ,                    18:18
+59  IDENTIFIER      value                18:20
+60  RPAREN          )                    18:25
+61  SEMICOLON       ;                    18:26
+62  KW_RETURN       return               19:5
+63  INT_LITERAL     0                    19:12
+64  SEMICOLON       ;                    19:13
+65  RBRACE          }                    20:1
+66  EOF             <EOF>                21:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+8 syntax error(s); panic-mode recovery continued after each:
+[Line 2:1] Syntax Error UNS001: The header <vector> is not supported in this compiler (C++ mode): only <iostream> can be included
+[Line 5:1] Syntax Error UNS001: Global variables are not supported in this compiler (C++ mode): declare variables inside a function such as main
+[Line 7:1] Syntax Error UNS001: Classes are not supported in this compiler (C++ mode)
+[Line 14:8] Syntax Error UNS001: References are not supported in this compiler (C++ mode)
+[Line 15:5] Syntax Error UNS001: The type 'string' is not supported in this compiler (C++ mode)
+[Line 16:5] Syntax Error UNS001: The type 'vector' is not supported in this compiler (C++ mode)
+[Line 17:25] Syntax Error UNS001: The shift operators '<<' and '>>' in expressions are not supported in this compiler (C++ mode): they can only follow cout and cin
+[Line 18:5] Syntax Error UNS001: printf in C++ mode (use cout) is not supported in this compiler (C++ mode)
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+(partial: statements that could not be parsed are omitted)
+Program
+├── Include <iostream> [line 1]
+└── FunctionDecl (int main) [line 12]
+    └── Body: Block
+        ├── VarDecl (int value) [line 13]
+        │   └── Initializer: IntLiteral 5
+        └── Return [line 19]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 12-20): 1 variable(s)
+
+Name   Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+-----  ----  --------  -------------  ------------  -------------
+value  int   1         1              0             13
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      12
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+TAC generation skipped because earlier phases reported 8 errors (8 syntax)
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        error
+3. AST           error
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           skipped
+
+Compilation failed: 8 error(s), 0 warning(s).

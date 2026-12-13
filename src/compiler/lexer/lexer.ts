@@ -13,7 +13,8 @@
  * Java modes add `++ -- += -= *= /= %=`, `,`, `[`, `]` and character literals such as
  * 'a' or '\n', and string literals such as "Sum: %d\n". C and C++ also scan
  * a preprocessor line (`#include <stdio.h>`) as one DIRECTIVE token and a
- * single `&` as AMPERSAND. In mini mode these characters keep their original
+ * single `&` as AMPERSAND; C++ adds `<<`, `>>` and `::` (for `std::cout << x`
+ * and `cin >> x`). In mini mode these characters keep their original
  * meaning (`+=` is PLUS then ASSIGN; `,` `'` `"` `#` are invalid characters).
  *
  * Positions: `line` and `column` are 1-based. A column counts UTF-16 code
@@ -65,6 +66,8 @@ class Lexer {
   private readonly preprocessor: boolean;
   /** True in C and C++: a single '&' is a token (used in `scanf("%d", &x)`). */
   private readonly pointerSyntax: boolean;
+  /** True in C++: `<<`, `>>` (cout, cin) and `::` (std::cout) are tokens. */
+  private readonly streams: boolean;
   private readonly tokens: Token[] = [];
   private readonly errors: Diagnostic[] = [];
 
@@ -86,6 +89,7 @@ class Lexer {
     this.extended = rules.extendedSyntax;
     this.preprocessor = rules.allowedHeaders.length > 0;
     this.pointerSyntax = rules.pointerSyntax;
+    this.streams = rules.io === "stream";
   }
 
   /** Main loop: scan tokens until the input is used up, then add EOF. */
@@ -225,9 +229,14 @@ class Lexer {
 
       // One-or-two character tokens: look ahead one character (maximal munch)
       case "<":
+        if (this.streams && this.match("<")) return this.addToken("LSHIFT");
         return this.addToken(this.match("=") ? "LE" : "LT");
       case ">":
+        if (this.streams && this.match(">")) return this.addToken("RSHIFT");
         return this.addToken(this.match("=") ? "GE" : "GT");
+      case ":":
+        if (this.streams && this.match(":")) return this.addToken("SCOPE");
+        return this.scanInvalidCharacter(ch);
       case "=":
         return this.addToken(this.match("=") ? "EQ" : "ASSIGN");
       case "!":

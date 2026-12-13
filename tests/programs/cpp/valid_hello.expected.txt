@@ -1,0 +1,117 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#   Token Type      Lexeme               Line:Col
+--  --------------  -------------------  --------
+1   DIRECTIVE       #include <iostream>  1:1
+2   IDENTIFIER      using                2:1
+3   IDENTIFIER      namespace            2:7
+4   IDENTIFIER      std                  2:17
+5   SEMICOLON       ;                    2:20
+6   KW_INT          int                  4:1
+7   IDENTIFIER      main                 4:5
+8   LPAREN          (                    4:9
+9   RPAREN          )                    4:10
+10  LBRACE          {                    4:12
+11  IDENTIFIER      cout                 5:5
+12  LSHIFT          <<                   5:10
+13  STRING_LITERAL  "Hello, World!"      5:13
+14  LSHIFT          <<                   5:29
+15  IDENTIFIER      endl                 5:32
+16  SEMICOLON       ;                    5:36
+17  KW_RETURN       return               6:5
+18  INT_LITERAL     0                    6:12
+19  SEMICOLON       ;                    6:13
+20  RBRACE          }                    7:1
+21  EOF             <EOF>                8:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <iostream> [line 1]
+├── Using namespace std [line 2]
+└── FunctionDecl (int main) [line 4]
+    └── Body: Block
+        ├── Output (cout) [line 5]
+        │   ├── StringLiteral "Hello, World!"
+        │   └── StringLiteral "\n"
+        └── Return [line 6]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 4-7): 0 variable(s)
+
+(no variables declared)
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 4
+002      print "Hello, World!\n"  ; line 5
+003      return 0                 ; line 6
+004  end func                     ; line 7
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Hello, World!
+
+Finished normally after 3 instruction(s).

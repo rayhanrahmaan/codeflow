@@ -34,6 +34,7 @@ import {
 import { charLiteralValue } from "../lexer/characters";
 import type { Token, TokenType } from "../lexer/tokenTypes";
 import { C_IO_FUNCTIONS } from "./ioParser";
+import { STREAM_NAMES } from "./streamParser";
 import { describeToken, type ParseError, type ParserState } from "./parserState";
 
 const RELATIONAL_OPERATORS: readonly TokenType[] = ["LT", "GT", "LE", "GE"];
@@ -154,7 +155,7 @@ export function parseEquality(state: ParserState): ExpressionNode {
 export function parseRelational(state: ParserState): ExpressionNode {
   if (state.rules.extendedSyntax) {
     return state.traced("relational", () =>
-      parseLeftAssociative(state, RELATIONAL_OPERATORS, parseAdditive),
+      parseLeftAssociative(state, RELATIONAL_OPERATORS, parseShiftOperand),
     );
   }
   return state.traced("relational", () => {
@@ -172,6 +173,19 @@ export function parseRelational(state: ParserState): ExpressionNode {
     }
     return makeBinary(operator, left, right);
   });
+}
+
+/**
+ * An additive expression that may not be followed by `<<` or `>>` (C++):
+ * shifts exist only in cout and cin statements (UNS001 elsewhere).
+ */
+function parseShiftOperand(state: ParserState): ExpressionNode {
+  const operand = parseAdditive(state);
+  if (state.checkAny(["LSHIFT", "RSHIFT"])) {
+    const hint = "they can only follow cout and cin";
+    throw state.unsupported("The shift operators '<<' and '>>' in expressions", "are", hint);
+  }
+  return operand;
 }
 
 /** additive → multiplicative ( ( "+" | "-" ) multiplicative )* */
@@ -310,6 +324,48 @@ function makeUpdate(operator: Token, target: AssignTarget, prefix: boolean): Exp
   };
 }
 
+/** Type keywords that, right after '(', mean a cast such as `(double) x` (unsupported). */
+const CAST_TYPES: readonly TokenType[] = [
+  "KW_INT",
+  "KW_FLOAT",
+  "KW_DOUBLE",
+  "KW_CHAR",
+  "KW_BOOL",
+  "KW_VOID",
+];
+
+function isCastType(type: TokenType): boolean {
+  return CAST_TYPES.includes(type);
+}
+
+/**
+ * Skips `( type )` of a rejected cast, so that recovery does not restart at
+ * the type keyword as if it began a declaration.
+ */
+function skipCast(state: ParserState): void {
+  state.skipToken();
+  state.skipToken();
+  if (state.check("RPAREN")) state.skipToken();
+}
+
+/**
+ * C++: UNS001 for `cout`, `cin` or `endl` inside an expression, and for any
+ * other `std::` name (`std::string`, `std::max`, ...). Null otherwise.
+ */
+function stdNameError(state: ParserState): ParseError | null {
+  if (!state.rules.stdNamespace) return null;
+  const token = state.peek();
+  const qualified = token.lexeme === "std" && state.peekAhead(1).type === "SCOPE";
+  const name = qualified ? state.peekAhead(2).lexeme : token.lexeme;
+  if (STREAM_NAMES.includes(name)) {
+    const hint = "use cout and cin only as statements of their own";
+    return state.unsupported(`${name} inside an expression`, "is", hint);
+  }
+  if (!qualified) return null;
+  const hint = "only std::cout, std::cin and std::endl are";
+  return state.unsupported(`The name std::${name}`, "is", hint);
+}
+
 /** UNS001 for a prefix `*` (dereference) or `&` (address-of) outside scanf (C, C++). */
 function pointerOperatorError(state: ParserState): ParseError {
   if (state.check("STAR")) {
@@ -359,7 +415,7 @@ export function parsePrimary(state: ParserState): ExpressionNode {
       case "STRING_LITERAL":
         throw state.unsupported("String values", "are", "a string literal can only be printed");
       case "IDENTIFIER": {
-        const wordError = state.unsupportedWord();
+        const wordError = state.unsupportedWord() ?? stdNameError(state);
         if (wordError !== null) throw wordError;
         if (state.rules.io === "printf" && C_IO_FUNCTIONS.includes(token.lexeme)) {
           const hint = `call ${token.lexeme} as a statement of its own`;
@@ -372,6 +428,11 @@ export function parsePrimary(state: ParserState): ExpressionNode {
         return { kind: "Identifier", name: token.lexeme, ...position };
       }
       case "LPAREN": {
+        if (state.rules.extendedSyntax && isCastType(state.peekAhead(1).type)) {
+          const error = state.unsupported("Casts", "are", "write 1.0 * x to get a double");
+          skipCast(state);
+          throw error;
+        }
         state.advance();
         const inner = parseExpression(state);
         state.expect("RPAREN", SYN_MISSING_PAREN, `to close '(' opened at line ${token.line}`);

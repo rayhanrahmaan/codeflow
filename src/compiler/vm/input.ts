@@ -54,7 +54,9 @@ export class InputReader {
     const word = this.nextWord();
     const value = parseInput(word, type);
     if (value === null) {
-      throw new VmFault(`Invalid input '${word}': expected a ${type} value for '${name}'`);
+      throw new VmFault(
+        `Invalid input '${word}': expected ${type === "int" ? "an" : "a"} ${type} value for '${name}'`,
+      );
     }
     return value;
   }

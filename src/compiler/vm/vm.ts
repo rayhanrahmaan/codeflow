@@ -269,7 +269,7 @@ class Machine {
           this.stdout +=
             part.kind === "text"
               ? part.text
-              : formatConverted(this.read(part.operand), part.conversion);
+              : formatConverted(this.read(part.operand), part.conversion, instruction.style);
         }
         return;
       case "Param":

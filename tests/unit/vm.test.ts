@@ -219,7 +219,7 @@ describe("VM: C-family programs (checked with the assert idiom)", () => {
   it("skips function bodies and calls main after the top-level code", () => {
     const result = run(
       "int a = 1;\nint f() { return 1; }\nint main() { int z = 0; z = 1 / z; return 0; }",
-      "cpp", // C++ still allows top-level code (C does not since stage 5)
+      "java", // Java still allows top-level code (C and C++ do not since stages 5 and 6)
     );
     expect(result.errors.map(formatRuntimeError)).toEqual([
       "[Line 3] Runtime Error: Division by zero",
@@ -331,7 +331,7 @@ describe("VM: input (read)", () => {
   });
 
   it.each([
-    ["abc 1 x true", "Invalid input 'abc': expected a int value for 'n'"],
+    ["abc 1 x true", "Invalid input 'abc': expected an int value for 'n'"],
     ["1 2.5.1 x true", "Invalid input '2.5.1': expected a double value for 'd'"],
     ["1 - x true", "Invalid input '-': expected a double value for 'd'"],
     ["1 2 x yes", "Invalid input 'yes': expected a bool value for 'b'"],

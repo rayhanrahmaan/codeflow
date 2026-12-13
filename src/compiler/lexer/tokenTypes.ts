@@ -66,6 +66,10 @@ export const TOKEN_TYPES = [
   "PERCENT_ASSIGN",
   // C and C++ only: a single '&' (only `&x` in scanf is supported)
   "AMPERSAND",
+  // C++ only: stream operators and the scope operator of `std::cout`
+  "LSHIFT",
+  "RSHIFT",
+  "SCOPE",
   // Delimiters
   "LBRACE",
   "RBRACE",
@@ -245,6 +249,9 @@ export const TOKEN_DESCRIPTIONS: Record<TokenType, string> = {
   SLASH_ASSIGN: "'/='",
   PERCENT_ASSIGN: "'%='",
   AMPERSAND: "'&'",
+  LSHIFT: "'<<'",
+  RSHIFT: "'>>'",
+  SCOPE: "'::'",
   LBRACE: "'{'",
   RBRACE: "'}'",
   LPAREN: "'('",

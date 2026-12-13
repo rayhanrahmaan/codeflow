@@ -81,6 +81,8 @@ export function nodeLabel(node: AstNode): string {
       return `Index ${node.array.name}`;
     case "Include":
       return `Include <${node.header}>`;
+    case "Using":
+      return `Using namespace ${node.namespace}`;
     case "Output":
       return `Output (${node.form})`;
     case "Input":
@@ -177,6 +179,7 @@ export function nodeChildren(node: AstNode): AstChild[] {
     case "InputTarget":
       return [{ role: null, node: node.target }];
     case "Include":
+    case "Using":
     case "StringLiteral":
       return [];
     case "IntLiteral":
@@ -223,6 +226,7 @@ export function showsLineTag(node: AstNode): boolean {
     case "FunctionDecl":
     case "Return":
     case "Include":
+    case "Using":
     case "Output":
     case "Input":
       return true;

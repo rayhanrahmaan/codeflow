@@ -1,0 +1,454 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme               Line:Col
+---  --------------  -------------------  --------
+1    DIRECTIVE       #include <iostream>  1:1
+2    KW_DOUBLE       double               4:1
+3    IDENTIFIER      average              4:8
+4    LPAREN          (                    4:15
+5    KW_INT          int                  4:16
+6    IDENTIFIER      total                4:20
+7    COMMA           ,                    4:25
+8    KW_INT          int                  4:27
+9    IDENTIFIER      count                4:31
+10   RPAREN          )                    4:36
+11   LBRACE          {                    4:38
+12   KW_RETURN       return               5:5
+13   FLOAT_LITERAL   1.0                  5:12
+14   STAR            *                    5:16
+15   IDENTIFIER      total                5:18
+16   SLASH           /                    5:24
+17   IDENTIFIER      count                5:26
+18   SEMICOLON       ;                    5:31
+19   RBRACE          }                    6:1
+20   KW_BOOL         bool                 8:1
+21   IDENTIFIER      isPrime              8:6
+22   LPAREN          (                    8:13
+23   KW_INT          int                  8:14
+24   IDENTIFIER      n                    8:18
+25   RPAREN          )                    8:19
+26   LBRACE          {                    8:21
+27   KW_IF           if                   9:5
+28   LPAREN          (                    9:8
+29   IDENTIFIER      n                    9:9
+30   LT              <                    9:11
+31   INT_LITERAL     2                    9:13
+32   RPAREN          )                    9:14
+33   LBRACE          {                    9:16
+34   KW_RETURN       return               10:9
+35   BOOL_LITERAL    false                10:16
+36   SEMICOLON       ;                    10:21
+37   RBRACE          }                    11:5
+38   KW_FOR          for                  12:5
+39   LPAREN          (                    12:9
+40   KW_INT          int                  12:10
+41   IDENTIFIER      d                    12:14
+42   ASSIGN          =                    12:16
+43   INT_LITERAL     2                    12:18
+44   SEMICOLON       ;                    12:19
+45   IDENTIFIER      d                    12:21
+46   STAR            *                    12:23
+47   IDENTIFIER      d                    12:25
+48   LE              <=                   12:27
+49   IDENTIFIER      n                    12:30
+50   SEMICOLON       ;                    12:31
+51   IDENTIFIER      d                    12:33
+52   INCREMENT       ++                   12:34
+53   RPAREN          )                    12:36
+54   LBRACE          {                    12:38
+55   KW_IF           if                   13:9
+56   LPAREN          (                    13:12
+57   IDENTIFIER      n                    13:13
+58   PERCENT         %                    13:15
+59   IDENTIFIER      d                    13:17
+60   EQ              ==                   13:19
+61   INT_LITERAL     0                    13:22
+62   RPAREN          )                    13:23
+63   LBRACE          {                    13:25
+64   KW_RETURN       return               14:13
+65   BOOL_LITERAL    false                14:20
+66   SEMICOLON       ;                    14:25
+67   RBRACE          }                    15:9
+68   RBRACE          }                    16:5
+69   KW_RETURN       return               17:5
+70   BOOL_LITERAL    true                 17:12
+71   SEMICOLON       ;                    17:16
+72   RBRACE          }                    18:1
+73   KW_INT          int                  20:1
+74   IDENTIFIER      main                 20:5
+75   LPAREN          (                    20:9
+76   RPAREN          )                    20:10
+77   LBRACE          {                    20:12
+78   KW_INT          int                  21:5
+79   IDENTIFIER      scores               21:9
+80   LBRACKET        [                    21:15
+81   INT_LITERAL     4                    21:16
+82   RBRACKET        ]                    21:17
+83   SEMICOLON       ;                    21:18
+84   KW_INT          int                  22:5
+85   IDENTIFIER      total                22:9
+86   ASSIGN          =                    22:15
+87   INT_LITERAL     0                    22:17
+88   SEMICOLON       ;                    22:18
+89   KW_FOR          for                  23:5
+90   LPAREN          (                    23:9
+91   KW_INT          int                  23:10
+92   IDENTIFIER      i                    23:14
+93   ASSIGN          =                    23:16
+94   INT_LITERAL     0                    23:18
+95   SEMICOLON       ;                    23:19
+96   IDENTIFIER      i                    23:21
+97   LT              <                    23:23
+98   INT_LITERAL     4                    23:25
+99   SEMICOLON       ;                    23:26
+100  IDENTIFIER      i                    23:28
+101  INCREMENT       ++                   23:29
+102  RPAREN          )                    23:31
+103  LBRACE          {                    23:33
+104  IDENTIFIER      std                  24:9
+105  SCOPE           ::                   24:12
+106  IDENTIFIER      cin                  24:14
+107  RSHIFT          >>                   24:18
+108  IDENTIFIER      scores               24:21
+109  LBRACKET        [                    24:27
+110  IDENTIFIER      i                    24:28
+111  RBRACKET        ]                    24:29
+112  SEMICOLON       ;                    24:30
+113  IDENTIFIER      total                25:9
+114  PLUS_ASSIGN     +=                   25:15
+115  IDENTIFIER      scores               25:18
+116  LBRACKET        [                    25:24
+117  IDENTIFIER      i                    25:25
+118  RBRACKET        ]                    25:26
+119  SEMICOLON       ;                    25:27
+120  RBRACE          }                    26:5
+121  IDENTIFIER      std                  27:5
+122  SCOPE           ::                   27:8
+123  IDENTIFIER      cout                 27:10
+124  LSHIFT          <<                   27:15
+125  STRING_LITERAL  "Average: "          27:18
+126  LSHIFT          <<                   27:30
+127  IDENTIFIER      average              27:33
+128  LPAREN          (                    27:40
+129  IDENTIFIER      total                27:41
+130  COMMA           ,                    27:46
+131  INT_LITERAL     4                    27:48
+132  RPAREN          )                    27:49
+133  LSHIFT          <<                   27:51
+134  IDENTIFIER      std                  27:54
+135  SCOPE           ::                   27:57
+136  IDENTIFIER      endl                 27:59
+137  SEMICOLON       ;                    27:63
+138  IDENTIFIER      std                  28:5
+139  SCOPE           ::                   28:8
+140  IDENTIFIER      cout                 28:10
+141  LSHIFT          <<                   28:15
+142  STRING_LITERAL  "One third: "        28:18
+143  LSHIFT          <<                   28:32
+144  INT_LITERAL     1                    28:35
+145  SLASH           /                    28:37
+146  FLOAT_LITERAL   3.0                  28:39
+147  LSHIFT          <<                   28:43
+148  IDENTIFIER      std                  28:46
+149  SCOPE           ::                   28:49
+150  IDENTIFIER      endl                 28:51
+151  SEMICOLON       ;                    28:55
+152  IDENTIFIER      std                  29:5
+153  SCOPE           ::                   29:8
+154  IDENTIFIER      cout                 29:10
+155  LSHIFT          <<                   29:15
+156  STRING_LITERAL  "Big: "              29:18
+157  LSHIFT          <<                   29:26
+158  FLOAT_LITERAL   2500000.0            29:29
+159  STAR            *                    29:39
+160  INT_LITERAL     4                    29:41
+161  LSHIFT          <<                   29:43
+162  IDENTIFIER      std                  29:46
+163  SCOPE           ::                   29:49
+164  IDENTIFIER      endl                 29:51
+165  SEMICOLON       ;                    29:55
+166  IDENTIFIER      std                  30:5
+167  SCOPE           ::                   30:8
+168  IDENTIFIER      cout                 30:10
+169  LSHIFT          <<                   30:15
+170  STRING_LITERAL  "Is 29 prime? "      30:18
+171  LSHIFT          <<                   30:34
+172  IDENTIFIER      isPrime              30:37
+173  LPAREN          (                    30:44
+174  INT_LITERAL     29                   30:45
+175  RPAREN          )                    30:47
+176  LSHIFT          <<                   30:49
+177  IDENTIFIER      std                  30:52
+178  SCOPE           ::                   30:55
+179  IDENTIFIER      endl                 30:57
+180  SEMICOLON       ;                    30:61
+181  IDENTIFIER      std                  31:5
+182  SCOPE           ::                   31:8
+183  IDENTIFIER      cout                 31:10
+184  LSHIFT          <<                   31:15
+185  STRING_LITERAL  "First letter: "     31:18
+186  LSHIFT          <<                   31:35
+187  CHAR_LITERAL    'C'                  31:38
+188  LSHIFT          <<                   31:42
+189  IDENTIFIER      std                  31:45
+190  SCOPE           ::                   31:48
+191  IDENTIFIER      endl                 31:50
+192  SEMICOLON       ;                    31:54
+193  KW_RETURN       return               32:5
+194  INT_LITERAL     0                    32:12
+195  SEMICOLON       ;                    32:13
+196  RBRACE          }                    33:1
+197  EOF             <EOF>                34:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <iostream> [line 1]
+├── FunctionDecl (double average) [line 4]
+│   ├── Param (int total)
+│   ├── Param (int count)
+│   └── Body: Block
+│       └── Return [line 5]
+│           └── Value: BinaryOp (/)
+│               ├── BinaryOp (*)
+│               │   ├── FloatLiteral 1.0
+│               │   └── Identifier total
+│               └── Identifier count
+├── FunctionDecl (bool isPrime) [line 8]
+│   ├── Param (int n)
+│   └── Body: Block
+│       ├── If [line 9]
+│       │   ├── Condition: BinaryOp (<)
+│       │   │   ├── Identifier n
+│       │   │   └── IntLiteral 2
+│       │   └── Then: Block
+│       │       └── Return [line 10]
+│       │           └── Value: BoolLiteral false
+│       ├── For [line 12]
+│       │   ├── Init: VarDecl (int d) [line 12]
+│       │   │   └── Initializer: IntLiteral 2
+│       │   ├── Condition: BinaryOp (<=)
+│       │   │   ├── BinaryOp (*)
+│       │   │   │   ├── Identifier d
+│       │   │   │   └── Identifier d
+│       │   │   └── Identifier n
+│       │   ├── Update: UpdateExpr (d++)
+│       │   └── Body: Block
+│       │       └── If [line 13]
+│       │           ├── Condition: BinaryOp (==)
+│       │           │   ├── BinaryOp (%)
+│       │           │   │   ├── Identifier n
+│       │           │   │   └── Identifier d
+│       │           │   └── IntLiteral 0
+│       │           └── Then: Block
+│       │               └── Return [line 14]
+│       │                   └── Value: BoolLiteral false
+│       └── Return [line 17]
+│           └── Value: BoolLiteral true
+└── FunctionDecl (int main) [line 20]
+    └── Body: Block
+        ├── ArrayDecl (int scores[4]) [line 21]
+        ├── VarDecl (int total) [line 22]
+        │   └── Initializer: IntLiteral 0
+        ├── For [line 23]
+        │   ├── Init: VarDecl (int i) [line 23]
+        │   │   └── Initializer: IntLiteral 0
+        │   ├── Condition: BinaryOp (<)
+        │   │   ├── Identifier i
+        │   │   └── IntLiteral 4
+        │   ├── Update: UpdateExpr (i++)
+        │   └── Body: Block
+        │       ├── Input (std::cin) [line 24]
+        │       │   └── InputTarget
+        │       │       └── Index scores
+        │       │           └── Index: Identifier i
+        │       └── ExprStmt [line 25]
+        │           └── AssignExpr (total +=)
+        │               └── Value: Index scores
+        │                   └── Index: Identifier i
+        ├── Output (std::cout) [line 27]
+        │   ├── StringLiteral "Average: "
+        │   ├── Value
+        │   │   └── Call average
+        │   │       ├── Arg 1: Identifier total
+        │   │       └── Arg 2: IntLiteral 4
+        │   └── StringLiteral "\n"
+        ├── Output (std::cout) [line 28]
+        │   ├── StringLiteral "One third: "
+        │   ├── Value
+        │   │   └── BinaryOp (/)
+        │   │       ├── IntLiteral 1
+        │   │       └── FloatLiteral 3.0
+        │   └── StringLiteral "\n"
+        ├── Output (std::cout) [line 29]
+        │   ├── StringLiteral "Big: "
+        │   ├── Value
+        │   │   └── BinaryOp (*)
+        │   │       ├── FloatLiteral 2500000.0
+        │   │       └── IntLiteral 4
+        │   └── StringLiteral "\n"
+        ├── Output (std::cout) [line 30]
+        │   ├── StringLiteral "Is 29 prime? "
+        │   ├── Value
+        │   │   └── Call isPrime
+        │   │       └── Arg 1: IntLiteral 29
+        │   └── StringLiteral "\n"
+        ├── Output (std::cout) [line 31]
+        │   ├── StringLiteral "First letter: "
+        │   ├── Value
+        │   │   └── CharLiteral 'C'
+        │   └── StringLiteral "\n"
+        └── Return [line 32]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function average, level 1, parent #0, lines 4-6): 2 variable(s)
+Scope #2 (function isPrime, level 1, parent #0, lines 8-18): 1 variable(s)
+Scope #3 (block, level 2, parent #2, lines 9-11): 0 variable(s)
+Scope #4 (block, level 2, parent #2, lines 12-16): 1 variable(s)
+Scope #5 (block, level 3, parent #4, lines 12-16): 0 variable(s)
+Scope #6 (block, level 4, parent #5, lines 13-15): 0 variable(s)
+Scope #7 (function main, level 1, parent #0, lines 20-33): 2 variable(s)
+Scope #8 (block, level 2, parent #7, lines 23-26): 1 variable(s)
+Scope #9 (block, level 3, parent #8, lines 23-26): 0 variable(s)
+
+Name    Type    Scope ID  Nesting Level  Parent Scope  Line Declared
+------  ------  --------  -------------  ------------  -------------
+total   int     1         1              0             4
+count   int     1         1              0             4
+n       int     2         1              0             8
+d       int     4         2              2             12
+scores  int[4]  7         1              0             21
+total   int     7         1              0             22
+i       int     8         2              7             23
+
+Functions:
+Name     Returns  Parameters            Line Declared
+-------  -------  --------------------  -------------
+average  double   int total, int count  4
+isPrime  bool     int n                 8
+main     int      (none)                20
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func average(total, count):  ; line 4
+002      t1 = 1.0 * total         ; line 5
+003      t2 = t1 / count          ; line 5
+004      return t2                ; line 5
+005  end func                     ; line 6
+006  func isPrime(n):             ; line 8
+007      t3 = n < 2               ; line 9
+008      ifFalse t3 goto L1       ; line 9
+009      return false             ; line 10
+010  L1:                          ; line 9
+011      d = 2                    ; line 12
+012  L2:                          ; line 12
+013      t4 = d * d               ; line 12
+014      t5 = t4 <= n             ; line 12
+015      ifFalse t5 goto L4       ; line 12
+016      t6 = n % d               ; line 13
+017      t7 = t6 == 0             ; line 13
+018      ifFalse t7 goto L5       ; line 13
+019      return false             ; line 14
+020  L5:                          ; line 13
+021  L3:                          ; line 12
+022      d = d + 1                ; line 12
+023      goto L2                  ; line 12
+024  L4:                          ; line 12
+025      return true              ; line 17
+026  end func                     ; line 18
+027  func main:                   ; line 20
+028      array scores[4]          ; line 21
+029      total = 0                ; line 22
+030      i = 0                    ; line 23
+031  L6:                          ; line 23
+032      t8 = i < 4               ; line 23
+033      ifFalse t8 goto L8       ; line 23
+034      read t9                  ; line 24
+035      scores[i] = t9           ; line 24
+036      t10 = scores[i]          ; line 25
+037      total = total + t10      ; line 25
+038  L7:                          ; line 23
+039      i = i + 1                ; line 23
+040      goto L6                  ; line 23
+041  L8:                          ; line 23
+042      param total              ; line 27
+043      param 4                  ; line 27
+044      t11 = call average, 2    ; line 27
+045      print "Average: %v\n", t11 ; line 27
+046      t12 = 1 / 3.0            ; line 28
+047      print "One third: %v\n", t12 ; line 28
+048      t13 = 2500000.0 * 4      ; line 29
+049      print "Big: %v\n", t13   ; line 29
+050      param 29                 ; line 30
+051      t14 = call isPrime, 1    ; line 30
+052      print "Is 29 prime? %v\n", t14 ; line 30
+053      print "First letter: %v\n", 'C' ; line 31
+054      return 0                 ; line 32
+055  end func                     ; line 33
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+Average: 79
+One third: 0.333333
+Big: 1e+07
+Is 29 prime? 1
+First letter: C
+
+Finished normally after 120 instruction(s).

@@ -11,6 +11,8 @@
  *     returns, missing return) and arrays (indexes, bounds, initializers).
  *   - (C) checks printf/scanf conversions against their arguments, the
  *     required headers (<stdio.h>, <stdbool.h>) and the entry point main.
+ *   - (C++) checks <iostream> and `using namespace std;` (or `std::`) for
+ *     cout/cin, that no void value is printed, and the entry point main.
  *
  * Functions are collected into the function table in a first pass, so a
  * function can be called before its definition and can call itself.
@@ -143,6 +145,8 @@ class SemanticAnalyzer {
   private readonly languageName: string;
   /** Headers named by `#include` lines (C, C++). */
   private readonly includes = new Set<string>();
+  /** Namespaces named by `using namespace` lines (C++). */
+  private readonly usings = new Set<string>();
   /** Headers already reported missing (SEM017 is reported once per header). */
   private readonly reportedHeaders = new Set<string>();
   private readonly table = new SymbolTable();
@@ -163,11 +167,34 @@ class SemanticAnalyzer {
     this.languageName = LANGUAGE_INFO[language].displayName;
   }
 
-  /** First pass: remembers every `#include`d header (they may appear anywhere at the top level). */
+  /**
+   * First pass: remembers every `#include`d header and `using namespace`
+   * (they may appear anywhere at the top level).
+   */
   collectIncludes(statements: readonly StatementNode[]): void {
     for (const node of statements) {
       if (node.kind === "Include") this.includes.add(node.header);
+      if (node.kind === "Using") this.usings.add(node.namespace);
     }
+  }
+
+  /**
+   * C++: SEM017 if `form` is an unqualified std name (`cout`, not
+   * `std::cout`) and there is no `using namespace std;`. Reported once.
+   */
+  private requireStd(form: string, line: number, column: number): void {
+    if (!this.rules.stdNamespace || form.startsWith("std::") || this.usings.has("std")) return;
+    if (this.reportedHeaders.has("namespace std")) return;
+    this.reportedHeaders.add("namespace std");
+    const message = `'${form}' needs 'using namespace std;' at the top of the file, or the prefix std::`;
+    this.error(SEM_MISSING_INCLUDE, message, line, column);
+  }
+
+  /** The I/O statement's needs: its header, and in C++ namespace std. */
+  private requireIo(form: string, line: number, column: number): void {
+    const bare = form.startsWith("std::") ? form.slice("std::".length) : form;
+    this.requireHeader(this.rules.ioHeader, bare, line, column);
+    this.requireStd(form, line, column);
   }
 
   /**
@@ -195,7 +222,7 @@ class SemanticAnalyzer {
     if (!this.rules.requiresMain) return;
     const main = this.functions.lookup("main");
     if (main === null) {
-      const message = `A ${this.languageName} program needs a main function, e.g. int main(void) { ... return 0; }`;
+      const message = `A ${this.languageName} program needs a main function, e.g. ${this.rules.mainSignature} { ... return 0; }`;
       this.error(SEM_INVALID_MAIN, message, 1, 1);
       return;
     }
@@ -205,7 +232,7 @@ class SemanticAnalyzer {
       this.error(SEM_INVALID_MAIN, message, line, column);
     }
     if (main.params.length > 0) {
-      const message = "main must have no parameters in this compiler: write int main(void)";
+      const message = `main must have no parameters in this compiler: write ${this.rules.mainSignature}`;
       this.error(SEM_INVALID_MAIN, message, line, column);
     }
   }
@@ -299,6 +326,7 @@ class SemanticAnalyzer {
       case "Continue":
         return this.checkJump(node.kind === "Break" ? "break" : "continue", node.line, node.column);
       case "Include":
+      case "Using":
         return; // collected in the first pass
       case "Output":
         return this.checkOutput(node);
@@ -308,11 +336,15 @@ class SemanticAnalyzer {
   }
 
   /**
-   * printf (C): needs <stdio.h> (SEM017); each converted value must have a
-   * type its conversion accepts (SEM018), e.g. %d an int, %f a double.
+   * printf (C) / cout (C++): needs its header (SEM017) and in C++ namespace
+   * std, also for an unqualified endl. Each converted value must have a type its conversion accepts
+   * (SEM018), e.g. %d an int, %f a double; cout cannot print a void value.
    */
   private checkOutput(node: OutputNode): void {
-    this.requireHeader(this.rules.ioHeader, node.form, node.line, node.column);
+    this.requireIo(node.form, node.line, node.column);
+    for (const endl of node.endls) {
+      this.requireStd(endl.form, endl.line, endl.column);
+    }
     let position = 0;
     for (const item of node.items) {
       if (item.kind !== "OutputValue") continue;
@@ -320,17 +352,21 @@ class SemanticAnalyzer {
       const type = this.checkExpression(item.value);
       if (item.conversion !== null) {
         this.checkFormat("printf", item.conversion, type, position, item.value);
+      } else if (type === "void") {
+        const message = `${node.form} cannot print a value of type 'void' (item ${position})`;
+        this.error(SEM_FORMAT_MISMATCH, message, item.line, item.column);
       }
     }
   }
 
   /**
-   * scanf (C): needs <stdio.h> (SEM017); each target must be a variable or
-   * element whose type matches its conversion exactly (SEM018): %d int,
-   * %f float, %lf double, %c char. The targets count as assigned.
+   * scanf (C) / cin (C++): needs its header (SEM017). Each target must be a
+   * variable or element; with scanf its type must match the conversion
+   * exactly (SEM018): %d int, %f float, %lf double, %c char. cin reads the
+   * target's own type. The targets count as assigned.
    */
   private checkInput(node: InputNode): void {
-    this.requireHeader(this.rules.ioHeader, node.form, node.line, node.column);
+    this.requireIo(node.form, node.line, node.column);
     node.targets.forEach((item, index) => {
       const type = this.checkStoreTarget(item.target);
       this.markAssigned(item.target);

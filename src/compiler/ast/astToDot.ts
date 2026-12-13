@@ -31,6 +31,7 @@ function fillColor(node: AstNode): string {
     case "Param":
     case "Return":
     case "Include":
+    case "Using":
     case "Output":
     case "Input":
     case "OutputValue":

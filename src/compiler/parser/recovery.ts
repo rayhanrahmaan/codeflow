@@ -34,6 +34,28 @@ export const STATEMENT_START_TOKENS: readonly TokenType[] = [
 ];
 
 /**
+ * After an unsupported type name such as `vector` (the current token),
+ * skips the name and its template arguments `< ... >`, so that a type
+ * keyword inside them (`vector<int> v;`) is not taken for the start of a new
+ * statement. Does nothing if no '<' follows. Stops at ';', '{', '}' and EOF.
+ * `>>` closes two levels.
+ */
+export function skipTemplateArguments(state: ParserState): void {
+  if (state.peekAhead(1).type !== "LT") return;
+  state.skipToken();
+  let depth = 0;
+  const stops: readonly TokenType[] = ["SEMICOLON", "LBRACE", "RBRACE", "EOF"];
+  do {
+    const token = state.peek();
+    if (stops.includes(token.type)) return;
+    if (token.type === "LT") depth++;
+    if (token.type === "GT") depth--;
+    if (token.type === "RSHIFT") depth -= 2;
+    state.skipToken();
+  } while (depth > 0);
+}
+
+/**
  * Skips tokens until a synchronizing token:
  *   ';'                          consumed (it ends the broken statement)
  *   '}'                          kept, so the enclosing block can close

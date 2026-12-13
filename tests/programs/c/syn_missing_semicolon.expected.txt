@@ -122,7 +122,7 @@ SEM014 Array use                        [PASS]
 SEM015 Integer indexes                  [PASS]
 SEM016 Constant index bounds            [PASS]
 SEM017 Required headers                 [PASS]
-SEM018 Format conversions               [PASS]
+SEM018 Input/output types               [PASS]
 SEM019 Entry point                      [PASS]
 
 Errors:

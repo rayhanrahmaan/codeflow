@@ -1,0 +1,303 @@
+================================================================
+ Phase 1: Lexical Analysis (tokens)
+================================================================
+#    Token Type      Lexeme               Line:Col
+---  --------------  -------------------  --------
+1    DIRECTIVE       #include <iostream>  1:1
+2    IDENTIFIER      using                2:1
+3    IDENTIFIER      namespace            2:7
+4    IDENTIFIER      std                  2:17
+5    SEMICOLON       ;                    2:20
+6    KW_INT          int                  4:1
+7    IDENTIFIER      main                 4:5
+8    LPAREN          (                    4:9
+9    RPAREN          )                    4:10
+10   LBRACE          {                    4:12
+11   KW_FOR          for                  6:5
+12   LPAREN          (                    6:9
+13   KW_INT          int                  6:10
+14   IDENTIFIER      row                  6:14
+15   ASSIGN          =                    6:18
+16   INT_LITERAL     1                    6:20
+17   SEMICOLON       ;                    6:21
+18   IDENTIFIER      row                  6:23
+19   LE              <=                   6:27
+20   INT_LITERAL     4                    6:30
+21   SEMICOLON       ;                    6:31
+22   IDENTIFIER      row                  6:33
+23   INCREMENT       ++                   6:36
+24   RPAREN          )                    6:38
+25   LBRACE          {                    6:40
+26   KW_FOR          for                  7:9
+27   LPAREN          (                    7:13
+28   KW_INT          int                  7:14
+29   IDENTIFIER      col                  7:18
+30   ASSIGN          =                    7:22
+31   INT_LITERAL     1                    7:24
+32   SEMICOLON       ;                    7:25
+33   IDENTIFIER      col                  7:27
+34   LE              <=                   7:31
+35   INT_LITERAL     4                    7:34
+36   SEMICOLON       ;                    7:35
+37   IDENTIFIER      col                  7:37
+38   INCREMENT       ++                   7:40
+39   RPAREN          )                    7:42
+40   LBRACE          {                    7:44
+41   IDENTIFIER      cout                 8:13
+42   LSHIFT          <<                   8:18
+43   IDENTIFIER      row                  8:21
+44   STAR            *                    8:25
+45   IDENTIFIER      col                  8:27
+46   LSHIFT          <<                   8:31
+47   CHAR_LITERAL    '\t'                 8:34
+48   SEMICOLON       ;                    8:38
+49   RBRACE          }                    9:9
+50   IDENTIFIER      cout                 10:9
+51   LSHIFT          <<                   10:14
+52   CHAR_LITERAL    '\n'                 10:17
+53   SEMICOLON       ;                    10:21
+54   RBRACE          }                    11:5
+55   KW_INT          int                  14:5
+56   IDENTIFIER      n                    14:9
+57   ASSIGN          =                    14:11
+58   INT_LITERAL     4                    14:13
+59   SEMICOLON       ;                    14:14
+60   KW_INT          int                  15:5
+61   IDENTIFIER      i                    15:9
+62   ASSIGN          =                    15:11
+63   INT_LITERAL     1                    15:13
+64   SEMICOLON       ;                    15:14
+65   KW_WHILE        while                16:5
+66   LPAREN          (                    16:11
+67   IDENTIFIER      i                    16:12
+68   LE              <=                   16:14
+69   IDENTIFIER      n                    16:17
+70   RPAREN          )                    16:18
+71   LBRACE          {                    16:20
+72   KW_INT          int                  17:9
+73   IDENTIFIER      j                    17:13
+74   ASSIGN          =                    17:15
+75   INT_LITERAL     0                    17:17
+76   SEMICOLON       ;                    17:18
+77   KW_DO           do                   18:9
+78   LBRACE          {                    18:12
+79   IDENTIFIER      cout                 19:13
+80   LSHIFT          <<                   19:18
+81   STRING_LITERAL  "*"                  19:21
+82   SEMICOLON       ;                    19:24
+83   IDENTIFIER      j                    20:13
+84   INCREMENT       ++                   20:14
+85   SEMICOLON       ;                    20:16
+86   RBRACE          }                    21:9
+87   KW_WHILE        while                21:11
+88   LPAREN          (                    21:17
+89   IDENTIFIER      j                    21:18
+90   LT              <                    21:20
+91   IDENTIFIER      i                    21:22
+92   RPAREN          )                    21:23
+93   SEMICOLON       ;                    21:24
+94   IDENTIFIER      cout                 22:9
+95   LSHIFT          <<                   22:14
+96   IDENTIFIER      endl                 22:17
+97   SEMICOLON       ;                    22:21
+98   IDENTIFIER      i                    23:9
+99   INCREMENT       ++                   23:10
+100  SEMICOLON       ;                    23:12
+101  RBRACE          }                    24:5
+102  KW_RETURN       return               25:5
+103  INT_LITERAL     0                    25:12
+104  SEMICOLON       ;                    25:13
+105  RBRACE          }                    26:1
+106  EOF             <EOF>                27:1
+
+No lexical errors.
+
+================================================================
+ Phase 2: Syntax Analysis
+================================================================
+Syntax valid: program conforms to the grammar.
+
+================================================================
+ Phase 3: Abstract Syntax Tree
+================================================================
+Program
+├── Include <iostream> [line 1]
+├── Using namespace std [line 2]
+└── FunctionDecl (int main) [line 4]
+    └── Body: Block
+        ├── For [line 6]
+        │   ├── Init: VarDecl (int row) [line 6]
+        │   │   └── Initializer: IntLiteral 1
+        │   ├── Condition: BinaryOp (<=)
+        │   │   ├── Identifier row
+        │   │   └── IntLiteral 4
+        │   ├── Update: UpdateExpr (row++)
+        │   └── Body: Block
+        │       ├── For [line 7]
+        │       │   ├── Init: VarDecl (int col) [line 7]
+        │       │   │   └── Initializer: IntLiteral 1
+        │       │   ├── Condition: BinaryOp (<=)
+        │       │   │   ├── Identifier col
+        │       │   │   └── IntLiteral 4
+        │       │   ├── Update: UpdateExpr (col++)
+        │       │   └── Body: Block
+        │       │       └── Output (cout) [line 8]
+        │       │           ├── Value
+        │       │           │   └── BinaryOp (*)
+        │       │           │       ├── Identifier row
+        │       │           │       └── Identifier col
+        │       │           └── Value
+        │       │               └── CharLiteral '\t'
+        │       └── Output (cout) [line 10]
+        │           └── Value
+        │               └── CharLiteral '\n'
+        ├── VarDecl (int n) [line 14]
+        │   └── Initializer: IntLiteral 4
+        ├── VarDecl (int i) [line 15]
+        │   └── Initializer: IntLiteral 1
+        ├── While [line 16]
+        │   ├── Condition: BinaryOp (<=)
+        │   │   ├── Identifier i
+        │   │   └── Identifier n
+        │   └── Body: Block
+        │       ├── VarDecl (int j) [line 17]
+        │       │   └── Initializer: IntLiteral 0
+        │       ├── DoWhile [line 18]
+        │       │   ├── Body: Block
+        │       │   │   ├── Output (cout) [line 19]
+        │       │   │   │   └── StringLiteral "*"
+        │       │   │   └── ExprStmt [line 20]
+        │       │   │       └── UpdateExpr (j++)
+        │       │   └── Condition: BinaryOp (<)
+        │       │       ├── Identifier j
+        │       │       └── Identifier i
+        │       ├── Output (cout) [line 22]
+        │       │   └── StringLiteral "\n"
+        │       └── ExprStmt [line 23]
+        │           └── UpdateExpr (i++)
+        └── Return [line 25]
+            └── Value: IntLiteral 0
+
+================================================================
+ Phase 4: Symbol Table
+================================================================
+Scope #0 (global, level 0, parent none, from line 1): 0 variable(s)
+Scope #1 (function main, level 1, parent #0, lines 4-26): 2 variable(s)
+Scope #2 (block, level 2, parent #1, lines 6-11): 1 variable(s)
+Scope #3 (block, level 3, parent #2, lines 6-11): 0 variable(s)
+Scope #4 (block, level 4, parent #3, lines 7-9): 1 variable(s)
+Scope #5 (block, level 5, parent #4, lines 7-9): 0 variable(s)
+Scope #6 (block, level 2, parent #1, lines 16-24): 1 variable(s)
+Scope #7 (block, level 3, parent #6, lines 18-21): 0 variable(s)
+
+Name  Type  Scope ID  Nesting Level  Parent Scope  Line Declared
+----  ----  --------  -------------  ------------  -------------
+n     int   1         1              0             14
+i     int   1         1              0             15
+row   int   2         2              1             6
+col   int   4         4              3             7
+j     int   6         2              1             17
+
+Functions:
+Name  Returns  Parameters  Line Declared
+----  -------  ----------  -------------
+main  int      (none)      4
+
+================================================================
+ Phase 5: Semantic Analysis
+================================================================
+Validation checklist:
+SEM001 Undeclared variables             [PASS]
+SEM002 Redeclarations                   [PASS]
+SEM003 Scope violations                 [PASS]
+SEM004 Type mismatches in expressions   [PASS]
+SEM005 Assignment compatibility         [PASS]
+SEM006 Boolean conditions               [PASS]
+SEM007 Logical operands                 [PASS]
+SEM008 Loop control                     [PASS]
+SEM009 Defined functions                [PASS]
+SEM010 Argument count                   [PASS]
+SEM011 Argument types                   [PASS]
+SEM012 Return statements                [PASS]
+SEM013 Missing returns                  [PASS]
+SEM014 Array use                        [PASS]
+SEM015 Integer indexes                  [PASS]
+SEM016 Constant index bounds            [PASS]
+SEM017 Required headers                 [PASS]
+SEM018 Input/output types               [PASS]
+SEM019 Entry point                      [PASS]
+
+Errors:
+(none)
+
+Warnings:
+(none)
+
+================================================================
+ Phase 6: Three-Address Code
+================================================================
+001  func main:                   ; line 4
+002      row = 1                  ; line 6
+003  L1:                          ; line 6
+004      t1 = row <= 4            ; line 6
+005      ifFalse t1 goto L3       ; line 6
+006      col = 1                  ; line 7
+007  L4:                          ; line 7
+008      t2 = col <= 4            ; line 7
+009      ifFalse t2 goto L6       ; line 7
+010      t3 = row * col           ; line 8
+011      print "%v%v", t3, '\t'   ; line 8
+012  L5:                          ; line 7
+013      col = col + 1            ; line 7
+014      goto L4                  ; line 7
+015  L6:                          ; line 7
+016      print "%v", '\n'         ; line 10
+017  L2:                          ; line 6
+018      row = row + 1            ; line 6
+019      goto L1                  ; line 6
+020  L3:                          ; line 6
+021      n = 4                    ; line 14
+022      i = 1                    ; line 15
+023  L7:                          ; line 16
+024      t4 = i <= n              ; line 16
+025      ifFalse t4 goto L8       ; line 16
+026      j = 0                    ; line 17
+027  L9:                          ; line 18
+028      print "*"                ; line 19
+029      j = j + 1                ; line 20
+030  L10:                         ; line 18
+031      t5 = j < i               ; line 21
+032      ifTrue t5 goto L9        ; line 18
+033  L11:                         ; line 18
+034      print "\n"               ; line 22
+035      i = i + 1                ; line 23
+036      goto L7                  ; line 16
+037  L8:                          ; line 16
+038      return 0                 ; line 25
+039  end func                     ; line 26
+
+================================================================
+ Summary
+================================================================
+1. Lexer         success
+2. Parser        success
+3. AST           success
+4. Symbol Table  success
+5. Semantic      success
+6. TAC           success
+
+Compilation succeeded with 0 warning(s).
+
+================================================================
+ Program Output
+================================================================
+1	2	3	4	
+2	4	6	8	
+3	6	9	12	
+4	8	12	16	
+*
+**
+***
+****
+
+Finished normally after 281 instruction(s).

@@ -135,6 +135,7 @@ export function collectDeclaredNames(statements: readonly StatementNode[]): Set<
       case "Continue":
       case "Return":
       case "Include":
+      case "Using":
       case "Output":
       case "Input":
         return;

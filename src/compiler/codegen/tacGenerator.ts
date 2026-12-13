@@ -45,7 +45,13 @@ import {
 } from "../ast/astTypes";
 import { DEFAULT_LANGUAGE, LANGUAGE_RULES, type Language } from "../language";
 import { collectDeclaredNames, TacNameScopes } from "./tacNames";
-import type { TacInstruction, TacOutputPart, TacProgram, TacVariableTypes } from "./tacTypes";
+import type {
+  OutputStyle,
+  TacInstruction,
+  TacOutputPart,
+  TacProgram,
+  TacVariableTypes,
+} from "./tacTypes";
 
 /** Where `break` and `continue` jump to inside one loop. */
 interface LoopLabels {
@@ -70,7 +76,8 @@ export function generateTacProgram(
   language: Language = DEFAULT_LANGUAGE,
 ): TacProgram {
   const shortCircuit = LANGUAGE_RULES[language].extendedSyntax;
-  const generator = new TacGenerator(collectDeclaredNames(program.statements), shortCircuit);
+  const style: OutputStyle = language === "cpp" || language === "java" ? language : "c";
+  const generator = new TacGenerator(collectDeclaredNames(program.statements), shortCircuit, style);
   for (const statement of program.statements) {
     generator.generateStatement(statement);
   }
@@ -92,6 +99,8 @@ class TacGenerator {
   private readonly loops: LoopLabels[] = [];
   /** Declared types of the TAC variables, per function ("" = outside functions). */
   readonly variableTypes: TacVariableTypes = { "": {} };
+  /** How values without a conversion are printed (C++ cout, Java). */
+  private readonly style: OutputStyle;
   /** The function being generated ("" outside functions). */
   private currentFunction = "";
 
@@ -102,10 +111,11 @@ class TacGenerator {
     return tacName;
   }
 
-  constructor(sourceNames: ReadonlySet<string>, shortCircuit: boolean) {
+  constructor(sourceNames: ReadonlySet<string>, shortCircuit: boolean, style: OutputStyle) {
     this.sourceNames = sourceNames;
     this.names = new TacNameScopes(sourceNames);
     this.shortCircuit = shortCircuit;
+    this.style = style;
   }
 
   /** The innermost loop. Break/continue outside a loop never reach TAC (SEM008). */
@@ -216,7 +226,8 @@ class TacGenerator {
         return;
       }
       case "Include":
-        return; // only tells the compiler which library features exist
+      case "Using":
+        return; // only tell the compiler which library names exist
       case "Output":
         return this.generateOutput(node);
       case "Input":
@@ -239,7 +250,7 @@ class TacGenerator {
             conversion: item.conversion,
           },
     );
-    this.emit({ kind: "Output", parts, sourceLine: node.line });
+    this.emit({ kind: "Output", parts, style: this.style, sourceLine: node.line });
   }
 
   /**

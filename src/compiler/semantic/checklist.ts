@@ -134,22 +134,22 @@ const EXTENDED_RULES: readonly RuleDefinition[] = [
   },
 ];
 
-/** Extra rules of the C mode (headers, printf/scanf formats, main). */
-const C_RULES: readonly RuleDefinition[] = [
+/** Extra rules of the C and C++ modes (headers, I/O values, main). */
+const PROGRAM_RULES: readonly RuleDefinition[] = [
   {
     code: SEM_MISSING_INCLUDE,
     rule: "Required headers",
-    description: "printf/scanf have <stdio.h>, and bool has <stdbool.h>.",
+    description: "Every library feature has its #include (and, in C++, namespace std).",
   },
   {
     code: SEM_FORMAT_MISMATCH,
-    rule: "Format conversions",
-    description: "Every printf/scanf conversion matches its argument's type.",
+    rule: "Input/output types",
+    description: "Every printed or read value has a type its statement accepts.",
   },
   {
     code: SEM_INVALID_MAIN,
     rule: "Entry point",
-    description: "The program defines int main(void).",
+    description: "The program defines an int main function without parameters.",
   },
 ];
 
@@ -157,8 +157,8 @@ const C_RULES: readonly RuleDefinition[] = [
 function rulesFor(language: Language): readonly RuleDefinition[] {
   const rules = LANGUAGE_RULES[language];
   if (!rules.extendedSyntax) return RULES;
-  const cRules = rules.io === "printf" ? C_RULES : [];
-  return [...RULES, ...EXTENDED_RULES, ...cRules];
+  const programRules = rules.requiresMain ? PROGRAM_RULES : [];
+  return [...RULES, ...EXTENDED_RULES, ...programRules];
 }
 
 /** Builds the checklist from the semantic errors, with the rules of `language`. */

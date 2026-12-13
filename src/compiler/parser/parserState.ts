@@ -196,13 +196,16 @@ export class ParserState {
   }
 
   /**
-   * Called at the start of each top-level item (C, C++, Java). Right after
-   * ';', '}' or a preprocessor line the item is a fresh start, so an error in
-   * it is not a follow-up of the previous one: panic mode ends. (Elsewhere,
-   * e.g. inside a skipped struct body, panic mode stays on. A '}' at the top
-   * level is always left over from an earlier error, so it never ends it.)
+   * Called at the start of each item of a statement list (C, C++, Java):
+   * a top-level item or a statement in a block. Right after ';', '}' or a
+   * preprocessor line the item is a fresh start, so an error in its first
+   * token (e.g. `string s;` right after a recovered error) is not a
+   * follow-up of the previous one: panic mode ends. (Elsewhere, e.g. inside
+   * a skipped struct body, panic mode stays on. A '}' here is always left
+   * over from an earlier error, so it never ends it.) Mini keeps its
+   * original recovery and never calls this.
    */
-  startTopLevelItem(): void {
+  startItem(): void {
     const boundaries: readonly TokenType[] = ["SEMICOLON", "RBRACE", "DIRECTIVE"];
     if (this.check("RBRACE")) return;
     if (this.current === 0 || boundaries.includes(this.previous().type)) {

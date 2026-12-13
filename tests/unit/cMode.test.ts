@@ -508,11 +508,12 @@ describe("C semantic rules", () => {
     ]);
   });
 
-  it("adds the C rows to the checklist in C only", () => {
+  it("adds the program rows to the checklist in C and C++ only", () => {
     const rows = (language: Language) =>
       compile("int main() { return 0; }", language).checklist.map((check) => check.code);
     expect(rows("c")).toEqual(expect.arrayContaining(["SEM017", "SEM018", "SEM019"]));
-    expect(rows("cpp")).not.toContain("SEM017");
+    expect(rows("cpp")).toEqual(expect.arrayContaining(["SEM017", "SEM018", "SEM019"]));
+    expect(rows("java")).not.toContain("SEM017");
     expect(rows("mini")).not.toContain("SEM019");
   });
 
@@ -641,7 +642,7 @@ describe("C programs on the VM", () => {
       "Input ended: no int value left to read into 'n'",
     ]);
     expect(run(source, { stdin: "abc" }).errors.map((error) => error.message)).toEqual([
-      "Invalid input 'abc': expected a int value for 'n'",
+      "Invalid input 'abc': expected an int value for 'n'",
     ]);
   });
 

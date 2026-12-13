@@ -88,24 +88,28 @@ export interface LanguageRules {
    * What the top level of a program holds:
    *   statements  any statement, plus function definitions (mini, and modes
    *               whose program form is not built yet)
-   *   functions   only `#include` lines and function definitions (C): no
-   *               global variables, no statements outside functions
+   *   functions   only `#include` lines (and C++'s `using namespace std;`)
+   *               and function definitions (C, C++): no global variables, no
+   *               statements outside functions
    */
   topLevel: "statements" | "functions";
-  /** True if the program must define `int main(void)` (C). */
+  /** True if the program must define `int main` (C, C++). */
   requiresMain: boolean;
+  /** How main is written in messages, e.g. "int main(void)". */
+  mainSignature: string;
   /** True if `main` may end without `return` and then returns 0 (C, C++). */
   implicitMainReturn: boolean;
   /**
    * How a program prints and reads:
    *   print   mini's `print e;` statement (no input)
    *   printf  C's printf and scanf (needs <stdio.h>)
+   *   stream  C++'s `cout << ...` and `cin >> ...` (needs <iostream>)
    *   none    no input/output yet (modes whose I/O is not built yet)
    */
-  io: "print" | "printf" | "none";
+  io: "print" | "printf" | "stream" | "none";
   /** Headers that `#include` accepts, without < >. Empty: no preprocessor lines at all. */
   allowedHeaders: readonly string[];
-  /** Header that printf/scanf need, or null if I/O needs no header. */
+  /** Header that the I/O statements need (stdio.h, iostream), or null. */
   ioHeader: string | null;
   /** Header that `bool`, `true` and `false` need (C: stdbool.h), or null. */
   boolHeader: string | null;
@@ -114,6 +118,11 @@ export interface LanguageRules {
    * accept `&x` in scanf and explain that pointers are not supported.
    */
   pointerSyntax: boolean;
+  /**
+   * C++: cout, cin and endl live in namespace std, so they need
+   * `using namespace std;` or the prefix `std::`.
+   */
+  stdNamespace: boolean;
 }
 
 /** The rules of every mode. */
@@ -126,12 +135,14 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     boolName: "bool",
     topLevel: "statements",
     requiresMain: false,
+    mainSignature: "",
     implicitMainReturn: false,
     io: "print",
     allowedHeaders: [],
     ioHeader: null,
     boolHeader: null,
     pointerSyntax: false,
+    stdNamespace: false,
   },
   c: {
     extendedSyntax: true,
@@ -141,12 +152,14 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     boolName: "bool",
     topLevel: "functions",
     requiresMain: true,
+    mainSignature: "int main(void)",
     implicitMainReturn: true,
     io: "printf",
     allowedHeaders: ["stdio.h", "stdbool.h"],
     ioHeader: "stdio.h",
     boolHeader: "stdbool.h",
     pointerSyntax: true,
+    stdNamespace: false,
   },
   cpp: {
     extendedSyntax: true,
@@ -154,14 +167,16 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     floatModulo: false,
     floatLiteralType: "double",
     boolName: "bool",
-    topLevel: "statements",
-    requiresMain: false,
+    topLevel: "functions",
+    requiresMain: true,
+    mainSignature: "int main()",
     implicitMainReturn: true,
-    io: "none",
-    allowedHeaders: [],
-    ioHeader: null,
+    io: "stream",
+    allowedHeaders: ["iostream"],
+    ioHeader: "iostream",
     boolHeader: null,
-    pointerSyntax: false,
+    pointerSyntax: true,
+    stdNamespace: true,
   },
   java: {
     extendedSyntax: true,
@@ -171,11 +186,13 @@ export const LANGUAGE_RULES: Record<Language, LanguageRules> = {
     boolName: "boolean",
     topLevel: "statements",
     requiresMain: false,
+    mainSignature: "",
     implicitMainReturn: false,
     io: "none",
     allowedHeaders: [],
     ioHeader: null,
     boolHeader: null,
     pointerSyntax: false,
+    stdNamespace: false,
   },
 };
